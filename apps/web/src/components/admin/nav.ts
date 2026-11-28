@@ -10,6 +10,7 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string }[
       { href: '/admin/customers', label: 'Customers' },
       { href: '/admin/meet-greet', label: 'Meet and greets' },
       { href: '/admin/support', label: 'Support' },
+      { href: '/admin/data-requests', label: 'Data requests' },
     ],
   },
   {
@@ -17,7 +18,9 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string }[
     items: [
       { href: '/admin/credit', label: 'Credit' },
       { href: '/admin/promotions', label: 'Promotions' },
+      { href: '/admin/payouts', label: 'Payouts' },
     ],
   },
+  { label: 'Reports', items: [{ href: '/admin/reports', label: 'Reports' }] },
   { label: 'Settings', items: [{ href: '/admin/pricing', label: 'Pricing and settings' }] },
 ]

@@ -131,6 +131,7 @@ export async function signUp(input: { email: string; password: string; role: 'ow
     if (exists) return { ok: false, message: 'An account with this email already exists. Sign in instead.' }
     await withService((c) => c.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, input.email, meta]))
     await setDevCookie(id)
+    await markSignedIn(id)
     return { ok: true, role: input.role }
   }
   return { ok: false, message: 'Sign-up is not available yet.' }
@@ -141,6 +142,7 @@ export async function signIn(email: string, password: string): Promise<AuthResul
     const { data, error } = await (await supabase()).auth.signInWithPassword({ email, password })
     if (error || !data.user) return { ok: false, message: 'That email and password do not match.' }
     const role = await roleOf(data.user.id)
+    if (role) await markSignedIn(data.user.id)
     return role ? { ok: true, role } : { ok: false, message: 'That email and password do not match.' }
   }
   if (devAuthOn()) {
@@ -149,6 +151,7 @@ export async function signIn(email: string, password: string): Promise<AuthResul
     if (!row) return { ok: false, message: 'That email and password do not match.' }
     await setDevCookie(row.id)
     const role = await roleOf(row.id)
+    if (role) await markSignedIn(row.id)
     return role ? { ok: true, role } : { ok: false, message: 'That email and password do not match.' }
   }
   return { ok: false, message: 'Sign-in is not available yet.' }
@@ -162,6 +165,14 @@ export async function signOut() {
 
 export async function setDevCookie(uid: string) {
   ;(await cookies()).set(DEV_COOKIE, signDev(uid), { httpOnly: true, sameSite: 'lax', path: '/', secure: env().SITE_URL.startsWith('https') })
+}
+
+/**
+ * Records a fresh sign-in. Closing an account (P-18) asks for one within the last 15 minutes, since dev
+ * sign-in has no password to re-enter and Supabase keeps no sign-in time this app can read in tests.
+ */
+export async function markSignedIn(uid: string): Promise<void> {
+  await withService((c) => c.query(`update public.profiles set last_sign_in_at = now() where id = $1`, [uid]))
 }
 
 async function roleOf(uid: string): Promise<Role | null> {
