@@ -377,7 +377,10 @@ describe('display', () => {
         <PriceLine label="Total" cents={800} variant="total" />
       </Receipt>,
     )
-    expect(screen.getByRole('definition', { name: '' }).parentElement?.tagName).toBe('DL')
+    const amounts = screen.getAllByRole('definition')
+    expect(amounts).toHaveLength(4)
+    expect(amounts[0]?.parentElement?.parentElement?.tagName).toBe('DL')
+    expect(amounts[1]).toHaveTextContent('credit')
     expect(screen.getByText('-$14')).toBeInTheDocument()
     expect(screen.getByText('-$3')).toBeInTheDocument()
     expect(screen.getByText('$8').className).toContain('text-price')
