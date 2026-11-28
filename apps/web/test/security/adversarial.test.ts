@@ -145,6 +145,24 @@ describe('admin second factor in the database (finding 4)', () => {
   })
 })
 
+describe('dog files from another household (finding 5)', () => {
+  it('refuses an owner row that names another household file, so the read route never serves it', async () => {
+    const theirs = `${B.hh}/${B.dog}/${randomUUID()}.pdf`
+    await sql(`insert into public.dog_files (dog_id, kind, path) values ($1, 'vaccine_record', $2)`, [B.dog, theirs])
+    await refused(as(A.owner, (c) => c.query(`insert into public.dog_files (dog_id, kind, path) values ($1, 'vaccine_record', $2)`, [A.dog, theirs])))
+    const mine = (await one(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2) returning id`, [A.dog, `${A.hh}/${A.dog}/${randomUUID()}.jpg`])).id
+    await refused(as(A.owner, (c) => c.query(`update public.dog_files set path = $2 where id = $1`, [mine, theirs])))
+    const { canReadPath } = await import('@/server/files')
+    expect(await canReadPath(A.owner, theirs)).toBe(false)
+    expect(await canReadPath(B.owner, theirs)).toBe(true)
+  })
+
+  it('still records an upload inside the owner own folder', async () => {
+    await as(A.owner, (c) => c.query(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2)`, [A.dog, `${A.hh}/${A.dog}/${randomUUID()}.jpg`]))
+    await refused(as(A.owner, (c) => c.query(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2)`, [A.dog, `${A.hh}/${A.dog}/../x.jpg`])))
+  })
+})
+
 describe('functions a signed-in user can call', () => {
   // Helpers that read only data every signed-in user may read anyway, and wrappers whose inner function checks.
   const READ_ONLY_OR_WRAPPER = ['admin_assign_offer', 'cfg', 'cfg_int', 'cfg_num', 'in_weather_hold', 'report_incident']

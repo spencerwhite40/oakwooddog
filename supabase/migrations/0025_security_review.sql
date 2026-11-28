@@ -63,3 +63,16 @@ language sql stable security definer set search_path = public as $$
   select public.is_admin()
      and exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and status = 'active' and admin_role = 'owner')
 $$;
+
+-- ---------- 5. Dog file rows that point at another household's file ----------
+-- dog_files_owner_all let an owner insert a row for their own dog with any path. The read route serves a file
+-- when a dog_files row the caller can see names its path, so a row naming another household's photo or
+-- vaccine record handed that file over. A row may now name only a file inside the owner's own household and
+-- dog folder, in the shape the upload step makes (<household>/<dog>/<file id>.<ext>).
+alter policy dog_files_owner_all on public.dog_files
+  with check (
+    public.is_admin() or (
+      exists (select 1 from public.dogs d where d.id = dog_id and d.household_id = public.my_household_id())
+      and path ~ ('^' || public.my_household_id()::text || '/' || dog_id::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|heic|heif|pdf)$')
+    )
+  );
