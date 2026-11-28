@@ -110,6 +110,12 @@ export const notifications = {
   plan_paused_admin: { to: ['admin'], channels: ['email'], title: 'Plan paused', text: () => 'A plan was paused after three failed payments.' },
   payment_failed_admin: { to: ['admin'], channels: ['email'], title: 'Payment failed', text: (v) => `A payment of ${money(v.amountCents)} did not go through.` },
   data_export_ready: { to: ['owner', 'walker'], channels: ['email'], title: 'Your data is ready', text: () => 'Your data download is ready. The link works for 7 days.' },
+  owner_no_show: {
+    to: ['owner'],
+    channels: ['push', 'email'],
+    title: 'No one was home',
+    text: (v) => `Your walker waited 15 minutes at the door for ${v.dog} and no one answered. The no-show fee of ${money(v.amountCents)} applies.`,
+  },
 } satisfies Record<string, Entry>
 
 export type NotificationKind = keyof typeof notifications
