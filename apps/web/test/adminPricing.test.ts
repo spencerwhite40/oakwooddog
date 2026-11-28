@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const jar = new Map<string, string>()
 vi.mock('next/headers', () => ({
@@ -56,8 +56,11 @@ const audits = async (entity: string, id: string) =>
 let adminId: string
 let ownerId: string
 let householdId: string
+let savedConfig: { key: string; value: unknown }[] = []
 
 beforeAll(async () => {
+  // Test files share one database; put the config back afterwards so other files see the defaults.
+  savedConfig = (await db().query(`select key, value from public.config`)).rows
   ownerId = (await db().query(`insert into auth.users (email, raw_user_meta_data) values ('price-owner@example.test', '{"first_name":"Pat"}') returning id`)).rows[0].id
   householdId = (await db().query(`update public.households set distance_miles_from_oakwood = 0.5, in_service_area = true where owner_id = $1 returning id`, [ownerId])).rows[0].id
   const c = await db().connect()
@@ -68,6 +71,11 @@ beforeAll(async () => {
   }
 })
 beforeEach(() => clearConfigCache())
+afterAll(async () => {
+  await db().query(`delete from public.config`)
+  for (const r of savedConfig) await db().query(`insert into public.config (key, value) values ($1, $2)`, [r.key, JSON.stringify(r.value)])
+  clearConfigCache()
+})
 
 const prices = async () => {
   const cfg = await getConfig()
