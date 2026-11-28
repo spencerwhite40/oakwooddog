@@ -94,7 +94,12 @@ export async function loadReadiness(c: Tx, householdId: string): Promise<Readine
   const h = (
     await c.query(
       `select h.id, h.in_service_area, h.lat, h.lng, h.distance_miles_from_oakwood, ip.agreements_accepted_at,
-              case when jsonb_typeof(ip.agreement_versions -> 'ownerTerms') = 'number' then (ip.agreement_versions ->> 'ownerTerms')::numeric else null end as terms_version,
+              -- The intake wizard stores each agreement as {version} under its key (service_terms is the owner
+              -- terms); older rows and the seed carry a bare ownerTerms number.
+              coalesce(
+                case when jsonb_typeof(ip.agreement_versions -> 'ownerTerms') = 'number' then (ip.agreement_versions ->> 'ownerTerms')::numeric end,
+                case when jsonb_typeof(ip.agreement_versions -> 'service_terms' -> 'version') = 'number' then (ip.agreement_versions -> 'service_terms' ->> 'version')::numeric end
+              ) as terms_version,
               coalesce(public.cfg_int('legal', 'ownerTermsVersion'), 1) as current_terms
          from public.households h left join public.intake_progress ip on ip.household_id = h.id
         where h.id = $1`,

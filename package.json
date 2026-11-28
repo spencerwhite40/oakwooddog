@@ -12,6 +12,7 @@
     "test": "turbo run test",
     "test:db": "pnpm --filter @opc/db test",
     "verify": "node scripts/verify.mjs",
+    "verify:all": "node scripts/verify-all.mjs",
     "format": "prettier --write ."
   },
   "devDependencies": {

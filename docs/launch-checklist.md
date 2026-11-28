@@ -42,7 +42,38 @@ Work top to bottom. Each line says what to do, what it gives the app, and where 
 3. In Supabase Auth, turn on email confirmation, set the site URL and the redirect URL `SITE_URL/auth/callback`, and allow TOTP multi-factor.
 4. Sign in at `/admin/signin`, scan the QR code with an authenticator app, and check the dashboard loads.
 
-## 5. Decisions and reviews only you can make
+## 5. Scheduled jobs
+
+`apps/web/vercel.json` lists every job with its schedule. Each route answers only with `Authorization: Bearer CRON_SECRET`, which Vercel sends when `CRON_SECRET` is set in the project. On another host, call the same routes from its scheduler with that header.
+
+| Job | Schedule (UTC) | What it does |
+| --- | --- | --- |
+| `/api/cron/incidents` | every minute | Escalates an emergency report nobody has picked up after 5 minutes |
+| `/api/cron/notifications` | every 5 minutes | Sends queued emails, texts and pushes, holding them through quiet hours |
+| `/api/cron/weather`, `autobook`, `unclaimed`, `no-shows` | every 5 minutes | Weather hold follow-ups, auto-book, the unclaimed walk timeline, walker no-shows |
+| `/api/cron/alerts` | every 5 minutes | Office alerts: walks with no walker, lost GPS on a walk, failed card payments, walker no-shows, low take |
+| `/api/cron/pay` | every 15 minutes | Moves the posted pay up the ramp as a walk gets closer |
+| `/api/cron/billing`, `payouts` | hourly | Sunday plan billing; the Monday payout batch, which pays only after you approve it in `/admin/payouts` |
+| `/api/cron/stats`, `retention`, `data-requests` | nightly, 08:00 to 09:00 UTC | Walker metrics, deleting old route points and chat, due account erasures |
+
+Jobs that run every minute or every few minutes need a host plan that allows that often; check your host's cron limits before launch. The plan (stage R-08) turns jobs on one at a time, watching `/admin/reports` alerts after each.
+
+## 6. Walker phone app
+
+1. Create the Expo project (`npx eas init` in `apps/walker-app`), which adds the project id to `app.json`. Push registration is skipped until it exists.
+2. In `apps/walker-app/eas.json`, replace the two `.example` addresses with your staging and production site addresses.
+3. Build with `eas build --profile preview`, install it on a real phone, and walk one full test shift with the screen locked (plan section L item 14).
+4. Store listing text, privacy answers, permission strings and review notes are drafts in `docs/store/`. `pnpm --filter @opc/walker-app store:check` keeps them in line with `app.json`. The icon and splash are placeholders.
+5. App review needs a public support page or email; put one on the site first.
+6. The reviewer account: invite a walker from `/admin/walkers`, then mark it as a demo account in the database as the owner, `update public.walker_profiles set demo = true where user_id = '<their id>'`, and give it a demo household. Demo walks never create payouts or message real people.
+
+## 7. Before the first real walk
+
+- Set `ADMIN_ONCALL_PHONE` to the phone that will answer emergencies, and `ADMIN_ALERT_EMAIL` to the inbox that gets office alerts.
+- Each walker sets up payouts at `/walker/payout` (Stripe Express). Payouts wait for your approval each Monday in `/admin/payouts`.
+- The runbook (`docs/runbook.md`) and the weather, cancellation and credit rules need your attorney's and insurer's sign-off (plan item Z-28).
+
+## 8. Decisions and reviews only you can make
 
 These block going live, and the site is written so it makes no claim that depends on them until they are done.
 
