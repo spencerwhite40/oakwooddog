@@ -3,7 +3,21 @@
  * unlisted is a bug); each phase adds its pages here.
  */
 export const ADMIN_NAV: { label: string; items: { href: string; label: string }[] }[] = [
-  { label: 'Overview', items: [{ href: '/admin', label: 'Dashboard' }] },
+  {
+    label: 'Overview',
+    items: [
+      { href: '/admin', label: 'Dashboard' },
+      { href: '/admin/schedule', label: 'Schedule' },
+      { href: '/admin/tasks', label: 'Tasks' },
+    ],
+  },
+  {
+    label: 'Safety',
+    items: [
+      { href: '/admin/incidents', label: 'Incidents' },
+      { href: '/admin/weather', label: 'Weather holds' },
+    ],
+  },
   {
     label: 'People',
     items: [
