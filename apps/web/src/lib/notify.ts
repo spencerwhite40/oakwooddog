@@ -17,6 +17,7 @@ import { INTAKE_STEPS } from './owner'
  * - A failed send retries with backoff (2, 4, 8, 16 minutes) and is marked failed after MAX_ATTEMPTS.
  * - notification_settings are honoured: email off or a muted kind stops the email, except urgent walk updates and
  *   account security mail, which always go. The in-app notification is always written.
+ * - Quiet hours (O-15, America/New_York) hold a row until they end; urgent and required kinds still go.
  * - Push and SMS are later phases (Expo, Twilio); their status is recorded as not_configured.
  */
 
@@ -42,11 +43,11 @@ const TEMPLATE_KINDS: Record<string, { title: string; inApp: boolean }> = {
 }
 
 export type OutboxRow = { id: number; user_id: string | null; audience: 'user' | 'admins' | 'oncall'; kind: string; data: Record<string, unknown>; attempts: number }
-type Recipient = { email: string | null; firstName: string | null; role: string | null; userId: string | null; emailOn: boolean; muted: string[] }
-type Outcome = { status: 'sent' | 'skipped' | 'retry'; error?: string; inApp?: { title: string; body: string } | null; emailStatus: string }
+type Recipient = { email: string | null; firstName: string | null; role: string | null; userId: string | null; emailOn: boolean; muted: string[]; quietUntil: Date | null }
+type Outcome = { status: 'sent' | 'skipped' | 'retry' | 'hold'; error?: string; inApp?: { title: string; body: string } | null; emailStatus: string; until?: Date }
 
 export type Sender = (m: Mail) => Promise<{ ok: boolean; id?: string }>
-export type DispatchResult = { picked: number; sent: number; skipped: number; retrying: number; failed: number }
+export type DispatchResult = { picked: number; sent: number; skipped: number; retrying: number; failed: number; held: number }
 
 const isCatalog = (k: string): k is NotificationKind => k in notifications
 const site = () => env().SITE_URL
@@ -177,17 +178,25 @@ async function recipient(c: Tx, row: OutboxRow): Promise<Recipient | null> {
   if (row.audience !== 'user') {
     // On-call SMS is a later phase; until then the escalation goes to the admin alert address too.
     const email = adminAlertAddress()
-    return email ? { email, firstName: null, role: 'admin', userId: null, emailOn: true, muted: [] } : null
+    return email ? { email, firstName: null, role: 'admin', userId: null, emailOn: true, muted: [], quietUntil: null } : null
   }
   const p = (
     await c.query(
-      `select p.id, p.email, p.first_name, p.role::text, p.deleted_at, coalesce(n.email_enabled, true) as email_on, coalesce(n.muted_kinds, '{}') as muted
-       from public.profiles p left join public.notification_settings n on n.user_id = p.id where p.id = $1`,
+      `select p.id, p.email, p.first_name, p.role::text, p.deleted_at, coalesce(n.email_enabled, true) as email_on, coalesce(n.muted_kinds, '{}') as muted,
+              case
+                when n.quiet_start is null or n.quiet_start = n.quiet_end then null
+                when (case when n.quiet_start < n.quiet_end then l.t >= n.quiet_start and l.t < n.quiet_end
+                           else l.t >= n.quiet_start or l.t < n.quiet_end end)
+                  then ((l.d + n.quiet_end) + case when n.quiet_end <= l.t then interval '1 day' else interval '0' end) at time zone 'America/New_York'
+              end as quiet_until
+       from public.profiles p left join public.notification_settings n on n.user_id = p.id
+       cross join (select (now() at time zone 'America/New_York')::time as t, (now() at time zone 'America/New_York')::date as d) l
+       where p.id = $1`,
       [row.user_id],
     )
   ).rows[0]
   if (!p || p.deleted_at) return null
-  return { email: p.email, firstName: p.first_name, role: p.role, userId: p.id, emailOn: p.email_on, muted: p.muted }
+  return { email: p.email, firstName: p.first_name, role: p.role, userId: p.id, emailOn: p.email_on, muted: p.muted, quietUntil: p.quiet_until ?? null }
 }
 
 async function processRow(row: OutboxRow, send: Sender): Promise<Outcome> {
@@ -198,6 +207,7 @@ async function processRow(row: OutboxRow, send: Sender): Promise<Outcome> {
     const inApp = await inAppCopy(c, row)
     const always = URGENT_KINDS.has(row.kind) || REQUIRED_KINDS.has(row.kind)
     if (!always && (!to.emailOn || to.muted.includes(row.kind))) return { status: 'skipped', error: 'muted by the user', emailStatus: 'muted', inApp }
+    if (!always && to.quietUntil) return { status: 'hold', until: to.quietUntil, emailStatus: 'held', inApp }
     if (!to.email) return { status: 'skipped', error: 'no email address', emailStatus: 'no_address', inApp }
     const built = await buildEmail(c, row, to)
     if ('skip' in built) return { status: 'skipped', error: built.skip, emailStatus: 'not_sent', inApp }
@@ -226,7 +236,14 @@ async function lease(limit: number): Promise<OutboxRow[]> {
   )
 }
 
-async function mark(row: OutboxRow, out: Outcome): Promise<'sent' | 'skipped' | 'retrying' | 'failed'> {
+async function mark(row: OutboxRow, out: Outcome): Promise<'sent' | 'skipped' | 'retrying' | 'failed' | 'held'> {
+  if (out.status === 'hold') {
+    // Quiet hours: back to pending until they end. The lease does not count as an attempt.
+    await withService((c) =>
+      c.query(`update public.notification_outbox set status = 'pending', send_after = $2, attempts = greatest(attempts - 1, 0) where id = $1`, [row.id, out.until]),
+    )
+    return 'held'
+  }
   const giveUp = out.status === 'retry' && row.attempts >= MAX_ATTEMPTS
   const final = out.status !== 'retry' || giveUp
   await withService(async (c) => {
@@ -259,7 +276,7 @@ async function mark(row: OutboxRow, out: Outcome): Promise<'sent' | 'skipped' | 
 export async function dispatchOutbox(opts: { limit?: number; send?: Sender } = {}): Promise<DispatchResult> {
   const send = opts.send ?? sendMail
   const rows = await lease(Math.min(Math.max(opts.limit ?? 50, 1), 200))
-  const res: DispatchResult = { picked: rows.length, sent: 0, skipped: 0, retrying: 0, failed: 0 }
+  const res: DispatchResult = { picked: rows.length, sent: 0, skipped: 0, retrying: 0, failed: 0, held: 0 }
   for (const row of rows) {
     let out: Outcome
     try {
