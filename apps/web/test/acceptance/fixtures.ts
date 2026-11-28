@@ -241,6 +241,55 @@ export function walkJson(v: unknown, path = '$', out: { path: string; key: strin
   return out
 }
 
+// ---------- a seeded pay week ----------
+
+/** A walker whose Stripe Express account is set up, through the same fake calls the app uses. */
+export async function payableWalker(first = 'Payee') {
+  const w = await newWalker({ first })
+  const { id } = await fakeStripe().createConnectAccount({ walkerId: w, email: null })
+  fakeStripe().completeOnboarding(id)
+  await q(`update public.walker_profiles set stripe_connect_id = $2, payouts_enabled = true, stripe_details_submitted = true where user_id = $1`, [w, id])
+  return { w, acct: id }
+}
+
+export type SeedWalk = { walker: string; day: string; time: string; service?: 'walk30' | 'walk60'; rate?: number; dogs?: number }
+
+/**
+ * Walks that really happened (claimed at the posted pay, walked through every SQL step, dropped off with a
+ * payout line), then moved back to a past local day so they fall in a closed pay week.
+ */
+export async function seedWalks(owner: Owner, walks: SeedWalk[]): Promise<string[]> {
+  const ids: string[] = []
+  for (const s of walks) {
+    const long = s.service === 'walk60'
+    const rate = s.rate ?? 2000
+    const minutes = long ? 65 : 35
+    const dogs = owner.dogs.slice(0, s.dogs ?? 1)
+    const price = (long ? 4500 : 2800) + (dogs.length - 1) * (long ? 1200 : 800)
+    const id = await shiftAt(owner.household, dogs, new Date(Date.now() + 30 * 3_600_000), {
+      service_id: (await one(`select id from public.services where code = $1`, [s.service ?? 'walk30'])).id,
+      duration_min: long ? 60 : 30,
+      walker_minutes: minutes,
+      customer_price_cents: price,
+      posted_rate_cents_per_hr: rate,
+      posted_pay_cents: Math.round((rate * minutes) / 60),
+    })
+    const c = await claimAs(s.walker, id)
+    if (!c.ok) throw new Error(`claim failed: ${c.code}`)
+    await walkThrough(id, s.walker, dogs)
+    const start = at(s.day, s.time)
+    await q(
+      `update public.shifts set scheduled_start = $2, claimed_at = $2::timestamptz - interval '2 days', arrived_at = $2, walk_started_at = $2, halfway_done_at = $2::timestamptz + interval '15 minutes',
+         returned_at = $2::timestamptz + make_interval(mins => walker_minutes - 5), dropoff_at = $2::timestamptz + make_interval(mins => walker_minutes), completed_at = $2::timestamptz + make_interval(mins => walker_minutes)
+       where id = $1`,
+      [id, start],
+    )
+    await q(`update public.payout_lines set earned_on = $2 where shift_id = $1`, [id, s.day])
+    ids.push(id)
+  }
+  return ids
+}
+
 // ---------- a whole walk through the walker's SQL steps ----------
 
 export type Step = 'claimed' | 'arrived' | 'walking' | 'halfway' | 'returned' | 'complete'
