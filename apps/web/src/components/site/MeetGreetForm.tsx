@@ -30,14 +30,14 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
       <FormProblem state={f.state} />
       <div className="grid gap-md md:grid-cols-2">
         <TextField label="Your name" name="name" autoComplete="name" required defaultValue={f.value('name')} error={f.error('name')} />
-        <TextField label="Email" name="email" type="email" autoComplete="email" required help="We send your time here." defaultValue={f.value('email')} error={f.error('email')} />
+        <TextField label="Email" name="email" type="email" autoComplete="email" required help="To confirm a time." defaultValue={f.value('email')} error={f.error('email')} />
         <TextField
           label="Phone"
           name="phone"
           type="tel"
           autoComplete="tel"
           required
-          help="We only call about your meet and greet."
+          help="Only about your visit."
           defaultValue={f.value('phone')}
           error={f.error('phone')}
         />
@@ -46,7 +46,7 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
           name="address"
           autoComplete="street-address"
           required
-          help="Where your dog lives. We confirm it is on our route."
+          help="Where your dog lives."
           defaultValue={f.value('address')}
           error={f.error('address')}
         />
@@ -71,9 +71,9 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
       <Honeypot />
       <div className="flex flex-col items-start gap-sm">
         <Button type="submit" variant="primary" size="lg" loading={f.pending}>
-          Request my free meet and greet
+          Request a meet and greet
         </Button>
-        <p className="text-small text-secondary">Free. No account or card needed. You decide after the visit whether to book.</p>
+        <p className="text-small text-secondary">Free. No card needed.</p>
       </div>
     </form>
   )

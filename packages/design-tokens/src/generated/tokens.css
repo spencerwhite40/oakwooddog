@@ -29,25 +29,25 @@
 
   /* type */
   --opc-type-display-font: var(--opc-font-serif);
-  --opc-type-display-size: 3.25rem;
-  --opc-type-display-line-height: 3.5rem;
-  --opc-type-display-weight: 500;
+  --opc-type-display-size: 4rem;
+  --opc-type-display-line-height: 4.25rem;
+  --opc-type-display-weight: 400;
   --opc-type-flourish-font: var(--opc-font-script);
   --opc-type-flourish-size: 2.5rem;
   --opc-type-flourish-line-height: 3rem;
   --opc-type-flourish-weight: 400;
   --opc-type-title-font: var(--opc-font-serif);
-  --opc-type-title-size: 2.375rem;
-  --opc-type-title-line-height: 2.75rem;
-  --opc-type-title-weight: 500;
+  --opc-type-title-size: 2.5rem;
+  --opc-type-title-line-height: 2.875rem;
+  --opc-type-title-weight: 400;
   --opc-type-price-font: var(--opc-font-serif);
-  --opc-type-price-size: 1.875rem;
-  --opc-type-price-line-height: 2.125rem;
-  --opc-type-price-weight: 600;
+  --opc-type-price-size: 1.75rem;
+  --opc-type-price-line-height: 2rem;
+  --opc-type-price-weight: 500;
   --opc-type-heading-font: var(--opc-font-serif);
-  --opc-type-heading-size: 1.5rem;
-  --opc-type-heading-line-height: 1.875rem;
-  --opc-type-heading-weight: 600;
+  --opc-type-heading-size: 1.375rem;
+  --opc-type-heading-line-height: 1.75rem;
+  --opc-type-heading-weight: 500;
   --opc-type-body-font: var(--opc-font-sans);
   --opc-type-body-size: 1rem;
   --opc-type-body-line-height: 1.625rem;
@@ -69,7 +69,7 @@
   --opc-type-label-size: 0.75rem;
   --opc-type-label-line-height: 1rem;
   --opc-type-label-weight: 500;
-  --opc-type-label-letter-spacing: 0.15rem;
+  --opc-type-label-letter-spacing: 0.2rem;
 
   /* space */
   --opc-space-xs: 0.25rem;
@@ -78,6 +78,7 @@
   --opc-space-lg: 1.5rem;
   --opc-space-xl: 3rem;
   --opc-space-2xl: 5.5rem;
+  --opc-space-3xl: 9rem;
 
   /* size */
   --opc-size-tap: 2.75rem;

@@ -55,7 +55,7 @@ export default async function WorkWithUsPage() {
       <Section className="py-2xl">
         <PageTitle
           title="Walk dogs in your own neighborhood"
-          lead="Choose the walks you want, on your schedule. You work as an independent contractor and are paid hourly rates shown on every walk before you take it."
+          lead="Choose your walks, on your schedule, as an independent contractor. Pay is shown on every walk before you take it."
         />
         <div>
           <a href="#apply" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">

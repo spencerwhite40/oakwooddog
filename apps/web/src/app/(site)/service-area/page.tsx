@@ -21,9 +21,9 @@ export default async function ServiceAreaPage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="Service area"
-          title="Is your street on our route?"
-          lead={`We walk dogs in Oakwood, Ohio and up to ${miles} miles beyond at no extra fee. Type your address for an instant answer.`}
+          eyebrow="Where we walk"
+          title="Service area"
+          lead={`Oakwood, Ohio and up to ${miles} miles beyond, at no extra fee.`}
         />
       </Section>
 

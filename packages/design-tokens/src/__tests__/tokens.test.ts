@@ -49,10 +49,10 @@ describe('color table (design system, Color)', () => {
 
 describe('type scale (design system, Type)', () => {
   const doc: [string, 'serif' | 'sans' | 'script', number, number, number][] = [
-    ['display', 'serif', 52, 56, 500],
-    ['title', 'serif', 38, 44, 500],
-    ['price', 'serif', 30, 34, 600],
-    ['heading', 'serif', 24, 30, 600],
+    ['display', 'serif', 64, 68, 400],
+    ['title', 'serif', 40, 46, 400],
+    ['price', 'serif', 28, 32, 500],
+    ['heading', 'serif', 22, 28, 500],
     ['flourish', 'script', 40, 48, 400],
     ['body', 'sans', 16, 26, 400],
     ['secondary', 'sans', 14, 22, 400],
@@ -62,8 +62,8 @@ describe('type scale (design system, Type)', () => {
   test.each(doc)('%s: %s %i/%i %i', (name, font, size, lh, weight) => {
     expect(tokens.type[name]).toMatchObject({ font, size, lineHeight: lh, weight })
   })
-  test('uppercase label: 12 px, 500, 2.4 px tracking', () => {
-    expect(tokens.type['label']).toMatchObject({ size: 12, weight: 500, letterSpacing: 2.4, uppercase: true })
+  test('uppercase label: 12 px, 500, 3.2 px tracking', () => {
+    expect(tokens.type['label']).toMatchObject({ size: 12, weight: 500, letterSpacing: 3.2, uppercase: true })
     expect(typography.label.textTransform).toBe('uppercase')
   })
   test('families and minimum size', () => {
@@ -76,8 +76,8 @@ describe('type scale (design system, Type)', () => {
 })
 
 describe('foundations', () => {
-  test('spacing is 4, 8, 16, 24, 48, 88 and nothing else', () => {
-    expect(Object.values(space)).toEqual([4, 8, 16, 24, 48, 88])
+  test('spacing is 4, 8, 16, 24, 48, 88, 144 and nothing else', () => {
+    expect(Object.values(space)).toEqual([4, 8, 16, 24, 48, 88, 144])
   })
   test('radius 2, 4, full', () => {
     expect(radii).toEqual({ control: 2, card: 4, full: 9999 })

@@ -42,9 +42,9 @@ export default async function PricingPage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="Pricing"
-          title="Clear prices. Every fee in plain sight."
-          lead="Pay per visit, or pay less on every visit with a weekly plan. You see the full price, fees included, before you pay."
+          eyebrow="Per visit"
+          title="Pricing"
+          lead="Pay per visit, or less with a weekly plan. You always see the full price before you pay."
         />
       </Section>
 
@@ -92,18 +92,18 @@ export default async function PricingPage() {
           </table>
         </Card>
         <div className="flex flex-col gap-md md:flex-row md:items-center md:justify-between">
-          <p className="text-body">The meet and greet before your first booking is free, and you need no card to ask for one.</p>
+          <p className="text-body">The meet and greet is free.</p>
           {session ? null : <MeetCta cta="pricing" />}
         </div>
       </Section>
 
       <Section tone="surface" label="Weekly cost">
-        <SectionTitle>See your week before you commit</SectionTitle>
+        <SectionTitle>Your week, priced</SectionTitle>
         <QuoteWidget cfg={cfg} />
       </Section>
 
       <Section label="Extras and fees">
-        <SectionTitle>The only extras, all of them</SectionTitle>
+        <SectionTitle>Extras</SectionTitle>
         <ul className="grid gap-md md:grid-cols-2">
           {fees.map((f) => (
             <li key={f.title}>
@@ -176,7 +176,7 @@ export default async function PricingPage() {
         </p>
       </Section>
 
-      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Meet us first. It costs nothing.'} />
+      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Meet us first.'} />
     </>
   )
 }

@@ -45,13 +45,13 @@ export function GoldRule({ hero = false, className }: { hero?: boolean; classNam
   return <hr aria-hidden="true" className={cx('m-0 w-full border-0 border-t border-accent', hero && 'border-t-2', className)} />
 }
 
-/** "Oakwood" in the script over a tracked gold "Pet Care" line; any other name sets in the serif. */
+/** "OAKWOOD" in widely tracked serif capitals over a small gold "Pet Care" label; any other name sets in the serif. */
 function BrandWordmark({ name }: { name: string }) {
   const m = /^(.*?)\s+(Pet Care)$/.exec(name)
   if (!m) return <span className="font-serif text-heading">{name}</span>
   return (
-    <span className="flex flex-col items-start leading-none">
-      <span className="font-script text-price font-normal">{m[1]}</span>
+    <span className="flex flex-col items-start gap-xs leading-none">
+      <span className="font-serif text-heading font-normal uppercase tracking-widest">{m[1]}</span>
       <span className="text-caption uppercase tracking-widest text-accent">{m[2]}</span>
     </span>
   )

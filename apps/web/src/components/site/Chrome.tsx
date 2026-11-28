@@ -28,9 +28,9 @@ export const PUBLIC_PAGES = [
 /** G-01: the top bar on every marketing page. */
 export function SiteTopBar({ session, current }: { session: Session | null; current?: string }) {
   const nav = [
+    { href: '/how-it-works', label: 'How it works' },
     { href: '/pricing', label: 'Pricing' },
-    { href: '/how-we-choose-walkers', label: 'How we choose walkers' },
-    { href: '/safety', label: 'Safety' },
+    { href: '/how-we-choose-walkers', label: 'Walkers' },
   ]
   return (
     <TopBar
@@ -48,7 +48,7 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
           <>
             <TopBarLink href="/signin">Sign in</TopBarLink>
             <a href="/meet" className={cx(buttonClasses('secondary'), 'whitespace-nowrap')} data-cta="top-bar">
-              Free meet and greet
+              Meet and greet
             </a>
           </>
         )
@@ -84,13 +84,8 @@ export function SiteFooter({ cfg }: { cfg: Config }) {
 }
 
 /** A short gold hairline, the house mark above titles. */
-export function BrassRule({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cx('block h-px w-2xl bg-accent', className)} />
-}
-
-/** A few words in the script, used sparingly as a flourish over a section title. Ink on light grounds, gold on navy. */
-export function Flourish({ children, inverse = false }: { children: ReactNode; inverse?: boolean }) {
-  return <p className={cx('font-script text-flourish font-normal', inverse ? 'text-accent' : 'text-primary')}>{children}</p>
+export function BrassRule({ className, center = false }: { className?: string; center?: boolean }) {
+  return <span aria-hidden="true" className={cx('block h-px w-xl bg-accent', center && 'mx-auto', className)} />
 }
 
 /** Small tracked uppercase line over a title. */
@@ -98,7 +93,7 @@ export function Eyebrow({ children, inverse = false }: { children: ReactNode; in
   return <p className={cx('text-label', inverse ? 'text-accent' : 'text-secondary')}>{children}</p>
 }
 
-/** A page section with the content width. Generous vertical room; tone sets the ground. */
+/** A page section with the content width and wide vertical margins; tone sets the ground. */
 export function Section({
   children,
   className,
@@ -120,7 +115,7 @@ export function Section({
         tone === 'surface' && 'bg-surface',
         tone === 'tint' && 'bg-accent-tint',
         tone === 'inverse' && 'bg-inverse text-inverse',
-        'px-md py-2xl',
+        'px-md py-2xl md:py-3xl',
         className,
       )}
     >
@@ -131,28 +126,30 @@ export function Section({
 
 export function PageTitle({ title, lead, eyebrow }: { title: string; lead?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="flex flex-col gap-md">
-      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : <BrassRule />}
+    <div className="flex max-w-prose flex-col gap-lg">
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
       <h1 className="font-serif text-title md:text-display">{title}</h1>
-      {lead ? <p className="max-w-prose text-body text-secondary">{lead}</p> : null}
+      <BrassRule />
+      {lead ? <p className="text-body text-secondary">{lead}</p> : null}
     </div>
   )
 }
 
-export function SectionTitle({ children, eyebrow, inverse = false }: { children: ReactNode; eyebrow?: string; inverse?: boolean }) {
+export function SectionTitle({ children, eyebrow, inverse = false, lead }: { children: ReactNode; eyebrow?: string; inverse?: boolean; lead?: ReactNode }) {
   return (
-    <div className="flex flex-col gap-sm">
-      {eyebrow ? <Flourish inverse={inverse}>{eyebrow}</Flourish> : null}
+    <div className="flex max-w-prose flex-col gap-md">
+      {eyebrow ? <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow> : null}
       <h2 className="font-serif text-title">{children}</h2>
+      {lead ? <p className={cx('text-body', inverse ? 'text-inverse' : 'text-secondary')}>{lead}</p> : null}
     </div>
   )
 }
 
-/** The one primary call to action, with the risk-reversal line under it. Ivory on navy, navy on light grounds. */
+/** The one primary call to action, with a short reassurance under it. Ivory on navy, navy on light grounds. */
 export function MeetCta({
   inverse = false,
-  label = 'Book your free meet and greet',
-  note = 'Free. No account or card needed.',
+  label = 'Book a free meet and greet',
+  note = 'Free. No card needed.',
   cta,
   center = false,
 }: {
@@ -175,8 +172,8 @@ export function MeetCta({
 /** G-18: the closing band. Guests get the meet and greet; signed-in owners get Book a walk. */
 export function ClosingBand({
   session,
-  title = 'Meet us first. It costs nothing.',
-  lead = 'One visit at your home tells you everything: who we are, how we work, and whether we are right for your dog.',
+  title = 'Meet us first.',
+  lead = 'A short visit at your home, before anything is booked. No cost, no commitment.',
   action,
 }: {
   session: Session | null
@@ -187,10 +184,9 @@ export function ClosingBand({
   const owner = session?.role === 'owner'
   const a = action ?? (owner ? { href: '/app/book', label: 'Book a walk' } : null)
   return (
-    <section className="bg-inverse-deep px-md py-2xl text-inverse">
+    <section className="bg-inverse-deep px-md py-2xl text-inverse md:py-3xl">
       <div className="mx-auto flex max-w-prose flex-col items-center gap-lg text-center">
         <Monogram size="lg" />
-        <p className="font-script text-flourish font-normal text-accent">Oakwood Pet Care</p>
         <h2 className="font-serif text-title md:text-display">{title}</h2>
         {lead && !owner ? <p className="text-body">{lead}</p> : null}
         {a ? (

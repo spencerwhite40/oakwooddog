@@ -27,6 +27,7 @@ export const colors = {
 /** Bundled font families by weight. */
 export const fontFamilies = {
   serif: {
+    '400': 'CormorantGaramond-Regular',
     '500': 'CormorantGaramond-Medium',
     '600': 'CormorantGaramond-SemiBold',
     '700': 'CormorantGaramond-Bold'
@@ -44,10 +45,10 @@ export const fontFamilies = {
 /** Text styles, ready for a React Native StyleSheet. */
 export const typography = {
   display: {
-    fontFamily: 'CormorantGaramond-Medium',
-    fontSize: 52,
-    lineHeight: 56,
-    fontWeight: '500'
+    fontFamily: 'CormorantGaramond-Regular',
+    fontSize: 64,
+    lineHeight: 68,
+    fontWeight: '400'
   },
   flourish: {
     fontFamily: 'PinyonScript-Regular',
@@ -56,22 +57,22 @@ export const typography = {
     fontWeight: '400'
   },
   title: {
-    fontFamily: 'CormorantGaramond-Medium',
-    fontSize: 38,
-    lineHeight: 44,
-    fontWeight: '500'
+    fontFamily: 'CormorantGaramond-Regular',
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: '400'
   },
   price: {
-    fontFamily: 'CormorantGaramond-SemiBold',
-    fontSize: 30,
-    lineHeight: 34,
-    fontWeight: '600'
+    fontFamily: 'CormorantGaramond-Medium',
+    fontSize: 28,
+    lineHeight: 32,
+    fontWeight: '500'
   },
   heading: {
-    fontFamily: 'CormorantGaramond-SemiBold',
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '600'
+    fontFamily: 'CormorantGaramond-Medium',
+    fontSize: 22,
+    lineHeight: 28,
+    fontWeight: '500'
   },
   body: {
     fontFamily: 'Jost-Regular',
@@ -104,7 +105,7 @@ export const typography = {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    letterSpacing: 2.4,
+    letterSpacing: 3.2,
     textTransform: 'uppercase'
   }
 } as const
@@ -116,7 +117,8 @@ export const space = {
   md: 16,
   lg: 24,
   xl: 48,
-  '2xl': 88
+  '2xl': 88,
+  '3xl': 144
 } as const
 
 /** Fixed sizes in px. */

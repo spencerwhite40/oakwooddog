@@ -67,6 +67,6 @@ describe('Tailwind theme', () => {
     const css = tw.build(['text-small', 'text-label'])
     expect(css).toMatch(/\.text-small\s*\{[^}]*font-size:\s*var\(--text-small\)/)
     expect(css).toContain('--text-small: 0.875rem')
-    expect(css).toContain('--text-label--letter-spacing: 0.15rem')
+    expect(css).toContain('--text-label--letter-spacing: 0.2rem')
   })
 })

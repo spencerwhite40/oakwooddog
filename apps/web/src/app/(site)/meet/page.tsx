@@ -7,7 +7,7 @@ import { MeetGreetForm } from '@/components/site/MeetGreetForm'
 import { SERVICES } from '@/content/services'
 
 export const metadata: Metadata = {
-  title: 'Book your free meet and greet',
+  title: 'Meet and greet',
   description: 'Meet your Oakwood dog walker at home before you book anything. Free, with no account or card needed.',
   alternates: { canonical: '/meet' },
 }
@@ -19,16 +19,16 @@ export default async function MeetPage() {
   const maxDogs = Math.max(...SERVICES.map((s) => cfg.prices[s.key].maxDogs))
   const next = [
     { title: 'We email you', body: `Within ${days} business day${days === 1 ? '' : 's'}, to pick a time that suits you.` },
-    { title: 'We meet at your home', body: "We meet your dog, learn the routine, and test how your walker will get in." },
-    { title: 'You decide', body: 'Book your first walk in the app if we are right for your dog. If not, you owe nothing.' },
+    { title: 'We visit', body: 'We meet your dog and learn the routine.' },
+    { title: 'You decide', body: 'Book if we are right for your dog. If not, you owe nothing.' },
   ]
   return (
     <>
       <Section>
         <PageTitle
           eyebrow="Free, at your home"
-          title="Book your free meet and greet"
-          lead="Before anyone walks your dog, we come and meet you both. It takes one short form, and there is nothing to pay."
+          title="Meet and greet"
+          lead="Before anyone walks your dog, we come and meet you both. One short form, nothing to pay."
         />
       </Section>
       <Section label="Request form" className="pt-0">

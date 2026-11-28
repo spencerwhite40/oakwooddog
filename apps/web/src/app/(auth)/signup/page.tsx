@@ -12,7 +12,7 @@ export default function SignUp() {
         <p className="text-body text-secondary">
           Five quick fields. Next, you tell us about your dog once, and it is saved for every walk. Have not met us yet?{' '}
           <a href="/meet" className="underline underline-offset-4">
-            Book your free meet and greet
+            Book a free meet and greet
           </a>{' '}
           first.
         </p>
