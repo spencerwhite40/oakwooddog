@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { at, balance, freeWalker, grantCredit, noWalkers, q, readyOwner, saveCard, stripe, type Owner } from './payments.fixtures'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { at, balance, freeWalker, grantCredit, noWalkers, q, readyOwner, retireWalkers, saveCard, stripe, type Owner } from './payments.fixtures'
 
 const { addLocalDays, localDate, quoteVisit, addHours } = await import('@opc/core')
 const { defaults } = await import('@opc/config')
@@ -17,13 +17,18 @@ async function startOn(date: string, time = '10:00') {
 }
 
 let owner: Owner
+let addedHoliday = false
 beforeAll(async () => {
   for (let i = 0; i < 4; i++) await freeWalker()
   owner = await readyOwner()
   await saveCard(owner)
-  await q(`insert into public.holidays (date, name) values ($1, 'Test holiday') on conflict do nothing`, [holiday])
+  addedHoliday = (await q(`insert into public.holidays (date, name) values ($1, 'Test holiday') on conflict do nothing returning date`, [holiday])).length > 0
   // Keep the regular day off the holiday.
   if (day === holiday) day = addLocalDays(day, 1)
+})
+afterAll(async () => {
+  if (addedHoliday) await q(`delete from public.holidays where date = $1`, [holiday])
+  await retireWalkers()
 })
 
 describe('quote (G-03)', () => {

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { at, freeWalker, q, readyOwner, saveCard, stripe } from './payments.fixtures'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { at, freeWalker, q, readyOwner, retireWalkers, saveCard, stripe } from './payments.fixtures'
 
 const { addLocalDays, localDate } = await import('@opc/core')
 const { POST } = await import('@/app/api/stripe/webhook/route')
@@ -11,12 +11,13 @@ const post = (body: string, signature: string | null) =>
 
 let paidOrder: string
 let intentId: string
+afterAll(() => retireWalkers())
 beforeAll(async () => {
-  await freeWalker()
+  for (let i = 0; i < 3; i++) await freeWalker()
   const o = await readyOwner()
   await saveCard(o)
   const day = addLocalDays(localDate(new Date(), 'America/New_York'), 6)
-  const r = await bookOneOff(o.session, { service: 'walk60', dogIds: o.dogs, start: (await at(day, '08:00')).toISOString() })
+  const r = await bookOneOff(o.session, { service: 'walk60', dogIds: o.dogs, start: (await at(day, '19:30')).toISOString() })
   if (!r.ok) throw new Error(r.message)
   paidOrder = r.orderId
   intentId = (await q(`select stripe_payment_intent_id from public.orders where id = $1`, [r.orderId]))[0].stripe_payment_intent_id

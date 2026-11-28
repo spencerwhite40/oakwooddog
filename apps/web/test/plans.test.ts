@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { at, freeWalker, q, readyOwner, saveCard, type Owner } from './payments.fixtures'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { at, clearHolidays, freeWalker, q, readyOwner, retireWalkers, saveCard, type Owner } from './payments.fixtures'
 
 const { addLocalDays, localDate, weekdayOf, weekStartMonday, weekEndSunday } = await import('@opc/core')
 const { defaults } = await import('@opc/config')
@@ -28,10 +28,15 @@ const nextTime = () => {
 }
 
 let now: Date
+let restoreHolidays: () => Promise<void>
 beforeAll(async () => {
-  await q(`delete from public.holidays`)
+  restoreHolidays = await clearHolidays()
   for (let i = 0; i < 4; i++) await freeWalker()
   now = await at(tue, '12:00')
+})
+afterAll(async () => {
+  await restoreHolidays()
+  await retireWalkers()
 })
 
 async function planOwner(card = '4242424242424242') {

@@ -1,5 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest'
-import { at, freeWalker, q, readyOwner, saveCard, type Owner } from './payments.fixtures'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { at, clearHolidays, freeWalker, q, readyOwner, retireWalkers, saveCard, type Owner } from './payments.fixtures'
 
 const { addHours, addLocalDays, localDate, weekdayOf, weekEndSunday } = await import('@opc/core')
 const { defaults } = await import('@opc/config')
@@ -21,9 +21,14 @@ const visits = (dogs: string[]) => {
   return [1, 3, 5].map((weekday) => ({ service: 'walk30' as const, weekday, startLocalTime: time, dogIds: dogs }))
 }
 
+let restoreHolidays: () => Promise<void>
 beforeAll(async () => {
-  await q(`delete from public.holidays`)
+  restoreHolidays = await clearHolidays()
   for (let i = 0; i < 3; i++) await freeWalker()
+})
+afterAll(async () => {
+  await restoreHolidays()
+  await retireWalkers()
 })
 
 async function withPlan(): Promise<Owner & { planId: string }> {

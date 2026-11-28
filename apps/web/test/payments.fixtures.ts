@@ -64,6 +64,8 @@ export async function readyOwner(opts: { dogs?: number; ready?: boolean; intake?
   return { id, household, dogs, session: { userId: id, role: 'owner', status: 'active', email, firstName: 'Olive' } }
 }
 
+const madeWalkers: string[] = []
+
 /** An approved walker near Oakwood who is free every day from 6:00 to 22:00 local time. */
 export async function freeWalker(): Promise<string> {
   const id = (await q(`insert into auth.users (email, raw_user_meta_data) values ($1, '{"first_name":"Wally","role":"walker"}') returning id`, [`${randomUUID()}@example.test`]))[0].id as string
@@ -74,7 +76,25 @@ export async function freeWalker(): Promise<string> {
     [id],
   )
   for (let wd = 0; wd < 7; wd++) await q(`insert into public.availability (walker_id, weekday, start_local_time, end_local_time) values ($1, $2, '06:00', '22:00')`, [id, wd])
+  madeWalkers.push(id)
   return id
+}
+
+/**
+ * All web test files share one database and run in sequence. This takes the walkers this file made
+ * out of the pool, so later files see the walker supply they expect. Call it in afterAll.
+ */
+export async function retireWalkers() {
+  if (madeWalkers.length) await q(`update public.walker_profiles set paused = true where user_id = any($1)`, [madeWalkers.splice(0)])
+}
+
+/** Empties the holidays table for date-exact price checks, and returns a function that puts the rows back. */
+export async function clearHolidays(): Promise<() => Promise<void>> {
+  const rows = await q(`delete from public.holidays returning *`)
+  return async () => {
+    await q(`delete from public.holidays`)
+    if (rows.length) await q(`insert into public.holidays select * from jsonb_populate_recordset(null::public.holidays, $1::jsonb)`, [JSON.stringify(rows)])
+  }
 }
 
 /** Takes every walker out of the pool so G1 refuses, and returns a function that puts them back. */
