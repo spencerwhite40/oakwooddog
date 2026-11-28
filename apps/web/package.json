@@ -16,9 +16,13 @@
     "@opc/config": "workspace:*",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",
+    "@opc/ui": "workspace:*",
+    "@stripe/react-stripe-js": "^7.1.0",
+    "@stripe/stripe-js": "^10.4.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "gray-matter": "^4.0.3",
+    "lucide-react": "^1.83.0",
     "marked": "^18.3.0",
     "next": "^16.4.6",
     "pg": "^8.16.3",
@@ -27,9 +31,7 @@
     "resend": "^6.41.0",
     "server-only": "^0.0.1",
     "stripe": "^23.2.0",
-    "zod": "^4.6.7",
-    "@opc/ui": "workspace:*",
-    "lucide-react": "^1.83.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
