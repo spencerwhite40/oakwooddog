@@ -10,6 +10,8 @@ coverage
 .expo
 apps/walker/ios
 apps/walker/android
+apps/walker-app/ios
+apps/walker-app/android
 .local-stack
 playwright-report
 test-results

@@ -128,6 +128,12 @@ export const notifications = {
     text: (v) => `Your ${v.day} walk at ${v.time} is cancelled.${(v.amountCents ?? 0) > 0 ? ` ${money(v.amountCents)} comes back to you as you chose.` : ''}`,
   },
   walk_rescheduled: { to: ['owner'], channels: ['push', 'email'], title: 'Walk moved', text: (v) => `Your walk for ${v.dog} is now ${v.day} at ${end(v.time)}` },
+  owner_no_show: {
+    to: ['owner'],
+    channels: ['push', 'email'],
+    title: 'No one was home',
+    text: (v) => `Your walker waited 15 minutes at the door for ${v.dog} and no one answered. The no-show fee of ${money(v.amountCents)} applies.`,
+  },
 } satisfies Record<string, Entry>
 
 export type NotificationKind = keyof typeof notifications

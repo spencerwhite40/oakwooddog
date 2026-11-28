@@ -1,0 +1,66 @@
+import { useCallback } from 'react'
+import { router, useFocusEffect } from 'expo-router'
+import { DEMO_BANNER } from '@/lib/demoApi'
+import { useApp, useLoad } from '@/state/app'
+import { MyShiftCard, ShiftCard } from '@/ui/cards'
+import { money, when } from '@/ui/format'
+import { Banner, Body, Button, Card, Heading, Loading, Price, Row, Screen, Small, Stack, Title } from '@/ui/kit'
+
+/** W-02 Today: the next walk, today's walks, walks near me, this week's pay, standing and holds. */
+export default function Today() {
+  const { api, online, queue } = useApp()
+  const { data, error, loading, reload } = useLoad((a) => a.today())
+  useFocusEffect(
+    useCallback(() => {
+      void reload()
+    }, [reload]),
+  )
+  if (loading && !data) return <Loading />
+  if (!data) return <Screen>{error ? <Banner tone="danger">{error.message}</Banner> : null}</Screen>
+
+  return (
+    <Screen>
+      <Stack>
+        {api.mode === 'demo' ? <Banner tone="warning">{DEMO_BANNER}</Banner> : null}
+        {!online ? <Banner tone="warning">{`You are offline. ${queue.items.length ? `${queue.items.length} steps will send when you are back online.` : 'We will catch up when you are back online.'}`}</Banner> : null}
+        <Title>{data.greetingName ? `Hi, ${data.greetingName}` : 'Today'}</Title>
+        {data.holds.length ? <Banner tone="warning">{`Weather hold until ${when(data.holds[0]!.endsAt)}. ${data.holds[0]!.reason}`}</Banner> : null}
+        {data.standing.deactivated ? (
+          <Banner tone="danger">Your account is paused after missed walks. Contact the office.</Banner>
+        ) : data.standing.activeStrikes ? (
+          <Banner tone="warning">{`You have ${data.standing.activeStrikes} of ${data.standing.limit} strikes. They clear with time.`}</Banner>
+        ) : null}
+
+        <Heading>Next walk</Heading>
+        {data.next ? <MyShiftCard s={data.next} /> : <Body muted>No walks booked yet. The board has open walks.</Body>}
+
+        {data.today.length > 1 ? (
+          <>
+            <Heading>Later today</Heading>
+            {data.today.slice(1).map((s) => (
+              <MyShiftCard key={s.id} s={s} />
+            ))}
+          </>
+        ) : null}
+
+        <Card>
+          <Small>This week</Small>
+          <Row>
+            <Price>{money(data.weekEarnedCents)}</Price>
+            <Small>{`${data.weekWalks} walk${data.weekWalks === 1 ? '' : 's'}`}</Small>
+          </Row>
+          <Button kind="secondary" label="See earnings" onPress={() => router.push('/earnings')} />
+        </Card>
+
+        {data.boardLocked ? null : (
+          <>
+            <Heading>Near you</Heading>
+            {data.urgentOpen ? <Banner tone="info">{`${data.urgentOpen} walk${data.urgentOpen === 1 ? '' : 's'} near you start in the next six hours.`}</Banner> : null}
+            {data.nearMe.length ? data.nearMe.map((s) => <ShiftCard key={s.id} s={s} />) : <Body muted>Nothing open near you right now.</Body>}
+            <Button label="Open the board" onPress={() => router.push('/board')} />
+          </>
+        )}
+      </Stack>
+    </Screen>
+  )
+}
