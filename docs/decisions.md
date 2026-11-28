@@ -51,4 +51,4 @@ Choices made while building, where the plan left room or two documents disagreed
 - **Any signed-in user can call `write_audit`**, but each row records `auth.uid()` as the actor, so a user can only write rows in their own name. Owner actions (home access views) need it. Restricting action names per role is a later hardening step.
 - **Admin routes use `/admin/pricing`, `/admin/customers` and `/admin/credit`** where the skeleton says config, owners and credits; the nav lists them by their skeleton names.
 - **Server action uploads allow 32 MB** so three 10 MB photos fit in one submit.
-- **Web test files share one database** and run one at a time; a test that changes config or shared rows puts them back, and test data uses names no other file uses.
+- **Each web test file gets its own copy of the run's database** (`create database ... template`), so no file sees another's shifts, walkers or config whatever order vitest picks. The copies are dropped with the run's database at the end.

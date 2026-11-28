@@ -18,11 +18,11 @@ export type PromotionRecord = {
   active: boolean
 }
 
-export type PromotionContext = { serviceId: string; tier: Tier; now: Date; isNewCustomer: boolean }
+export type CheckoutPromotionContext = { serviceId: string; tier: Tier; now: Date; isNewCustomer: boolean }
 
 const NOT_VALID = 'That code is not valid for this booking'
 
-export function checkoutPromotion(p: PromotionRecord | null, ctx: PromotionContext): Result<{ id: string; promotion: Promotion }> {
+export function checkoutPromotion(p: PromotionRecord | null, ctx: CheckoutPromotionContext): Result<{ id: string; promotion: Promotion }> {
   if (!p || !p.active) return err(ErrorCode.INVALID_INPUT, NOT_VALID)
   if (p.startsAt && ctx.now < p.startsAt) return err(ErrorCode.INVALID_INPUT, NOT_VALID)
   if (p.endsAt && ctx.now >= p.endsAt) return err(ErrorCode.INVALID_INPUT, 'That code has ended')

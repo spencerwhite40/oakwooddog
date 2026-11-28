@@ -38,6 +38,9 @@ export default async function setup(project: TestProject) {
   project.provide('dbName', name)
   return async () => {
     if (process.env.OPC_KEEP_DB) return
+    // Per-file copies (apps/web test/setup.ts) are dropped after each file; sweep any a crash left.
+    const left = await admin.query(`select datname from pg_database where datname like $1`, [`${name}_f%`])
+    for (const r of left.rows) await admin.query(`drop database if exists ${r.datname} with (force)`)
     await admin.query(`drop database if exists ${name} with (force)`)
     await admin.end()
   }
