@@ -176,6 +176,17 @@ describe('refunds (P-21)', () => {
     expect(await refundOrder({ orderId: o.id, amount: '5', destination: 'card', reason: 'try card' })).toMatchObject({ ok: false, fields: { amount: expect.stringContaining('credit') } })
   })
 
+  it('money already given back as credit for a missed walk cannot be refunded again', async () => {
+    const o = await paidOrder(2800)
+    // The walker did not come and the system credited the walk in full.
+    await q(`insert into public.credit_ledger (household_id, delta_cents, reason, order_id, note) values ($1, 2800, 'walker_no_show', $2, 'missed walk')`, [householdId, o.id])
+    as(adminId)
+    const card = await refundOrder({ orderId: o.id, amount: '28', destination: 'card', reason: 'walker no-show' })
+    expect(card).toMatchObject({ ok: false, fields: { amount: expect.stringContaining('already given back as credit') } })
+    expect(await refundOrder({ orderId: o.id, amount: '1', destination: 'credit', reason: 'again' })).toMatchObject({ ok: false })
+    expect(await q(`select 1 from public.refunds where order_id = $1`, [o.id])).toHaveLength(0)
+  })
+
   it('an unpaid order cannot be refunded', async () => {
     const id = (await q(`insert into public.orders (household_id, kind, amount_cents, card_cents, status) values ($1, 'one_off', 2800, 2800, 'failed') returning id`, [householdId]))[0].id
     as(adminId)
