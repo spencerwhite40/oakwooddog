@@ -1,0 +1,76 @@
+import { configSchema, type Config } from './schema'
+
+/**
+ * Section C of the Development Plan, exactly. Every number the product uses is read from here
+ * (or from the `config` table copy that admin edits). Change values here or in admin, never in code.
+ */
+export const defaults: Config = configSchema.parse({
+  prices: {
+    walk30: { oneOff: 2800, recurring: 2500, extraDogOneOff: 800, extraDogRecurring: 600, maxDogs: 2, minutes: 30 },
+    walk60: { oneOff: 4500, recurring: 4200, extraDogOneOff: 1200, extraDogRecurring: 1000, maxDogs: 2, minutes: 60 },
+    checkin15: { oneOff: 2000, recurring: 1800, extraDogOneOff: 500, extraDogRecurring: 500, maxDogs: 2, minutes: 15 },
+  },
+  surcharges: { sameDayCents: 1000, sameDayHours: 12, holidayCents: 1500, outOfAreaCents: 500, serviceAreaMiles: 2 },
+  cancellation: {
+    freeHours: 24,
+    lateFeePct: 50,
+    veryLateHours: 12,
+    veryLateFeePct: 75,
+    ownerNoShowFeePct: 100,
+    walkerCancelBonusCents: 500,
+    walkerCancelBonusMaxPctOfFee: 25,
+  },
+  credits: { expires: false, remainderDefault: 'credit', refundUnusedOnClose: true, adminGrantConfirmAboveCents: 10000 },
+  unclaimed: { alertHours: 6, ownerNoticeHours: 3, autoCancelMinutes: 60 },
+  incidents: { ackMinutes: 5 },
+  support: { replyBusinessDays: 1 },
+  training: { passPct: 80, version: 1 },
+  deletion: { eraseAfterDays: 30, financialRetentionYears: 7 },
+  recurring: { minVisitsPerWeek: 2, minWeeks: 4, billing: 'weekly_in_advance' },
+  pay: {
+    bufferMinutes: 5,
+    bandMinCentsPerHr: 2000,
+    bandMaxCentsPerHr: 3000,
+    ramp: [
+      { hoursOut: 72, cents: 2000 },
+      { hoursOut: 48, cents: 2200 },
+      { hoursOut: 24, cents: 2400 },
+      { hoursOut: 12, cents: 2600 },
+      { hoursOut: 6, cents: 2800 },
+      { hoursOut: 2, cents: 3000 },
+    ],
+    modifierMaxCentsPerHr: 400,
+    modifierWeights: { dogRating: 0.4, dogCount: 0.2, dogSize: 0.2, distance: 0.2 },
+    targetTakeCentsPerHr: 1500,
+    hardTakeFloorCentsPerHr: 500,
+    sizeScore: { small: 0, medium: 0.33, large: 0.67, giant: 1 },
+    unratedDogScore: 0,
+    recomputeMinutes: 15,
+    conflictBufferMinutes: 10,
+  },
+  penalties: {
+    lateCancelHours: 24,
+    lateCancelCents: 1000,
+    noShowCents: 2500,
+    waiverHoursBeforeStart: 2,
+    noShowGraceMinutes: 15,
+    strikeWindowDays: 60,
+    strikesToDeactivate: 3,
+  },
+  geo: {
+    arrivalRadiusM: 50,
+    walkStartDistanceM: 100,
+    sampleSeconds: 10,
+    sampleMeters: 10,
+    goodAccuracyM: 30,
+    serverArrivalToleranceM: 100,
+    consecutiveGoodReadings: 2,
+  },
+  routes: { count: 3, minMeters: 1609, maxMeters: 2414, profile: 'walking' },
+  access: { revealWindowHoursAfterWalk: 24 },
+  chat: { closeHoursAfterWalk: 24 },
+  retention: { routeMonths: 12, chatMonths: 12 },
+  payouts: { weekday: 1 },
+  service: { centerLat: null, centerLng: null, oakwoodRadiusMiles: 1.5 },
+  timezone: 'America/New_York',
+})

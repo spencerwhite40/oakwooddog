@@ -1,0 +1,20 @@
+node_modules
+.next
+.turbo
+dist
+coverage
+.env
+.env.local
+.env.*.local
+*.log
+.expo
+apps/walker/ios
+apps/walker/android
+.local-stack
+playwright-report
+test-results
+*.tsbuildinfo
+.DS_Store
+
+# Internal plan docs stay out of this public repo (copies live in the project files)
+docs/project/
