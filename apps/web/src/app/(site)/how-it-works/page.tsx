@@ -1,43 +1,43 @@
 import type { Metadata } from 'next'
 import { Card } from '@opc/ui'
 import { getSession } from '@/lib/auth'
-import { ClosingBand, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
+import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
 import { PhotoPlaceholder } from '@/components/site/Placeholder'
 
 export const metadata: Metadata = {
   title: 'How it works',
-  description: 'From a free meet and greet to a walk you can follow live, step by step.',
+  description: 'From a free meet and greet at your home to a walk you can follow live: how Oakwood Pet Care works, step by step.',
   alternates: { canonical: '/how-it-works' },
 }
 
 const STEPS = [
   {
     title: 'Meet and greet',
-    you: 'Ask for a free visit. We meet you and your dog, learn the routine, and check how your walker will get in.',
-    walker: 'Nothing yet. Walkers see your dog only after they take a walk.',
-    link: { href: '/meet', label: 'Request a meet and greet' },
+    you: 'Send one short form. We come to your home, meet your dog, learn the routine, and test how your walker will get in. It costs nothing.',
+    walker: 'Nothing yet. A walker sees your dog only after taking one of your walks.',
+    link: { href: '/meet', label: 'Book your free meet and greet' },
   },
   {
     title: 'Set up your dog',
-    you: "Tell us about your dog: health, habits, vet, and how to get into your home. Add a card.",
+    you: 'Tell us about your dog once: health, habits, vet, and how to get in. Add a card. It is saved for every walk after.',
     walker: 'Reads the dog profile for each walk they take. Home access details show only for that walk.',
     link: { href: '/what-to-expect#what-we-ask', label: 'What we ask of you' },
   },
   {
     title: 'Book',
-    you: 'Pick one-time walks or a recurring plan. You see the full price, every fee included, before you pay.',
-    walker: 'An Oakwood walker takes the walk from our board. You see their first name and photo.',
+    you: 'Pick one-time walks or a weekly plan. You only see times a walker can take, and the full price before you pay.',
+    walker: 'An approved Oakwood walker takes the walk from our board. You see their first name and photo.',
     link: { href: '/pricing', label: 'See prices' },
   },
   {
     title: 'Walk with live updates',
-    you: 'Get a notice when your walker arrives, follow the route on a map, and get a photo at the halfway point.',
+    you: 'Hear the moment your walker arrives, follow the route on a live map, and get a photo at the halfway point.',
     walker: 'Checks in at your door, walks your dog, and sends the halfway photo and a note.',
     link: { href: '/what-to-expect', label: 'What a walk looks like' },
   },
   {
     title: 'Report with photos',
-    you: 'Get the drop-off photo, the route, and your walker\'s notes. Every walk stays in your history.',
+    you: "Get the drop-off photo, the route and your walker's note. Every walk stays in your history.",
     walker: 'Locks up when leaving and sends the drop-off photo and a note.',
     link: { href: '/what-to-expect#after', label: 'After the walk' },
   },
@@ -49,7 +49,11 @@ export default async function HowItWorksPage() {
   return (
     <>
       <Section>
-        <PageTitle title="How it works" lead="Five steps, from meeting your dog to the report after every walk." />
+        <PageTitle
+          eyebrow="How it works"
+          title="From hello to home, in five steps"
+          lead="You meet us before you book, and after that you see every walk as it happens. Here is exactly what you do, and what your walker does."
+        />
       </Section>
 
       <Section label="Steps" className="pt-0">
@@ -80,6 +84,7 @@ export default async function HowItWorksPage() {
             </li>
           ))}
         </ol>
+        {session ? null : <MeetCta cta="how-it-works" />}
       </Section>
 
       <Section tone="surface" label="What you see live">

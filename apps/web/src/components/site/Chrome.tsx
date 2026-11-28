@@ -47,7 +47,7 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
         ) : (
           <>
             <TopBarLink href="/signin">Sign in</TopBarLink>
-            <a href="/meet" className={cx(buttonClasses('secondary'), 'whitespace-nowrap')}>
+            <a href="/meet" className={cx(buttonClasses('secondary'), 'whitespace-nowrap')} data-cta="top-bar">
               Free meet and greet
             </a>
           </>
@@ -148,18 +148,58 @@ export function SectionTitle({ children, eyebrow, inverse = false }: { children:
   )
 }
 
+/** The one primary call to action, with the risk-reversal line under it. Ivory on navy, navy on light grounds. */
+export function MeetCta({
+  inverse = false,
+  label = 'Book your free meet and greet',
+  note = 'Free. No account or card needed.',
+  cta,
+  center = false,
+}: {
+  inverse?: boolean
+  label?: string
+  note?: string | null
+  cta?: string
+  center?: boolean
+}) {
+  return (
+    <div className={cx('flex flex-col gap-sm', center ? 'items-center text-center' : 'items-start')}>
+      <a href="/meet" className={buttonClasses(inverse ? 'secondary' : 'primary', 'lg')} data-cta={cta}>
+        {label}
+      </a>
+      {note ? <p className={cx('text-small', inverse ? 'text-inverse' : 'text-secondary')}>{note}</p> : null}
+    </div>
+  )
+}
+
 /** G-18: the closing band. Guests get the meet and greet; signed-in owners get Book a walk. */
-export function ClosingBand({ session, title = 'Meet us first. It is free.', action }: { session: Session | null; title?: string; action?: { href: string; label: string } }) {
-  const a = action ?? (session?.role === 'owner' ? { href: '/app/book', label: 'Book a walk' } : { href: '/meet', label: 'Book a free meet and greet' })
+export function ClosingBand({
+  session,
+  title = 'Meet us first. It costs nothing.',
+  lead = 'One visit at your home tells you everything: who we are, how we work, and whether we are right for your dog.',
+  action,
+}: {
+  session: Session | null
+  title?: string
+  lead?: string | null
+  action?: { href: string; label: string }
+}) {
+  const owner = session?.role === 'owner'
+  const a = action ?? (owner ? { href: '/app/book', label: 'Book a walk' } : null)
   return (
     <section className="bg-inverse-deep px-md py-2xl text-inverse">
       <div className="mx-auto flex max-w-prose flex-col items-center gap-lg text-center">
         <Monogram size="lg" />
         <p className="font-script text-flourish font-normal text-accent">Oakwood Pet Care</p>
         <h2 className="font-serif text-title md:text-display">{title}</h2>
-        <a href={a.href} className={buttonClasses('secondary', 'lg')}>
-          {a.label}
-        </a>
+        {lead && !owner ? <p className="text-body">{lead}</p> : null}
+        {a ? (
+          <a href={a.href} className={buttonClasses('secondary', 'lg')}>
+            {a.label}
+          </a>
+        ) : (
+          <MeetCta inverse center cta="closing" />
+        )}
       </div>
     </section>
   )

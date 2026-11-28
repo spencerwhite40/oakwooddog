@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Card } from '@opc/ui'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
-import { ClosingBand, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
+import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
 import { PhotoPlaceholder } from '@/components/site/Placeholder'
 
 export const metadata: Metadata = {
@@ -12,9 +12,9 @@ export const metadata: Metadata = {
 }
 
 const TIMELINE = [
-  { title: 'Booked', body: 'Your walk is on the board for an Oakwood walker to take. You see the full price before you pay.' },
+  { title: 'Booked', body: 'You choose a time a walker can take and see the full price before you pay. Your walk goes on the board for an approved Oakwood walker.' },
   { title: 'Walker assigned', body: "A walker takes your walk. You see their first name and photo, and you can message them." },
-  { title: 'Arrived', body: 'You get a notice when your walker reaches your door.' },
+  { title: 'Arrived', body: 'You get a notice the moment your walker reaches your door.' },
   { title: 'Walking', body: 'Follow the route on the map while the walk happens. A photo arrives at the halfway point.' },
   { title: 'Drop-off', body: 'Your dog is home. You get a drop-off photo and a note from your walker.' },
 ]
@@ -25,7 +25,11 @@ export default async function WhatToExpectPage() {
   return (
     <>
       <Section>
-        <PageTitle title="What to expect" lead="Every walk follows the same steps, and you can see each one as it happens." />
+        <PageTitle
+          eyebrow="What to expect"
+          title="Every walk, accounted for"
+          lead="Every walk follows the same five steps, and you see each one as it happens, wherever you are."
+        />
       </Section>
 
       <Section label="A walk, step by step" className="pt-0">
@@ -81,6 +85,7 @@ export default async function WhatToExpectPage() {
             </Card>
           </li>
         </ul>
+        {session ? null : <MeetCta cta="what-to-expect" />}
       </Section>
 
       <ClosingBand session={session} />

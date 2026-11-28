@@ -20,11 +20,24 @@ const str = (fd: FormData, k: string) => {
 }
 const values = (fd: FormData, keys: string[]) => Object.fromEntries(keys.map((k) => [k, str(fd, k)]))
 
+/** Field-by-field help in plain words: what to type, not what went wrong in the code. */
+const FIELD_HELP: Record<string, string> = {
+  email: 'Enter an email address, like name@example.com',
+  phone: 'Enter a 10-digit phone number, like 937-555-0123',
+  name: 'Tell us your name',
+  address: 'Enter the street address where your dog lives',
+  dogsText: "Tell us your dog's name",
+  preferredTimes: 'Pick a time that suits you',
+  message: 'Write your message',
+  topic: 'Choose a topic',
+}
+
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]): FieldErrors {
   const out: FieldErrors = {}
   for (const i of issues) {
     const k = String(i.path[0] ?? 'form')
-    out[k] ??= k === 'email' ? 'Enter an email address' : k === 'phone' ? 'Enter a 10-digit phone number' : i.message === 'Too small: expected string to have >=1 characters' ? 'Fill this in' : i.message
+    const empty = i.message === 'Too small: expected string to have >=1 characters'
+    out[k] ??= k === 'email' || k === 'phone' ? FIELD_HELP[k]! : empty ? (FIELD_HELP[k] ?? 'Fill this in') : i.message
   }
   return out
 }
@@ -38,16 +51,16 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
   const cfg = await getConfig()
   const within = replyWithin(cfg.support.replyBusinessDays)
   // Honeypot: bots fill the hidden "website" field. Pretend it worked.
-  if (str(fd, 'website')) return { status: 'done', title: 'Thanks, we got your request', body: `We will email you ${within}.` }
+  if (str(fd, 'website')) return { status: 'done', title: 'Thank you. Your request is in.', body: `We will email you ${within}.` }
   const parsed = meetGreetRequest.safeParse({ ...values(fd, MEET_KEYS), website: undefined })
   const dogCount = Number(str(fd, 'dogCount') || '1')
   if (!parsed.success || !(dogCount >= 1 && dogCount <= 2)) {
     const fields = parsed.success ? {} : fieldErrors(parsed.error.issues)
     if (!(dogCount >= 1 && dogCount <= 2)) fields.dogCount = 'We walk one or two dogs per household visit'
-    return { status: 'error', message: 'Check the highlighted fields.', fields, values: values(fd, MEET_KEYS) }
+    return { status: 'error', message: 'Almost there. Check the highlighted fields and send it again.', fields, values: values(fd, MEET_KEYS) }
   }
   if (!(await underLimit('meet', ip, 5, 3600))) {
-    return { status: 'error', message: 'Too many requests from this connection. Try again in an hour, or email us.', fields: {}, values: values(fd, MEET_KEYS) }
+    return { status: 'error', message: 'Too many requests from this connection. Try again in an hour, or use the contact form.', fields: {}, values: values(fd, MEET_KEYS) }
   }
   const v = parsed.data
   const area = classify(await geocode(v.address, cfg), cfg)
@@ -68,9 +81,9 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
         : 'We will confirm your address is in our service area when we reply.'
   await sendMail({
     to: v.email,
-    subject: 'We got your meet-and-greet request',
+    subject: 'Your free meet and greet: we will be in touch',
     tag: 'meet_greet_confirm',
-    text: `Hi ${v.name.split(' ')[0]},\n\nThanks for asking about a free meet and greet with Oakwood Pet Care. We will email you ${within} to pick a time.\n\n${areaLine}\n\nYou told us: ${v.dogsText}\nTimes that work: ${v.preferredTimes}\n\nOakwood Pet Care`,
+    text: `Hi ${v.name.split(' ')[0]},\n\nThank you for asking for a free meet and greet with Oakwood Pet Care. We will email you ${within} to pick a time that suits you.\n\nAt the visit we meet your dog at home, learn the routine, and test how your walker will get in. It costs nothing, and you decide afterward whether to book.\n\n${areaLine}\n\nYou told us: ${v.dogsText}\nTimes that suit you: ${v.preferredTimes}\n\nOakwood Pet Care`,
   })
   const admin = adminAlertAddress()
   if (admin) {
@@ -79,10 +92,14 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
       subject: `New meet-and-greet request: ${v.name}`,
       tag: 'meet_greet_admin',
       replyTo: v.email,
-      text: `${v.name} (${v.email}, ${v.phone})\n${v.address}\nIn area: ${area.inServiceArea ?? 'not located'}${area.distanceMiles != null ? ` (${area.distanceMiles} mi)` : ''}\nDogs (${dogCount}): ${v.dogsText}\nTimes: ${v.preferredTimes}`,
+      text: `${v.name} (${v.email}, ${v.phone})\n${v.address}\nIn area: ${area.inServiceArea ?? 'not located'}${area.distanceMiles != null ? ` (${area.distanceMiles} mi)` : ''}\nDogs${str(fd, 'dogCount') ? ` (${dogCount})` : ''}: ${v.dogsText}\nTimes: ${v.preferredTimes}`,
     })
   }
-  return { status: 'done', title: 'Thanks, we got your request', body: `We will email you ${within} to pick a time. ${areaLine}` }
+  return {
+    status: 'done',
+    title: 'Thank you. Your request is in.',
+    body: `We will email you ${within} to pick a time that suits you. ${areaLine} There is nothing to pay, and nothing more to do until then.`,
+  }
 }
 
 const WALKER_KEYS = ['name', 'email', 'phone', 'address', 'notes']

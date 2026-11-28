@@ -20,7 +20,11 @@ export default async function ServiceAreaPage() {
   return (
     <>
       <Section>
-        <PageTitle title="Service area" lead={`We walk dogs in Oakwood, Ohio and up to ${miles} miles beyond.`} />
+        <PageTitle
+          eyebrow="Service area"
+          title="Is your street on our route?"
+          lead={`We walk dogs in Oakwood, Ohio and up to ${miles} miles beyond at no extra fee. Type your address for an instant answer.`}
+        />
       </Section>
 
       <Section label="Map and address check" className="pt-0">
@@ -59,7 +63,7 @@ export default async function ServiceAreaPage() {
             <Card className="flex h-full flex-col gap-xs">
               <h3 className="text-heading">Farther out</h3>
               <p className="text-body text-secondary">
-                {fee} more per visit. We are still glad to come. Ask on the meet and greet form and we will confirm.
+                {fee} more per visit, and we are still glad to come. Send the meet and greet form and we will confirm your address.
               </p>
             </Card>
           </li>

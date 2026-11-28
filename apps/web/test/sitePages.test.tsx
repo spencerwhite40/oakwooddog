@@ -207,3 +207,20 @@ describe('legal pages (WP-1.6)', () => {
     })
   }
 })
+
+describe('conversion funnel (docs/funnel.md)', () => {
+  it('the home page repeats the one meet-and-greet action and leaves proof as marked placeholders', async () => {
+    const html = await render('/')
+    const ctas = html.match(/<a [^>]*href="\/meet"[^>]*data-cta=/g) ?? []
+    expect(ctas.length).toBeGreaterThanOrEqual(4)
+    expect(html).toContain('data-placeholder="P-1"')
+    expect(text(html)).not.toMatch(/\d+(\.\d)?\s*stars?|\breviews?\b\s*\(\d/i)
+  })
+
+  it('the meet-and-greet form asks six short questions and no dog count', async () => {
+    const { MeetGreetForm } = await import('@/components/site/MeetGreetForm')
+    const html = renderToStaticMarkup(<MeetGreetForm maxDogs={2} />)
+    const names = [...html.matchAll(/<(?:input|select|textarea)[^>]*name="([^"]+)"/g)].map((m) => m[1]).filter((n) => n !== 'website')
+    expect(names).toEqual(['name', 'email', 'phone', 'address', 'dogsText', 'preferredTimes'])
+  })
+})

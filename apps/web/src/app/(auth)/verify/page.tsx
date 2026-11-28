@@ -10,7 +10,8 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
     <>
       <h1 className="font-serif text-title">Confirm your email</h1>
       <p className="text-body">
-        We sent a link to {email ? <strong>{email}</strong> : 'your email'}. Open it to finish creating your account.
+        One last step. We sent a link to {email ? <strong>{email}</strong> : 'your email'}. Open it to finish creating your account. If it is not there in a minute, check
+        your spam folder.
       </p>
       <ResendVerifyForm email={email} />
       <a href="/signup" className="text-body underline underline-offset-4">

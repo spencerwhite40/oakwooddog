@@ -91,7 +91,7 @@ export function SignUpForm() {
         }
       />
       <Button type="submit" size="lg" fullWidth loading={pending}>
-        Create account
+        Create my account
       </Button>
     </form>
   )

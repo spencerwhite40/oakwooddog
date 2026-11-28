@@ -8,7 +8,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'md' | 'lg'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary is the one oak-green button on a screen. */
+  /** primary is the one navy button on a screen. */
   variant?: ButtonVariant
   /** md is 44 px tall; lg is the walker app's 56 px. */
   size?: ButtonSize
