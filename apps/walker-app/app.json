@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "Oakwood Pet Care Walkers",
+    "slug": "oakwood-pet-care-walkers",
+    "scheme": "oakwoodwalkers",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "splash": { "image": "./assets/splash.png", "resizeMode": "contain", "backgroundColor": "#FBF8F1" },
+    "ios": {
+      "bundleIdentifier": "com.oakwoodpetcare.walker",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Oakwood Pet Care uses your location during a walk you accepted to mark when you arrive, map the walk for the dog's owner, and know when you are back.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Oakwood Pet Care keeps recording the walk route while your phone is locked or in your pocket. It only records between arriving at the home and dropping the dog off.",
+        "NSCameraUsageDescription": "Oakwood Pet Care uses the camera for the halfway and drop-off photos the owner sees.",
+        "UIBackgroundModes": ["location", "remote-notification"],
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.oakwoodpetcare.walker",
+      "versionCode": 1,
+      "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#FBF8F1" },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "CAMERA",
+        "POST_NOTIFICATIONS"
+      ],
+      "blockedPermissions": ["RECORD_AUDIO", "READ_CONTACTS", "READ_EXTERNAL_STORAGE"]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Oakwood Pet Care uses your location during a walk you accepted to mark when you arrive, map the walk for the dog's owner, and know when you are back.",
+          "locationAlwaysAndWhenInUsePermission": "Oakwood Pet Care keeps recording the walk route while your phone is locked or in your pocket. It only records between arriving at the home and dropping the dog off.",
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      ["expo-camera", { "cameraPermission": "Oakwood Pet Care uses the camera for the halfway and drop-off photos the owner sees.", "recordAudioAndroid": false }],
+      ["expo-notifications", { "color": "#1B2A4A" }]
+    ],
+    "experiments": { "typedRoutes": false },
+    "extra": {
+      "apiBaseUrl": "http://localhost:3000",
+      "router": {}
+    }
+  }
+}
