@@ -26,15 +26,25 @@ export const availabilityForm = z
     autoBook: autoBookRule,
   })
   .superRefine((v, ctx) => {
-    for (let d = 0; d < 7; d++) {
-      const day = v.windows.map((w, i) => ({ ...w, i })).filter((w) => w.weekday === d)
-      if (day.length > MAX_WINDOWS_PER_DAY) ctx.addIssue({ code: 'custom', path: ['windows', day[0]!.i, 'start'], message: 'Two time blocks a day at most' })
-      day.sort((a, b) => a.start.localeCompare(b.start))
-      for (let k = 1; k < day.length; k++)
-        if (day[k]!.start < day[k - 1]!.end) ctx.addIssue({ code: 'custom', path: ['windows', day[k]!.i, 'start'], message: 'Time blocks on one day cannot overlap' })
-    }
+    for (const p of windowProblems(v.windows)) ctx.addIssue({ code: 'custom', path: ['windows', p.index, 'start'], message: p.message })
   })
 export type AvailabilityInput = z.infer<typeof availabilityForm>
+
+/**
+ * Too many blocks on a day, or blocks that overlap. Checked on its own as well as in the schema, because
+ * zod skips object refinements once another field fails, and the walker should see every problem at once.
+ */
+export function windowProblems(windows: { weekday: number; start: string; end: string }[]): { index: number; message: string }[] {
+  const out: { index: number; message: string }[] = []
+  const hhmm = /^\d{2}:\d{2}$/
+  for (let d = 0; d < 7; d++) {
+    const day = windows.map((w, i) => ({ ...w, i })).filter((w) => w.weekday === d && hhmm.test(w.start) && hhmm.test(w.end))
+    if (day.length > MAX_WINDOWS_PER_DAY) out.push({ index: day[0]!.i, message: 'Two time blocks a day at most' })
+    day.sort((a, b) => a.start.localeCompare(b.start))
+    for (let k = 1; k < day.length; k++) if (day[k]!.start < day[k - 1]!.end) out.push({ index: day[k]!.i, message: 'Time blocks on one day cannot overlap' })
+  }
+  return out
+}
 
 export type AvailabilitySettings = AvailabilityInput & { hasRule: boolean }
 

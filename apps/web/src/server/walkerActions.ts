@@ -12,7 +12,7 @@ import { clientIp, underLimit } from '@/lib/rateLimit'
 import { trainingModules, quizQuestions } from '@/content/training'
 import { loadBoard, nextBest } from '@/lib/walkerBoard'
 import { claimShiftAs, releaseShiftAs, RELEASE_REASONS, setFavorite } from '@/lib/walkerShift'
-import { availabilityForm, saveAvailability, strandedBy, MAX_WINDOWS_PER_DAY } from '@/lib/walkerAvailability'
+import { availabilityForm, saveAvailability, strandedBy, windowProblems, MAX_WINDOWS_PER_DAY } from '@/lib/walkerAvailability'
 import { markModuleRead, submitQuiz } from '@/lib/walkerTraining'
 import { SERVICE_WORDS, when } from '@/lib/walkerFormat'
 import type { AvailabilityState, ClaimState, FieldErrors, FormState, QuizState, ReleaseState } from '@/lib/walkerForms'
@@ -172,6 +172,7 @@ export async function saveAvailabilityAction(_prev: AvailabilityState, fd: FormD
       else if (head === 'maxDogs') errors.maxDogs ??= 'Choose 1 or 2 dogs'
       else if (head === 'maxSizeClass') errors.maxSizeClass ??= 'Choose a size'
     }
+    for (const p of windowProblems(input.windows)) errors[`${fields[p.index]}-start`] ??= p.message
     return { ok: false, errors, message: 'Some settings need a fix before saving.' }
   }
   if (!(await underLimit('walker-availability', s.userId, 30, 600))) return { ok: false, message: TOO_FAST }
