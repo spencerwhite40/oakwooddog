@@ -31,8 +31,8 @@ async function routeForBearing(home: LatLng, bearing: number, cfg: Config, direc
   return best
 }
 
-function distinct(routes: RouteOption[], r: { polyline: string; distanceM: number }): boolean {
-  return !routes.some((x) => x.polyline === r.polyline || Math.abs(x.distanceM - r.distanceM) < 1)
+function distinct(routes: RouteOption[], r: { polyline: string }): boolean {
+  return !routes.some((x) => x.polyline === r.polyline)
 }
 
 export async function buildRoutes(home: LatLng, cfg: Config, directions: Directions): Promise<RouteOption[]> {

@@ -104,18 +104,16 @@ export function zonedToUtc(date: string, time: string, tz: string = TZ): Date {
   const [y, mo, d] = date.split('-').map(Number) as [number, number, number]
   const [h, mi] = time.split(':').map(Number) as [number, number]
   const wall = Date.UTC(y, mo - 1, d, h, mi)
-  let guess = wall - tzOffsetMinutes(new Date(wall), tz) * MINUTE_MS
-  for (let i = 0; i < 3; i++) {
-    const off = tzOffsetMinutes(new Date(guess), tz)
-    const next = wall - off * MINUTE_MS
-    if (next === guess) break
-    guess = next
+  const before = wall - tzOffsetMinutes(new Date(wall - DAY_MS), tz) * MINUTE_MS
+  const after = wall - tzOffsetMinutes(new Date(wall + DAY_MS), tz) * MINUTE_MS
+  const matches = (t: number) => {
+    const p = localParts(new Date(t), tz)
+    return p.year === y && p.month === mo && p.day === d && p.hour === h && p.minute === mi
   }
-  // Fall-back overlap: prefer the earlier instant when it maps to the same wall time.
-  const earlier = guess - HOUR_MS
-  const e = localParts(new Date(earlier), tz)
-  if (e.hour === h && e.minute === mi && e.day === d) return new Date(earlier)
-  return new Date(guess)
+  const valid = [before, after].filter(matches)
+  // Overlap (fall back): both are valid, take the earlier. Gap (spring forward): neither is, so use the
+  // pre-transition offset, which lands the same distance past the gap.
+  return new Date(valid.length ? Math.min(...valid) : before)
 }
 
 /** Add whole local days to a YYYY-MM-DD date string. */
