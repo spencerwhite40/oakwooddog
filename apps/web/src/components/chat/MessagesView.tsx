@@ -1,0 +1,41 @@
+import { MessageCircle } from 'lucide-react'
+import { EmptyState } from '@opc/ui'
+import type { Session } from '@/lib/auth'
+import { listThreads, loadThread } from '@/server/chat'
+import { ChatThread, ThreadList } from './Chat'
+
+/** Shared body of O-11 (/app/messages) and W-15 (/walker/messages). */
+export async function MessagesView({ s, base, threadId }: { s: Session; base: string; threadId?: string }) {
+  const threads = await listThreads(s)
+  const open = threadId ? await loadThread(s, threadId) : null
+  if (!threads.length) {
+    return (
+      <EmptyState
+        icon={MessageCircle}
+        title="No conversations yet"
+        body={s.role === 'walker' ? 'A conversation opens when you claim a walk.' : 'A conversation opens when a walker takes your walk, and closes 24 hours after it.'}
+      />
+    )
+  }
+  return (
+    <div className="flex flex-col gap-lg md:flex-row">
+      <div className={open ? 'hidden md:block md:w-1/3' : 'md:w-1/3'}>
+        <ThreadList threads={threads} base={base} current={open?.thread.id} />
+      </div>
+      <div className="min-w-0 flex-1">
+        {open ? (
+          <>
+            <a href={base} className="min-h-tap text-small underline underline-offset-4 md:hidden">
+              All conversations
+            </a>
+            <ChatThread key={open.thread.id} initial={open.thread} messages={open.messages} />
+          </>
+        ) : threadId ? (
+          <p className="text-body">We could not find that conversation.</p>
+        ) : (
+          <p className="hidden text-body text-secondary md:block">Pick a conversation.</p>
+        )}
+      </div>
+    </div>
+  )
+}

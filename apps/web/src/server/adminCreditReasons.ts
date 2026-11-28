@@ -9,6 +9,7 @@ export const CREDIT_REASON_LABEL: Record<string, string> = {
   outage: 'Outage',
   short_walk: 'Short walk',
   owner_cancel_remainder: 'Cancellation remainder',
+  reschedule_difference: 'Reschedule price difference',
   goodwill: 'Goodwill',
   admin_adjust: 'Adjustment',
   applied_to_order: 'Applied to an order',

@@ -76,7 +76,7 @@ async function catalogVars(c: Tx, data: Record<string, unknown>) {
     ).rows[0]
     if (s) {
       const start = new Date(s.scheduled_start)
-      Object.assign(vars, { dog: dogList(s.dogs), day: dayWord(start), time: formatClock(start), service: s.service.toLowerCase(), firstName: s.walker ?? undefined })
+      Object.assign(vars, { dog: dogList(s.dogs), day: dayWord(start), time: formatClock(start), service: s.service.toLowerCase(), firstName: str(data.first_name) ?? s.walker ?? undefined })
     }
   }
   return vars

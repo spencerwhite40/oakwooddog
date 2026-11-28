@@ -45,6 +45,9 @@ export type BookFlowProps = {
   publishableKey: string | null
   startRecurring: boolean
   hasLivePlan: boolean
+  /** Rebook from a walk report (O-05): the same service and dogs, still ready ones only. */
+  initialService?: BookService['code']
+  initialDogIds?: string[]
 }
 
 const STEPS = [{ label: 'Dog and service' }, { label: 'Day and time' }, { label: 'Notes for the walker' }, { label: 'Review' }, { label: 'Pay' }]
@@ -70,8 +73,9 @@ export function BookFlow(p: BookFlowProps) {
   const router = useRouter()
   const readyDogs = p.dogs.filter((d) => d.ready)
   const [step, setStep] = useState(0)
-  const [service, setService] = useState<BookService['code']>('walk30')
-  const [dogIds, setDogIds] = useState<string[]>(readyDogs.length === 1 ? [readyDogs[0]!.id] : [])
+  const [service, setService] = useState<BookService['code']>(p.initialService ?? 'walk30')
+  const rebookDogs = (p.initialDogIds ?? []).filter((id) => readyDogs.some((d) => d.id === id))
+  const [dogIds, setDogIds] = useState<string[]>(rebookDogs.length ? rebookDogs : readyDogs.length === 1 ? [readyDogs[0]!.id] : [])
   const [recurring, setRecurring] = useState(p.startRecurring && !p.hasLivePlan)
   const [date, setDate] = useState(p.today)
   const [slots, setSlots] = useState<Slot[]>([])
