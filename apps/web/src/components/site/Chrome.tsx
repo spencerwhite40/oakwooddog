@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Config } from '@opc/config'
-import { Footer, FooterColumn, TopBar, TopBarLink, buttonClasses, cx } from '@opc/ui'
+import { Footer, FooterColumn, Monogram, TopBar, TopBarLink, buttonClasses, cx } from '@opc/ui'
 import type { Session } from '@/lib/auth'
 import { homeFor } from '@/lib/auth'
 
@@ -83,39 +83,74 @@ export function SiteFooter({ cfg }: { cfg: Config }) {
   )
 }
 
-/** A page section with the content width. */
-export function Section({ children, className, tone = 'page', id, label }: { children: ReactNode; className?: string; tone?: 'page' | 'surface' | 'tint'; id?: string; label?: string }) {
+/** A short brass hairline, the house mark above titles. */
+export function BrassRule({ className }: { className?: string }) {
+  return <span aria-hidden="true" className={cx('block h-px w-2xl bg-accent', className)} />
+}
+
+/** Small tracked uppercase line over a title. */
+export function Eyebrow({ children, inverse = false }: { children: ReactNode; inverse?: boolean }) {
+  return <p className={cx('text-label', inverse ? 'text-accent' : 'text-secondary')}>{children}</p>
+}
+
+/** A page section with the content width. Generous vertical room; tone sets the ground. */
+export function Section({
+  children,
+  className,
+  tone = 'page',
+  id,
+  label,
+}: {
+  children: ReactNode
+  className?: string
+  tone?: 'page' | 'surface' | 'tint' | 'inverse'
+  id?: string
+  label?: string
+}) {
   return (
     <section
       id={id}
       aria-label={label}
-      className={cx(tone === 'surface' && 'bg-surface', tone === 'tint' && 'bg-accent-tint', 'px-md py-xl', className)}
+      className={cx(
+        tone === 'surface' && 'bg-surface',
+        tone === 'tint' && 'bg-accent-tint',
+        tone === 'inverse' && 'bg-inverse text-inverse',
+        'px-md py-2xl',
+        className,
+      )}
     >
-      <div className="mx-auto flex max-w-content flex-col gap-lg">{children}</div>
+      <div className="mx-auto flex max-w-content flex-col gap-xl">{children}</div>
     </section>
   )
 }
 
-export function PageTitle({ title, lead }: { title: string; lead?: ReactNode }) {
+export function PageTitle({ title, lead, eyebrow }: { title: string; lead?: ReactNode; eyebrow?: string }) {
   return (
-    <div className="flex flex-col gap-sm">
+    <div className="flex flex-col gap-md">
+      {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : <BrassRule />}
       <h1 className="font-serif text-title md:text-display">{title}</h1>
       {lead ? <p className="max-w-prose text-body text-secondary">{lead}</p> : null}
     </div>
   )
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="font-serif text-title">{children}</h2>
+export function SectionTitle({ children, eyebrow, inverse = false }: { children: ReactNode; eyebrow?: string; inverse?: boolean }) {
+  return (
+    <div className="flex flex-col gap-sm">
+      {eyebrow ? <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow> : null}
+      <h2 className="font-serif text-title">{children}</h2>
+    </div>
+  )
 }
 
-/** G-18: the closing navy band. Guests get the meet and greet; signed-in owners get Book a walk. */
+/** G-18: the closing band. Guests get the meet and greet; signed-in owners get Book a walk. */
 export function ClosingBand({ session, title = 'Meet us first. It is free.', action }: { session: Session | null; title?: string; action?: { href: string; label: string } }) {
   const a = action ?? (session?.role === 'owner' ? { href: '/app/book', label: 'Book a walk' } : { href: '/meet', label: 'Book a free meet and greet' })
   return (
-    <section className="bg-inverse px-md py-2xl text-inverse">
-      <div className="mx-auto flex max-w-content flex-col items-start gap-md md:flex-row md:items-center md:justify-between">
-        <h2 className="font-serif text-title">{title}</h2>
+    <section className="bg-inverse-deep px-md py-2xl text-inverse">
+      <div className="mx-auto flex max-w-prose flex-col items-center gap-lg text-center">
+        <Monogram size="lg" />
+        <h2 className="font-serif text-title md:text-display">{title}</h2>
         <a href={a.href} className={buttonClasses('secondary', 'lg')}>
           {a.label}
         </a>
