@@ -84,7 +84,7 @@ describe('20 walkers claim one walk at once', () => {
 
   it('the app path gives the loser the next best walks (P-30)', async () => {
     const taken = await openShift(home.hh, home.dog, 60)
-    const other = await openShift(home.hh, home.dog, 70)
+    const other = await openShift(home.hh, home.dog, 3)
     signInAs(walkers[0]!)
     const first = await claimShiftAction({}, fd({ shiftId: taken }))
     expect(first.ok).toBe(true)

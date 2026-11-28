@@ -36,6 +36,7 @@ export const notifications = {
   rate_walker: { to: ['owner'], channels: ['push'], title: 'Rate your walk', text: () => 'How did the walk go?' },
   shift_cancelled_by_owner: { to: ['walker'], channels: ['push', 'sms'], title: 'Shift cancelled', text: (v) => `${v.day} ${v.time} was cancelled by the owner.` },
   shift_released: { to: ['owner'], channels: ['push'], title: 'Walker changed', text: () => 'Your walker changed. We are finding a new one.' },
+  shift_released_no_penalty: { to: ['walker'], channels: ['push', 'email'], title: 'Shift changed', text: () => 'The owner changed this walk, so it was released from your schedule with no penalty.' },
   walker_no_show: { to: ['owner', 'admin'], channels: ['push', 'sms', 'email'], title: 'Missed walk', text: () => 'We missed your walk. You will not be charged. We are sorry.' },
   payment_failed: { to: ['owner'], channels: ['push', 'email'], title: 'Payment failed', text: () => 'Your payment did not go through. Update your card.' },
   plan_paused: { to: ['owner'], channels: ['email'], title: 'Plan paused', text: () => 'Your plan is paused after failed payments.' },
