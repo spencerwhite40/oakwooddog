@@ -46,7 +46,8 @@ const DAY_MS = 86_400_000
 
 // ---------- G1 guard context ----------
 
-export type GuardContext = { walkers: WalkerCandidate[]; openShifts: Visit[] }
+/** blackoutDates: local dates (YYYY-MM-DD) an admin closed on D-14; they offer no bookable times. */
+export type GuardContext = { walkers: WalkerCandidate[]; openShifts: Visit[]; blackoutDates?: ReadonlySet<string> }
 
 /**
  * Walkers who could take visits and the open shifts that already need them, around a time range.
@@ -130,7 +131,14 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
     home: { lat: s.lat, lng: s.lng },
     inServiceArea: s.in_service_area,
   }))
-  return { walkers, openShifts }
+  const blackouts = (
+    await c.query(
+      `select to_char(date, 'YYYY-MM-DD') d from public.blackout_dates
+        where date between ($1::timestamptz at time zone 'America/New_York')::date and ($2::timestamptz at time zone 'America/New_York')::date`,
+      [lo, hi],
+    )
+  ).rows.map((r) => r.d as string)
+  return { walkers, openShifts, blackoutDates: new Set(blackouts) }
 }
 
 export type HouseholdPlace = { householdId: string; home: { lat: number; lng: number } | null; inServiceArea: boolean; distanceMiles: number }
@@ -199,6 +207,7 @@ export function slotsFor(visitBase: Omit<Visit, 'start'> | null, date: string, c
       const sameDay = hoursUntil(start, now) < cfg.surcharges.sameDayHours
       const base = { value, label: formatClock(start, tz), start: start.toISOString(), sameDay }
       if (start.getTime() < minStart.getTime()) return { ...base, available: false, reason: `Book at least ${BOOKING_LEAD_HOURS} hours ahead.` }
+      if (ctx.blackoutDates?.has(date)) return { ...base, available: false, reason: 'We are closed that day. Try another day.' }
       if (!visitBase || !isBookable({ ...visitBase, start }, ctx.openShifts, ctx.walkers, now, cfg)) {
         return { ...base, available: false, reason: 'No walker is free then. Try another time.' }
       }
@@ -490,6 +499,10 @@ export async function bookOneOff(s: Session, raw: unknown, now = new Date()): Pr
 
     await bookingLock(c)
     const ctx = await loadGuardContext(c, start, start)
+    if (ctx.blackoutDates?.has(localDate(start, cfg.timezone))) {
+      const { start: _s, ...base } = visit
+      return { ok: false, code: ErrorCode.NO_WALKER_AVAILABLE, message: 'We are closed that day. Here are the nearest open times.', nearby: nearbyTimes(base, start, ctx, now, cfg) }
+    }
     if (!isBookable(visit, ctx.openShifts, ctx.walkers, now, cfg)) {
       const { start: _s, ...base } = visit
       return { ok: false, code: ErrorCode.NO_WALKER_AVAILABLE, message: 'That time was just taken. Here are the nearest open times.', nearby: nearbyTimes(base, start, ctx, now, cfg) }
