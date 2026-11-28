@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
-import { buttonClasses } from '@opc/ui'
 import { getConfig } from '@/lib/config'
-import { PageTitle, Section } from '@/components/site/Chrome'
+import { MeetCta, PageTitle, Section } from '@/components/site/Chrome'
 import { FaqSearch } from '@/components/site/FaqSearch'
 import { FAQ_GROUPS, faqs } from '@/content/faq'
 
@@ -18,17 +17,28 @@ export default async function FaqPage({ searchParams }: { searchParams?: Promise
   return (
     <>
       <Section>
-        <PageTitle title="Questions" lead="Answers about booking, prices, cancellations, walkers, safety and accounts." />
+        <PageTitle
+          eyebrow="Questions"
+          title="Everything owners ask before booking"
+          lead="Straight answers on booking, prices, cancellations, walkers, safety and accounts. Search, or browse by topic."
+        />
       </Section>
       <Section label="All questions" className="pt-0">
         <FaqSearch items={faqs(cfg)} groups={FAQ_GROUPS} initialQuery={q} />
       </Section>
       <Section tone="surface" label="Still have a question">
         <div className="flex flex-col items-start gap-md md:flex-row md:items-center md:justify-between">
-          <p className="text-heading">Still have a question?</p>
-          <a href="/contact" className={buttonClasses('primary')}>
-            Contact us
-          </a>
+          <div className="flex flex-col gap-xs">
+            <p className="text-heading">The best answer is a visit</p>
+            <p className="text-body text-secondary">
+              Ask us anything in person at your free meet and greet, or{' '}
+              <a href="/contact" className="underline underline-offset-4">
+                send us a message
+              </a>
+              .
+            </p>
+          </div>
+          <MeetCta />
         </div>
       </Section>
     </>

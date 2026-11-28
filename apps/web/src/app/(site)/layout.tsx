@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
 import { SiteFooter, SiteTopBar } from '@/components/site/Chrome'
+import { MobileCta } from '@/components/site/MobileCta'
 
 /** Marketing site shell: G-01 top bar and the footer on every M page. */
 export default async function SiteLayout({ children }: { children: ReactNode }) {
@@ -16,6 +17,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
         {children}
       </main>
       <SiteFooter cfg={cfg} />
+      <MobileCta show={!session} />
     </>
   )
 }

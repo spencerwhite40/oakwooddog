@@ -3,13 +3,13 @@ import { formatCents } from '@opc/core'
 import { Card } from '@opc/ui'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
-import { ClosingBand, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
+import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
 import { QuoteWidget } from '@/components/site/QuoteWidget'
 import { SERVICES } from '@/content/services'
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'Prices for dog walks and check-ins in Oakwood, Ohio. One-time visits or a recurring plan, with every fee listed.',
+  description: 'Dog walk and check-in prices in Oakwood, Ohio. Pay per visit or save with a weekly plan. Every fee listed, and the meet and greet is free.',
   alternates: { canonical: '/pricing' },
 }
 
@@ -41,7 +41,11 @@ export default async function PricingPage() {
   return (
     <>
       <Section>
-        <PageTitle title="Pricing" lead="Prices per visit. Every fee is listed here, and you see the full price before you pay." />
+        <PageTitle
+          eyebrow="Pricing"
+          title="Clear prices. Every fee in plain sight."
+          lead="Pay per visit, or pay less on every visit with a weekly plan. You see the full price, fees included, before you pay."
+        />
       </Section>
 
       <Section label="Prices per visit" className="pt-0">
@@ -87,16 +91,19 @@ export default async function PricingPage() {
             </tbody>
           </table>
         </Card>
-        <p className="text-body">The meet and greet before your first booking is free.</p>
+        <div className="flex flex-col gap-md md:flex-row md:items-center md:justify-between">
+          <p className="text-body">The meet and greet before your first booking is free, and you need no card to ask for one.</p>
+          {session ? null : <MeetCta cta="pricing" />}
+        </div>
       </Section>
 
       <Section tone="surface" label="Weekly cost">
-        <SectionTitle>What a week costs</SectionTitle>
+        <SectionTitle>See your week before you commit</SectionTitle>
         <QuoteWidget cfg={cfg} />
       </Section>
 
       <Section label="Extras and fees">
-        <SectionTitle>Extras and fees</SectionTitle>
+        <SectionTitle>The only extras, all of them</SectionTitle>
         <ul className="grid gap-md md:grid-cols-2">
           {fees.map((f) => (
             <li key={f.title}>
@@ -110,7 +117,7 @@ export default async function PricingPage() {
       </Section>
 
       <Section tone="surface" label="Cancellations">
-        <SectionTitle>Cancelling a visit</SectionTitle>
+        <SectionTitle>If your plans change</SectionTitle>
         <Card padding="none" className="overflow-x-auto">
           <table className="w-full border-collapse text-primary" data-testid="cancel-table">
             <caption className="sr-only">Cancellation charges</caption>
@@ -169,7 +176,7 @@ export default async function PricingPage() {
         </p>
       </Section>
 
-      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Meet us first. It is free.'} />
+      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Meet us first. It costs nothing.'} />
     </>
   )
 }

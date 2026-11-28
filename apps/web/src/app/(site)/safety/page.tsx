@@ -3,6 +3,7 @@ import { Card } from '@opc/ui'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
 import { ClosingBand, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
+import { ContentSlot } from '@/components/site/Placeholder'
 
 export const metadata: Metadata = {
   title: 'Safety and trust',
@@ -25,7 +26,11 @@ export default async function SafetyPage() {
   return (
     <>
       <Section>
-        <PageTitle title="Safety and trust" lead="What we do so you can hand over your key with confidence." />
+        <PageTitle
+          eyebrow="Safety and trust"
+          title="Your dog, your home, your key"
+          lead="Here is everything we do so you can hand over your key with confidence. Each point links to the policy behind it."
+        />
       </Section>
 
       <Section label="Walker approval" className="pt-0">
@@ -97,6 +102,10 @@ export default async function SafetyPage() {
           <li>Messages with your walker stay in the app.</li>
           <li>You can download a copy of your data or delete your account from account settings.</li>
         </ul>
+        <ContentSlot id="P-4" title="insurance and screening">
+          Add a line here only once it is true: the insurance you hold (Operator Guide OG-B-04) and the walker screening step you use (OG-B-13). The site blocks these
+          words until then. This box never shows on the live site.
+        </ContentSlot>
         <p>
           <a href="/privacy" className={link}>
             Privacy policy
