@@ -54,6 +54,12 @@ export const notifications = {
     text: () =>
       'Your account was deactivated because it reached 3 strikes within 60 days. Strikes come from cancelling a claimed walk less than 24 hours before it starts or from missing a walk. If you think a strike was a mistake, reply to this email and we will review it.',
   },
+  walker_suspended: {
+    to: ['walker'],
+    channels: ['email'],
+    title: 'Your account is paused',
+    text: () => 'We paused your walker account, so you cannot take walks for now. Any walks you had claimed went back on the board. Reply to this email if you have questions.',
+  },
   payout_sent: { to: ['walker'], channels: ['push', 'email'], title: 'Payout sent', text: (v) => `Your payout of ${money(v.amountCents)} is on its way.` },
   chat_message: { to: ['owner', 'walker'], channels: ['push'], title: 'New message', text: (v) => `New message from ${v.firstName}.` },
   walker_approved: {

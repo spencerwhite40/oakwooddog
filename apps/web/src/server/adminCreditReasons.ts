@@ -15,4 +15,5 @@ export const CREDIT_REASON_LABEL: Record<string, string> = {
   refunded_to_card: 'Refunded to card',
   account_close_refund: 'Account close refund',
   reversal: 'Reversal after a failed charge',
+  order_refund: 'Order refund to credit',
 }
