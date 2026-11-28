@@ -57,7 +57,7 @@ export async function evaluateRules(c: Tx, now: Date, cfg: Config): Promise<NewA
   const openSoon = (
     await c.query(
       `select s.id, s.scheduled_start, sv.name from public.shifts s join public.services sv on sv.id = s.service_id
-        where s.state = 'open' and s.scheduled_start > $1 and s.scheduled_start <= $1 + make_interval(hours => $2)`,
+        where s.state = 'open' and s.scheduled_start > $1::timestamptz and s.scheduled_start <= $1::timestamptz + make_interval(hours => $2)`,
       [now, L.openSoonHours],
     )
   ).rows
@@ -76,8 +76,8 @@ export async function evaluateRules(c: Tx, now: Date, cfg: Config): Promise<NewA
   const silent = (
     await c.query(
       `select s.id, s.walk_started_at from public.shifts s
-        where s.state = 'walking' and s.walk_started_at <= $1 - make_interval(mins => $2)
-          and not exists (select 1 from public.location_points lp where lp.shift_id = s.id and lp.recorded_at > $1 - make_interval(mins => $2))`,
+        where s.state = 'walking' and s.walk_started_at <= $1::timestamptz - make_interval(mins => $2)
+          and not exists (select 1 from public.location_points lp where lp.shift_id = s.id and lp.recorded_at > $1::timestamptz - make_interval(mins => $2))`,
       [now, L.gpsSilentMinutes],
     )
   ).rows
@@ -95,7 +95,7 @@ export async function evaluateRules(c: Tx, now: Date, cfg: Config): Promise<NewA
   const failedPayments = (
     await c.query(
       `select id, card_cents, failure_count, failure_message from public.orders
-        where status = 'failed' and last_failed_at > $1 - make_interval(hours => $2)`,
+        where status = 'failed' and last_failed_at > $1::timestamptz - make_interval(hours => $2)`,
       [now, L.lookbackHours],
     )
   ).rows
@@ -118,7 +118,7 @@ export async function evaluateRules(c: Tx, now: Date, cfg: Config): Promise<NewA
 
   const noShows = (
     await c.query(
-      `select s.id, s.scheduled_start from public.shifts s where s.state = 'no_show' and s.scheduled_start > $1 - make_interval(hours => $2)`,
+      `select s.id, s.scheduled_start from public.shifts s where s.state = 'no_show' and s.scheduled_start > $1::timestamptz - make_interval(hours => $2)`,
       [now, L.lookbackHours],
     )
   ).rows
@@ -136,7 +136,7 @@ export async function evaluateRules(c: Tx, now: Date, cfg: Config): Promise<NewA
   const floors = (
     await c.query(
       `select s.id, s.scheduled_start from public.shifts s
-        where s.take_floor_applied and s.claimed_at > $1 - make_interval(hours => $2)`,
+        where s.take_floor_applied and s.claimed_at > $1::timestamptz - make_interval(hours => $2)`,
       [now, L.lookbackHours],
     )
   ).rows

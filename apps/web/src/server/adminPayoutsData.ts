@@ -148,6 +148,8 @@ export async function payoutsCsv(adminId: string, periodStart: string): Promise<
     for (const r of rows) {
       out.push(row([r.ps, r.pe, name(r.first_name, r.last_name), r.status, r.paid_on, r.transfer, r.manual], [r.gross_cents, r.deduction_cents, r.carry_in_cents, r.carry_out_cents, r.net_cents]))
     }
+    const sum = (k: string) => rows.reduce((t, r) => t + Number(r[k]), 0)
+    out.push(row([periodStart, rows[0]?.pe ?? '', 'All walkers', '', '', '', ''], [sum('gross_cents'), sum('deduction_cents'), sum('carry_in_cents'), sum('carry_out_cents'), sum('net_cents')]))
     return out.join('\r\n') + '\r\n'
   })
 }
