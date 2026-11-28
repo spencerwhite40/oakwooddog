@@ -64,7 +64,8 @@ export function assertKeyAllowed(key: string | undefined = stripeKey()): void {
 /** The browser key, when set. Without it the card form is the fake's test-card form. */
 export function publishableKey(): string | null {
   const k = process.env.STRIPE_PUBLISHABLE_KEY || ''
-  if (!k) return null
+  // Elements talks to real Stripe, so it only makes sense with a secret key; the fake uses the test-card form.
+  if (!k || !stripeKey()) return null
   if (k.startsWith('pk_live_') && process.env.ALLOW_LIVE_STRIPE !== '1') return null
   return k
 }
