@@ -66,7 +66,9 @@ export default async function Home() {
         <div className="mx-auto grid max-w-content items-center gap-xl md:grid-cols-2">
           <div className="flex flex-col gap-lg">
             <Eyebrow inverse>Private dog walking in Oakwood, Ohio</Eyebrow>
-            <h1 className="font-serif text-title md:text-display">Oakwood residents caring for Oakwood dogs.</h1>
+            <h1 className="font-serif text-title md:text-display">
+              Oakwood residents caring for <span className="block font-script text-flourish font-normal text-accent md:text-display">Oakwood dogs.</span>
+            </h1>
             <p className="max-w-prose text-body">Neighborhood dog walks with live updates, photos, and a route you can follow.</p>
             <div className="flex flex-wrap items-center gap-md">
               <a href="/meet" className={buttonClasses('secondary', 'lg')} data-cta="hero">
@@ -107,7 +109,7 @@ export default async function Home() {
       </section>
 
       <Section label="How it works">
-        <SectionTitle eyebrow="The arrangement">How it works</SectionTitle>
+        <SectionTitle eyebrow="the arrangement">How it works</SectionTitle>
         <ol className="grid gap-xl md:grid-cols-3">
           {STEPS.map((s, i) => (
             <li key={s.title} className="flex flex-col gap-sm border-t border-default pt-lg">
@@ -122,7 +124,7 @@ export default async function Home() {
       </Section>
 
       <Section tone="surface" label="Services">
-        <SectionTitle eyebrow="The visits">Services</SectionTitle>
+        <SectionTitle eyebrow="the visits">Services</SectionTitle>
         <ul className="flex flex-col">
           {SERVICES.map((s) => (
             <li key={s.key} className="grid gap-sm border-b border-default py-lg md:grid-cols-3 md:items-baseline md:gap-lg">
@@ -143,7 +145,7 @@ export default async function Home() {
       </Section>
 
       <Section label="What you get">
-        <SectionTitle eyebrow="On every walk">What you get</SectionTitle>
+        <SectionTitle eyebrow="on every walk">What you get</SectionTitle>
         <ul className="grid gap-xl sm:grid-cols-2 lg:grid-cols-4">
           {GETS.map((g) => (
             <li key={g.title} className="flex flex-col gap-sm">
@@ -165,7 +167,7 @@ export default async function Home() {
             />
           </div>
           <div className="flex flex-col gap-lg">
-            <SectionTitle eyebrow="Our walkers" inverse>
+            <SectionTitle eyebrow="our walkers" inverse>
               Walkers who live here
             </SectionTitle>
             <p className="max-w-prose text-body">
@@ -181,12 +183,12 @@ export default async function Home() {
       </Section>
 
       <Section tone="surface" label="Get a quote">
-        <SectionTitle eyebrow="Plans">What a week costs</SectionTitle>
+        <SectionTitle eyebrow="your week">What a week costs</SectionTitle>
         <QuoteWidget cfg={cfg} />
       </Section>
 
       <Section label="Questions">
-        <SectionTitle eyebrow="Before you book">Questions</SectionTitle>
+        <SectionTitle eyebrow="before you book">Questions</SectionTitle>
         <FaqAccordion items={landingFaq} />
         <p>
           <a href="/faq" className="text-button uppercase underline decoration-accent underline-offset-8">

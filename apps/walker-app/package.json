@@ -14,6 +14,7 @@
   "dependencies": {
     "@expo-google-fonts/cormorant-garamond": "0.4.1",
     "@expo-google-fonts/jost": "0.4.2",
+    "@expo-google-fonts/pinyon-script": "0.4.1",
     "@opc/config": "workspace:*",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",

@@ -1,36 +1,41 @@
 /* GENERATED from packages/design-tokens/tokens.json by scripts/generate.ts. Do not edit. */
 :root {
   /* color */
-  --opc-color-bg-page: #F8F4EC;
+  --opc-color-bg-page: #F8F5EE;
   --opc-color-bg-surface: #FFFDF9;
-  --opc-color-bg-inverse: #1F3B2D;
-  --opc-color-bg-inverse-deep: #15281F;
-  --opc-color-text-primary: #1A2A22;
-  --opc-color-text-secondary: #565F59;
+  --opc-color-bg-inverse: #172648;
+  --opc-color-bg-inverse-deep: #0F1A33;
+  --opc-color-text-primary: #16213A;
+  --opc-color-text-secondary: #4F5872;
   --opc-color-text-inverse: #FFFDF9;
-  --opc-color-border-default: #E3DACA;
-  --opc-color-border-control: #565F59;
-  --opc-color-accent: #B4925A;
-  --opc-color-accent-tint: #F1E9D8;
-  --opc-color-action-primary: #1F3B2D;
+  --opc-color-border-default: #E2DCCD;
+  --opc-color-border-control: #4F5872;
+  --opc-color-accent: #C2A05A;
+  --opc-color-accent-tint: #F2EAD6;
+  --opc-color-action-primary: #172648;
   --opc-color-action-danger: #8F2D2A;
   --opc-color-success: #2F6B47;
   --opc-color-success-tint: #E5EEE6;
   --opc-color-warning: #96671C;
   --opc-color-warning-tint: #F5ECD9;
   --opc-color-danger-tint: #F4E3DE;
-  --opc-color-focus-ring: #1F3B2D;
+  --opc-color-focus-ring: #172648;
   --opc-color-focus-ring-inverse: #FFFDF9;
 
   /* font */
   --opc-font-serif: "Cormorant Garamond", Garamond, Georgia, serif;
   --opc-font-sans: Jost, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --opc-font-script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
 
   /* type */
   --opc-type-display-font: var(--opc-font-serif);
   --opc-type-display-size: 3.25rem;
   --opc-type-display-line-height: 3.5rem;
   --opc-type-display-weight: 500;
+  --opc-type-flourish-font: var(--opc-font-script);
+  --opc-type-flourish-size: 2.5rem;
+  --opc-type-flourish-line-height: 3rem;
+  --opc-type-flourish-weight: 400;
   --opc-type-title-font: var(--opc-font-serif);
   --opc-type-title-size: 2.375rem;
   --opc-type-title-line-height: 2.75rem;

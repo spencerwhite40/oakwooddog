@@ -3,35 +3,35 @@
 @theme {
   /* Colors: full semantic names (bg-bg-page, fill-accent, ...) and short aliases per utility. */
   --color-*: initial;
-  --color-bg-page: #F8F4EC;
+  --color-bg-page: #F8F5EE;
   --color-bg-surface: #FFFDF9;
-  --color-bg-inverse: #1F3B2D;
-  --color-bg-inverse-deep: #15281F;
-  --color-text-primary: #1A2A22;
-  --color-text-secondary: #565F59;
+  --color-bg-inverse: #172648;
+  --color-bg-inverse-deep: #0F1A33;
+  --color-text-primary: #16213A;
+  --color-text-secondary: #4F5872;
   --color-text-inverse: #FFFDF9;
-  --color-border-default: #E3DACA;
-  --color-border-control: #565F59;
-  --color-accent: #B4925A;
-  --color-accent-tint: #F1E9D8;
-  --color-action-primary: #1F3B2D;
+  --color-border-default: #E2DCCD;
+  --color-border-control: #4F5872;
+  --color-accent: #C2A05A;
+  --color-accent-tint: #F2EAD6;
+  --color-action-primary: #172648;
   --color-action-danger: #8F2D2A;
   --color-success: #2F6B47;
   --color-success-tint: #E5EEE6;
   --color-warning: #96671C;
   --color-warning-tint: #F5ECD9;
   --color-danger-tint: #F4E3DE;
-  --color-focus-ring: #1F3B2D;
+  --color-focus-ring: #172648;
   --color-focus-ring-inverse: #FFFDF9;
 
   /* bg-page, bg-surface, bg-inverse, bg-accent-tint, bg-action-primary, ... */
-  --background-color-page: #F8F4EC;
+  --background-color-page: #F8F5EE;
   --background-color-surface: #FFFDF9;
-  --background-color-inverse: #1F3B2D;
-  --background-color-inverse-deep: #15281F;
-  --background-color-accent: #B4925A;
-  --background-color-accent-tint: #F1E9D8;
-  --background-color-action-primary: #1F3B2D;
+  --background-color-inverse: #172648;
+  --background-color-inverse-deep: #0F1A33;
+  --background-color-accent: #C2A05A;
+  --background-color-accent-tint: #F2EAD6;
+  --background-color-action-primary: #172648;
   --background-color-action-danger: #8F2D2A;
   --background-color-success: #2F6B47;
   --background-color-success-tint: #E5EEE6;
@@ -40,27 +40,31 @@
   --background-color-danger-tint: #F4E3DE;
 
   /* border-default, border-control, border-primary, ... */
-  --border-color-default: #E3DACA;
-  --border-color-control: #565F59;
-  --border-color-primary: #1F3B2D;
+  --border-color-default: #E2DCCD;
+  --border-color-control: #4F5872;
+  --border-color-primary: #172648;
   --border-color-danger: #8F2D2A;
-  --border-color-accent: #B4925A;
+  --border-color-accent: #C2A05A;
   --border-color-inverse: #FFFDF9;
 
   /* outline-focus, outline-focus-inverse */
-  --outline-color-focus: #1F3B2D;
+  --outline-color-focus: #172648;
   --outline-color-focus-inverse: #FFFDF9;
 
   /* Fonts */
   --font-*: initial;
   --font-serif: "Cormorant Garamond", Garamond, Georgia, serif;
   --font-sans: Jost, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-script: "Pinyon Script", "Snell Roundhand", "Apple Chancery", cursive;
 
   /* Type scale: text-display, text-title, text-price, text-heading, text-body, text-small (the Secondary style), text-caption, text-button, text-label */
   --text-*: initial;
   --text-display: 3.25rem;
   --text-display--line-height: 3.5rem;
   --text-display--font-weight: 500;
+  --text-flourish: 2.5rem;
+  --text-flourish--line-height: 3rem;
+  --text-flourish--font-weight: 400;
   --text-title: 2.375rem;
   --text-title--line-height: 2.75rem;
   --text-title--font-weight: 500;
@@ -88,13 +92,13 @@
   --text-label--font-weight: 500;
   --text-label--letter-spacing: 0.15rem;
   /* text-primary, text-secondary, text-inverse, text-danger, text-success, text-warning, text-accent */
-  --text-color-primary: #1A2A22;
-  --text-color-secondary: #565F59;
+  --text-color-primary: #16213A;
+  --text-color-secondary: #4F5872;
   --text-color-inverse: #FFFDF9;
   --text-color-danger: #8F2D2A;
   --text-color-success: #2F6B47;
   --text-color-warning: #96671C;
-  --text-color-accent: #B4925A;
+  --text-color-accent: #C2A05A;
 
   /* Spacing: p-xs (4), p-sm (8), p-md (16), p-lg (24), p-xl (40), p-2xl (64), plus fixed sizes */
   --spacing-*: initial;

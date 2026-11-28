@@ -83,9 +83,14 @@ export function SiteFooter({ cfg }: { cfg: Config }) {
   )
 }
 
-/** A short brass hairline, the house mark above titles. */
+/** A short gold hairline, the house mark above titles. */
 export function BrassRule({ className }: { className?: string }) {
   return <span aria-hidden="true" className={cx('block h-px w-2xl bg-accent', className)} />
+}
+
+/** A few words in the script, used sparingly as a flourish over a section title. Ink on light grounds, gold on navy. */
+export function Flourish({ children, inverse = false }: { children: ReactNode; inverse?: boolean }) {
+  return <p className={cx('font-script text-flourish font-normal', inverse ? 'text-accent' : 'text-primary')}>{children}</p>
 }
 
 /** Small tracked uppercase line over a title. */
@@ -137,7 +142,7 @@ export function PageTitle({ title, lead, eyebrow }: { title: string; lead?: Reac
 export function SectionTitle({ children, eyebrow, inverse = false }: { children: ReactNode; eyebrow?: string; inverse?: boolean }) {
   return (
     <div className="flex flex-col gap-sm">
-      {eyebrow ? <Eyebrow inverse={inverse}>{eyebrow}</Eyebrow> : null}
+      {eyebrow ? <Flourish inverse={inverse}>{eyebrow}</Flourish> : null}
       <h2 className="font-serif text-title">{children}</h2>
     </div>
   )
@@ -150,6 +155,7 @@ export function ClosingBand({ session, title = 'Meet us first. It is free.', act
     <section className="bg-inverse-deep px-md py-2xl text-inverse">
       <div className="mx-auto flex max-w-prose flex-col items-center gap-lg text-center">
         <Monogram size="lg" />
+        <p className="font-script text-flourish font-normal text-accent">Oakwood Pet Care</p>
         <h2 className="font-serif text-title md:text-display">{title}</h2>
         <a href={a.href} className={buttonClasses('secondary', 'lg')}>
           {a.label}
