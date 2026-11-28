@@ -1,0 +1,41 @@
+import { formatCents } from '@opc/core'
+import { requireRole } from '@/lib/auth'
+import { getConfig } from '@/lib/config'
+import { loadAvailability } from '@/lib/walkerAvailability'
+import { AvailabilityForm } from '@/components/walker/AvailabilityForm'
+import { PageHead } from '@/components/walker/WalkerParts'
+
+export const metadata = { title: 'Availability and auto-book' }
+
+/** W-08 availability, limits and auto-book with a minimum pay. */
+export default async function AvailabilityPage() {
+  const s = await requireRole('walker')
+  const cfg = await getConfig()
+  const a = await loadAvailability(s.userId, cfg)
+  return (
+    <>
+      <PageHead title="Availability and auto-book" lead="When you can walk, what you will take, and the walks we may claim for you." />
+      <AvailabilityForm
+        d={{
+          windows: a.windows,
+          maxDogs: a.maxDogs,
+          maxSizeClass: a.maxSizeClass,
+          paused: a.paused,
+          autoBook: {
+            enabled: a.autoBook.enabled,
+            serviceCodes: a.autoBook.serviceCodes,
+            minRateDollars: (a.autoBook.minRateCentsPerHr / 100).toFixed(2).replace(/\.00$/, ''),
+            maxDistanceMiles: a.autoBook.maxDistanceMiles,
+            maxDogs: a.autoBook.maxDogs,
+            maxSizeClass: a.autoBook.maxSizeClass,
+            onlyWithinAvailability: a.autoBook.onlyWithinAvailability,
+            earliestHoursAhead: a.autoBook.earliestHoursAhead,
+            maxShiftsPerDay: a.autoBook.maxShiftsPerDay,
+          },
+          bandMin: formatCents(cfg.pay.bandMinCentsPerHr),
+          bandMax: formatCents(cfg.pay.bandMaxCentsPerHr),
+        }}
+      />
+    </>
+  )
+}
