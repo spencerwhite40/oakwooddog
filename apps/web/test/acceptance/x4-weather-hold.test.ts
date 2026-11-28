@@ -45,8 +45,8 @@ describe('weather hold', () => {
     expect(await declareWeatherHold({ starts: `${day}T06:00`, ends: `${day}T20:00`, reason: '' })).toMatchObject({ ok: false })
     const r = await declareWeatherHold({ starts: `${day}T06:00`, ends: `${day}T20:00`, reason: 'Ice storm warning' })
     if (!r.ok) throw new Error(r.message)
-    expect(r.data.cancelled).toBe(3)
-    expect(r.data.creditedCents).toBe(inHold.reduce((t, id) => t + prices[id], 0))
+    expect(r.data!.cancelled).toBe(3)
+    expect(r.data!.creditedCents).toBe(inHold.reduce((t, id) => t + prices[id], 0))
 
     for (const id of inHold) {
       expect(await one(`select state, cancel_reason, cancel_fee_cents, cancel_credit_cents, weather_hold_id is not null held from public.shifts where id = $1`, [id])).toEqual({

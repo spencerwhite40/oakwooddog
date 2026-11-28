@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdtempSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { vi } from 'vitest'
@@ -322,4 +322,19 @@ export async function walkThrough(shiftId: string, walker: string, dogs: string[
   if (!upTo('complete')) return
   const ratings = dogs.map((d) => ({ dog_id: d, stars: 5, tags: ['calm'], note: 'Lovely on the leash.' }))
   await must(rpc(walker, 'submit_dropoff', [shiftId, `${shiftId}/dropoff.jpg`, 'Water bowl filled. Happy pup.', JSON.stringify(ratings)]))
+}
+
+// ---------- figures for the verify:all table ----------
+
+/**
+ * A figure a scenario reports (a timing, a count, an average). Vitest does not print a passing test's console
+ * output here, so each figure is also appended, one JSON line per figure, to $OPC_ACCEPTANCE_NOTES when
+ * `pnpm verify:all` sets it; the script prints them under its table. Figures never fail a test.
+ */
+export function note(tag: string, data: Record<string, unknown>) {
+  console.info(`[${tag}] ${JSON.stringify(data)}`)
+  const file = process.env.OPC_ACCEPTANCE_NOTES
+  if (!file) return
+  mkdirSync(join(file, '..'), { recursive: true })
+  appendFileSync(file, `${JSON.stringify({ tag, ...data })}\n`)
 }

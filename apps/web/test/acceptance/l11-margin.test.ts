@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { at, claimAs, newAdmin, newWalker, one, q, readyOwner, seedWalks, shiftAt, walkThrough } from './fixtures'
+import { at, claimAs, newAdmin, newWalker, note, one, q, readyOwner, seedWalks, shiftAt, walkThrough } from './fixtures'
 
 // L11 Margin: the average take per walker-hour on a seeded week is reported, and no shift is under $5 an hour,
 // including a heavily discounted walk posted at the top of the ramp, where the pay engine's hard floor holds.
@@ -56,6 +56,6 @@ describe('L11 margin', () => {
       expect(s.belowFloor).toBe(false)
     }
     expect(m.belowFloor).toBe(0)
-    console.info(`[L11] seeded week ${week}: average take ${m.total.takePerHourCents} cents per walker-hour over ${m.total.shifts} walks`)
+    note('L11', { seededWeek: week, averageTakeCentsPerWalkerHour: m.total.takePerHourCents, walks: m.total.shifts })
   })
 })

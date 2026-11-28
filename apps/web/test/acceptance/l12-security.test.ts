@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCESS_KEY, call, claimAs, newWalker, one, q, readyOwner, shiftAt, tok, walkThrough } from './fixtures'
+import { ACCESS_KEY, call, claimAs, newWalker, note, one, q, readyOwner, shiftAt, tok, walkThrough } from './fixtures'
 import { as, pool } from '../../../../packages/db/test/helpers'
 
 // L12 Security: an owner cannot read another household, any dog rating, or any walker location before
@@ -122,6 +122,6 @@ describe('L12 security', () => {
       }
     }
     expect(failures).toEqual([])
-    console.info(`[L12] ${notAllowed.length} functions in schema public refused an anonymous call; ${Object.keys(PUBLIC_RPC_ALLOWLIST).length} allow-listed`)
+    note('L12', { functionsRefusedForAnon: notAllowed.length, allowListed: Object.keys(PUBLIC_RPC_ALLOWLIST).length })
   })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { call, claimAs, key, newAdmin, newWalker, one, q, readyOwner, shiftAt, signIn, tok } from './fixtures'
+import { call, claimAs, key, newAdmin, newWalker, note, one, q, readyOwner, shiftAt, signIn, tok } from './fixtures'
 
 // Scenario: an incident (G2, P-24). A walker's emergency report from the app reaches the admins by text and
 // email within 5 seconds; nobody acknowledging it within incidents.ackMinutes escalates it to the on-call phone
@@ -45,7 +45,7 @@ describe('incident', () => {
     expect(sms[0]!.body).toContain(`/admin/incidents/${id}`)
     expect(devOutbox().filter((m) => m.tag === 'incident_reported').map((m) => m.to)).toEqual(['alerts@example.test'])
     expect(ms).toBeLessThan(5000)
-    console.info(`[x5] report to admin text and email: ${Math.round(ms)} ms`)
+    note('x5', { reportToAdminTextAndEmailMs: Math.round(ms) })
     expect(await one(`select processed_at is not null sent from public.notification_outbox where dedupe_key = $1`, [`incident:${id}`])).toEqual({ sent: true })
 
     // A resend from the app's offline queue is the same report and alerts nobody again.
