@@ -12,6 +12,8 @@
     "store:check": "node scripts/check-store.mjs"
   },
   "dependencies": {
+    "@expo-google-fonts/dm-sans": "0.4.2",
+    "@expo-google-fonts/dm-serif-display": "0.4.2",
     "@opc/config": "workspace:*",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",

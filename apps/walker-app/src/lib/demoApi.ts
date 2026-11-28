@@ -1,7 +1,7 @@
 import { payBreakdown, type AccessView, type ApiResult, type DogView, type EarningsView, type MeView, type MyShiftDetailView, type MyShiftView, type RouteOptionView, type ShiftCardView, type TodayView } from '@opc/core'
 import { defaults as defaultConfig, type Config } from '@opc/config'
 import { addLocalDays, localDate, weekStartMonday, destination, toPolyline } from '@opc/core'
-import type { BoardFilters, IncidentBody, Res, ShiftDetail, SignedIn, WalkerApi } from './api'
+import type { BoardFilters, IncidentBody, PayDetail, Res, ShiftDetail, SignedIn, WalkerApi } from './api'
 
 /**
  * W-17 demo mode: the whole app on sample data, on the phone. Nothing reaches the server, no walk is real
@@ -197,7 +197,7 @@ export class DemoApi implements WalkerApi {
       breakdown: payBreakdown({ rateCentsPerHr: b.rateCentsPerHr, payCents: b.payCents, walkerMinutes: b.walkerMinutes, start: new Date(b.start), at: this.clock(), cfg: this.cfg }),
     })
   }
-  async claim(id: string) {
+  async claim(id: string): Promise<Res<{ lockedPayCents: number; lockedRateCentsPerHr: number }> & { lost?: { nextBest: ShiftCardView[] } }> {
     const b = this.openWalks.find((x) => x.id === id)
     if (!b) return { ...fail<{ lockedPayCents: number; lockedRateCentsPerHr: number }>('ALREADY_CLAIMED', 'Another walker just took this walk.'), lost: { nextBest: this.openWalks.slice(0, 3) } }
     this.openWalks = this.openWalks.filter((x) => x.id !== id)
@@ -265,7 +265,7 @@ export class DemoApi implements WalkerApi {
       return {}
     })
   }
-  async dropoff(id: string, b: { photoPath: string; note: string; ratings: { dogId: string }[] }) {
+  async dropoff(id: string, b: { photoPath: string; note: string; ratings: { dogId: string; stars: number; tags: string[]; note: string }[] }) {
     const w = this.walk(id)
     if (w && w.dogs.some((d) => !b.ratings.find((r) => r.dogId === d.id))) return fail<{ payCents: number; distanceM: number; durationS: number }>('INVALID_INPUT', 'Rate every dog on the walk', 422)
     return this.step(id, ['dropping_off'], (x) => {
@@ -315,10 +315,24 @@ export class DemoApi implements WalkerApi {
       averagePerHourCents: hours ? Math.round(gross / hours) : null,
     })
   }
-  async payDetail(id: string) {
+  async payDetail(id: string): Promise<Res<PayDetail>> {
     const w = this.walk(id)
-    if (!w) return fail<Record<string, unknown>>('NOT_FOUND', 'We could not find pay for this walk.', 404)
-    return ok({ shiftId: id, serviceName: w.serviceName, start: w.start, breakdown: w.breakdown, payCents: w.lockedPayCents, deductions: [] })
+    if (!w) return fail('NOT_FOUND', 'We could not find pay for this walk.', 404)
+    const done = w.state === 'complete'
+    return ok({
+      shiftId: id,
+      serviceName: w.serviceName,
+      start: w.start,
+      state: w.state,
+      lockedPayCents: w.lockedPayCents,
+      overrideCents: null,
+      breakdown: w.breakdown,
+      lines: done ? [{ kind: 'shift', payCents: w.lockedPayCents, earnedOn: localDate(new Date(w.start)), status: 'pending' }] : [],
+      deductions: [],
+      walkedSeconds: null,
+      distanceM: done ? 1850 : null,
+      totalCents: done ? w.lockedPayCents : 0,
+    })
   }
   async registerPush() {
     return ok({ registered: false })

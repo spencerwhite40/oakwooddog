@@ -8,6 +8,7 @@ import {
   type EarningsView,
   type MeView,
   type MyShiftView,
+  type PayBreakdownView,
   type PointOut,
   type RouteOptionView,
   type ShiftCardView,
@@ -35,7 +36,21 @@ export type ShiftDetail = ShiftDetailView & { ownerNoShow?: OwnerNoShowTerms }
 export type PhotoSource = { uri: string }
 export type IncidentType = 'lost_dog' | 'bite' | 'injury' | 'property' | 'owner_issue' | 'other'
 export type IncidentBody = { shiftId: string | null; type: IncidentType; severity: 'info' | 'urgent' | 'emergency'; note: string; photoPaths: string[] }
-export type PayDetail = Record<string, unknown> & { shiftId?: string }
+/** W-10, the JSON of loadPayDetail on the web server. */
+export type PayDetail = {
+  shiftId: string
+  serviceName: string
+  start: string
+  state: string
+  lockedPayCents: number
+  overrideCents: number | null
+  breakdown: PayBreakdownView | null
+  lines: { kind: string; payCents: number; earnedOn: string; status: string }[]
+  deductions: { amountCents: number; reason: string; waived: boolean; waivedReason: string | null }[]
+  walkedSeconds: number | null
+  distanceM: number | null
+  totalCents: number
+}
 
 export interface WalkerApi {
   readonly mode: 'live' | 'demo'
@@ -172,7 +187,7 @@ export class HttpApi implements WalkerApi {
   favorite = (id: string, on: boolean) => this.send<{ favorite: boolean }>('POST', `/board/${id}/favorite`, { body: { on } })
   myShifts = (tab: 'upcoming' | 'completed' | 'cancelled') => this.send<MyShiftView[]>('GET', `/shifts?tab=${tab}`)
   shift = (id: string) => this.send<ShiftDetail>('GET', `/shifts/${id}`)
-  async claim(id: string) {
+  async claim(id: string): Promise<Res<ClaimView> & { lost?: ClaimLostView }> {
     const r = await this.send<ClaimView>('POST', `/shifts/${id}/claim`, { body: {} })
     const lost = !r.body.ok ? (r.body.data as ClaimLostView | undefined) : undefined
     return lost?.nextBest ? { ...r, lost } : r
