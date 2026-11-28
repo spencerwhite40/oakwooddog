@@ -8,5 +8,14 @@ export function siteUrl(): string {
 /** Every public page the sitemap lists (WP-1.8): the marketing pages in the footer order. */
 export const SITEMAP_PATHS: readonly string[] = PUBLIC_PAGES.map((p) => p.href)
 
-/** Signed-in areas and machine routes that search engines should not crawl. */
-export const ROBOTS_DISALLOW = ['/app', '/walker', '/admin', '/api'] as const
+/**
+ * Signed-in areas and machine routes that search engines should not crawl. Robots rules match by
+ * prefix, so /walker is written as the exact path plus its folder: a bare "/walker" would also hide
+ * the public /walker-terms and /walkers pages.
+ */
+export const ROBOTS_DISALLOW = ['/app', '/walker$', '/walker/', '/admin', '/api'] as const
+
+/** True when a robots rule (prefix, optional $ end anchor) covers this path. */
+export function robotsRuleMatches(rule: string, path: string): boolean {
+  return rule.endsWith('$') ? path === rule.slice(0, -1) : path.startsWith(rule)
+}
