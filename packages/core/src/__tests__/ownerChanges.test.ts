@@ -78,4 +78,11 @@ describe('cancelTierWords', () => {
     expect(cancelTierWords('late', cfg)).toMatch(/^50%/)
     expect(cancelTierWords('very_late', cfg)).toMatch(/^75%.*12 hours/)
   })
+
+  it('never returns more than was paid for the visit', () => {
+    const out = cancelOutcome({ priceCents: 2500, start, now: at(30), paid: { creditCents: 0, cardCents: 1000 }, choice: 'credit', walkerClaimed: false }, cfg)
+    expect(out.toCreditCents + out.toCardCents).toBe(1000)
+    const none = cancelOutcome({ priceCents: 2500, start, now: at(30), paid: { creditCents: 0, cardCents: 0 }, choice: 'card', walkerClaimed: false }, cfg)
+    expect(none.toCreditCents + none.toCardCents).toBe(0)
+  })
 })

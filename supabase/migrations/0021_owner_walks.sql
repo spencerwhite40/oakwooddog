@@ -156,6 +156,18 @@ language sql stable security definer set search_path = public as $$
   order by 6 desc nulls last, p.first_name
 $$;
 
+-- The walker's first name and photo on each of the caller's own walks (O-04 to O-06, G-04). profiles is
+-- readable only by its owner, so walk lists read names through this, as owner_walker_card does for one walk.
+create or replace function public.owner_walker_names(p_shifts uuid[])
+returns table (shift_id uuid, walker_id uuid, first_name text, avatar_path text)
+language sql stable security definer set search_path = public as $$
+  select s.id, p.id, p.first_name, p.avatar_path
+  from public.shifts s
+  join public.households h on h.id = s.household_id and h.owner_id = auth.uid()
+  join public.profiles p on p.id = s.walker_id
+  where s.id = any (p_shifts)
+$$;
+
 -- ---------- ratings (WP-5.6, P-04) ----------
 -- An owner who skips the rating prompt is not asked again for that walk.
 create table public.rating_skips (
@@ -196,8 +208,8 @@ grant select on public.dog_rating_summary to authenticated, service_role;
 -- ---------- grants ----------
 revoke execute on function
   public.system_chat_send(uuid, uuid, text, text), public.chat_mark_read(uuid), public.chat_threads_mine(),
-  public.owner_my_walkers(), public.chat_thread_open_check()
+  public.owner_my_walkers(), public.owner_walker_names(uuid[]), public.chat_thread_open_check()
 from public, anon;
-grant execute on function public.chat_mark_read(uuid), public.chat_threads_mine(), public.owner_my_walkers() to authenticated;
+grant execute on function public.chat_mark_read(uuid), public.chat_threads_mine(), public.owner_my_walkers(), public.owner_walker_names(uuid[]) to authenticated;
 grant execute on function public.system_chat_send(uuid, uuid, text, text) to service_role;
 revoke execute on function public.system_chat_send(uuid, uuid, text, text) from authenticated;

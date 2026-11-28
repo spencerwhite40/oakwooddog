@@ -26,7 +26,7 @@ export function visitShare(order: { amountCents: number; creditCents: number; ca
 }
 
 export type CancelOutcome = CancelFee & {
-  /** Returned to the ledger as credit. */
+  /** Returned to the ledger as credit. Never more than was paid for the visit, less the fee. */
   toCreditCents: number
   /** Refunded to the original card. */
   toCardCents: number
@@ -54,7 +54,7 @@ export function cancelOutcome(
   return {
     ...fee,
     toCardCents,
-    toCreditCents: fee.remainderCents - toCardCents,
+    toCreditCents: Math.max(0, Math.min(fee.remainderCents, paidTotal) - toCardCents),
     walkerBonusCents: a.walkerClaimed ? walkerCancelBonus(fee.feeCents, cfg) : 0,
     cardAvailableCents,
   }
