@@ -10,7 +10,8 @@
     "./native": "./src/generated/native.ts",
     "./tokens.json": "./tokens.json",
     "./tokens.css": "./src/generated/tokens.css",
-    "./theme.css": "./src/generated/theme.css"
+    "./theme.css": "./src/generated/theme.css",
+    "./testing/tailwind": "./src/testing/tailwind.ts"
   },
   "scripts": {
     "generate": "node --experimental-strip-types --no-warnings scripts/generate.ts",
