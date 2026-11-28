@@ -18,3 +18,4 @@ test-results
 
 # Internal plan docs stay out of this public repo (copies live in the project files)
 docs/project/
+.claude/worktrees/
