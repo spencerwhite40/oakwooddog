@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 }
 
 const TIMELINE = [
-  { title: 'Booked', body: 'You choose a time a walker can take and see the full price before you pay. Your walk goes on the board for an approved Oakwood walker.' },
-  { title: 'Walker assigned', body: "A walker takes your walk. You see their first name and photo, and you can message them." },
-  { title: 'Arrived', body: 'You get a notice the moment your walker reaches your door.' },
-  { title: 'Walking', body: 'Follow the route on the map while the walk happens. A photo arrives at the halfway point.' },
-  { title: 'Drop-off', body: 'Your dog is home. You get a drop-off photo and a note from your walker.' },
+  { title: 'Booked', body: 'You choose a time and see the full price before you pay.' },
+  { title: 'Walker assigned', body: 'You see your walker\'s first name and photo, and can message them.' },
+  { title: 'Arrived', body: 'An alert the moment they reach your door.' },
+  { title: 'Walking', body: 'The route, live on a map, and a photo at the halfway point.' },
+  { title: 'Drop-off', body: 'Your dog is home. A photo and a note follow.' },
 ]
 
 /** M-05 */
@@ -26,9 +26,9 @@ export default async function WhatToExpectPage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="What to expect"
-          title="Every walk, accounted for"
-          lead="Every walk follows the same five steps, and you see each one as it happens, wherever you are."
+          eyebrow="Every walk"
+          title="What to expect"
+          lead="The same five steps, every time, and you see each one as it happens."
         />
       </Section>
 

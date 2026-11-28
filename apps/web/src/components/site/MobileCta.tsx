@@ -12,7 +12,7 @@ export function MobileCta({ show }: { show: boolean }) {
       <div aria-hidden="true" className="h-2xl md:hidden" />
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-accent bg-inverse px-md py-sm md:hidden">
         <a href="/meet" className={cx(buttonClasses('secondary', 'md', true))} data-cta="mobile-bar">
-          Book your free meet and greet
+          Book a free meet and greet
         </a>
       </div>
     </>

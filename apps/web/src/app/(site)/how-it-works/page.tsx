@@ -13,31 +13,31 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: 'Meet and greet',
-    you: 'Send one short form. We come to your home, meet your dog, learn the routine, and test how your walker will get in. It costs nothing.',
+    you: 'Send one short form. We visit your home and meet your dog. It costs nothing.',
     walker: 'Nothing yet. A walker sees your dog only after taking one of your walks.',
-    link: { href: '/meet', label: 'Book your free meet and greet' },
+    link: { href: '/meet', label: 'Book a free meet and greet' },
   },
   {
     title: 'Set up your dog',
-    you: 'Tell us about your dog once: health, habits, vet, and how to get in. Add a card. It is saved for every walk after.',
+    you: 'Tell us about your dog once, and how to get in. Add a card.',
     walker: 'Reads the dog profile for each walk they take. Home access details show only for that walk.',
     link: { href: '/what-to-expect#what-we-ask', label: 'What we ask of you' },
   },
   {
     title: 'Book',
-    you: 'Pick one-time walks or a weekly plan. You only see times a walker can take, and the full price before you pay.',
+    you: 'Choose single walks or a weekly plan. You see the full price first.',
     walker: 'An approved Oakwood walker takes the walk from our board. You see their first name and photo.',
     link: { href: '/pricing', label: 'See prices' },
   },
   {
     title: 'Walk with live updates',
-    you: 'Hear the moment your walker arrives, follow the route on a live map, and get a photo at the halfway point.',
+    you: 'Get an alert on arrival and follow the route live.',
     walker: 'Checks in at your door, walks your dog, and sends the halfway photo and a note.',
     link: { href: '/what-to-expect', label: 'What a walk looks like' },
   },
   {
     title: 'Report with photos',
-    you: "Get the drop-off photo, the route and your walker's note. Every walk stays in your history.",
+    you: 'Get a photo and a note once your dog is home.',
     walker: 'Locks up when leaving and sends the drop-off photo and a note.',
     link: { href: '/what-to-expect#after', label: 'After the walk' },
   },
@@ -50,9 +50,9 @@ export default async function HowItWorksPage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="How it works"
-          title="From hello to home, in five steps"
-          lead="You meet us before you book, and after that you see every walk as it happens. Here is exactly what you do, and what your walker does."
+          eyebrow="Five steps"
+          title="How it works"
+          lead="We meet first. After that, you see every walk as it happens."
         />
       </Section>
 
@@ -88,11 +88,11 @@ export default async function HowItWorksPage() {
       </Section>
 
       <Section tone="surface" label="What you see live">
-        <SectionTitle>What you see during a walk</SectionTitle>
+        <SectionTitle>During the walk</SectionTitle>
         <div className="grid items-center gap-lg md:grid-cols-2">
           <PhotoPlaceholder label="Screen of the live walk tracker: arrived, walking, halfway, heading home" />
           <p className="max-w-prose text-body">
-            The walk tracker shows four steps: arrived, walking, halfway, and heading home, with the time each one happened. The map shows the route as it is walked.
+            Arrived, walking, halfway, heading home. Each step is timed, and the map shows the route as it is walked.
           </p>
         </div>
       </Section>

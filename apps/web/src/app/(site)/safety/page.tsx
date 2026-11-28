@@ -27,9 +27,9 @@ export default async function SafetyPage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="Safety and trust"
-          title="Your dog, your home, your key"
-          lead="Here is everything we do so you can hand over your key with confidence. Each point links to the policy behind it."
+          eyebrow="Safety"
+          title="Your dog, your home, your key."
+          lead="What we do to earn your trust, with the policy behind each point."
         />
       </Section>
 

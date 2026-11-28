@@ -24,7 +24,7 @@ export default async function AboutPage() {
   return (
     <>
       <Section>
-        <PageTitle eyebrow="About us" title="Built for Oakwood, by Oakwood" lead="A dog-walking service for one town, with walkers who live in it." />
+        <PageTitle eyebrow="About us" title="About" lead="One town, and walkers who live in it." />
       </Section>
 
       <Section label="Our story" className="pt-0">

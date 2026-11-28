@@ -115,14 +115,5 @@ export function faqs(cfg: Config): Faq[] {
   ]
 }
 
-/** The 8 questions the landing page shows (WP-1.2), ordered as the objections a new owner raises. */
-export const LANDING_FAQ_IDS = [
-  'meet-and-greet',
-  'who-are-the-walkers',
-  'walk-happened',
-  'home-access',
-  'no-plan-needed',
-  'cancel',
-  'missed-or-weather',
-  'where-do-you-work',
-]
+/** The five questions the landing page shows (WP-1.2), in the order a new owner asks them. */
+export const LANDING_FAQ_IDS = ['meet-and-greet', 'who-are-the-walkers', 'home-access', 'cancel', 'where-do-you-work']

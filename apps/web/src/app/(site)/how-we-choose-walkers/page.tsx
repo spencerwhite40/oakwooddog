@@ -26,9 +26,9 @@ export default async function HowWeChoosePage() {
     <>
       <Section>
         <PageTitle
-          eyebrow="Oakwood residents caring for Oakwood dogs"
+          eyebrow="Our walkers"
           title="How we choose walkers"
-          lead="The person at your door matters more than anything else we do. This is how they get there."
+          lead="Every walker lives in Oakwood, and every one is approved by us."
         />
       </Section>
 

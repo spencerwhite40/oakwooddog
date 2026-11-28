@@ -18,9 +18,9 @@ export default async function FaqPage({ searchParams }: { searchParams?: Promise
     <>
       <Section>
         <PageTitle
-          eyebrow="Questions"
-          title="Everything owners ask before booking"
-          lead="Straight answers on booking, prices, cancellations, walkers, safety and accounts. Search, or browse by topic."
+          eyebrow="FAQ"
+          title="Questions"
+          lead="Short answers on booking, prices, walkers and safety."
         />
       </Section>
       <Section label="All questions" className="pt-0">
