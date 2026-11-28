@@ -1,0 +1,149 @@
+/* GENERATED from packages/design-tokens/tokens.json by scripts/generate.ts. Do not edit.
+   Import after "tailwindcss": @import "tailwindcss"; @import "@opc/design-tokens/theme.css"; */
+@theme {
+  /* Colors: full semantic names (bg-bg-page, fill-accent, ...) and short aliases per utility. */
+  --color-*: initial;
+  --color-bg-page: #FBF8F1;
+  --color-bg-surface: #FFFFFF;
+  --color-bg-inverse: #1B2A4A;
+  --color-bg-inverse-deep: #131E36;
+  --color-text-primary: #1B2A4A;
+  --color-text-secondary: #4A5673;
+  --color-text-inverse: #FFFFFF;
+  --color-border-default: #D8D2C2;
+  --color-border-control: #4A5673;
+  --color-accent: #D9A520;
+  --color-accent-tint: #F3E4B5;
+  --color-action-primary: #1B2A4A;
+  --color-action-danger: #B3261E;
+  --color-success: #2E7D4F;
+  --color-success-tint: #E3F1E8;
+  --color-warning: #B7791F;
+  --color-warning-tint: #F8EBCF;
+  --color-danger-tint: #F6DEDB;
+  --color-focus-ring: #1B2A4A;
+  --color-focus-ring-inverse: #FFFFFF;
+
+  /* bg-page, bg-surface, bg-inverse, bg-accent-tint, bg-action-primary, ... */
+  --background-color-page: #FBF8F1;
+  --background-color-surface: #FFFFFF;
+  --background-color-inverse: #1B2A4A;
+  --background-color-inverse-deep: #131E36;
+  --background-color-accent: #D9A520;
+  --background-color-accent-tint: #F3E4B5;
+  --background-color-action-primary: #1B2A4A;
+  --background-color-action-danger: #B3261E;
+  --background-color-success: #2E7D4F;
+  --background-color-success-tint: #E3F1E8;
+  --background-color-warning: #B7791F;
+  --background-color-warning-tint: #F8EBCF;
+  --background-color-danger-tint: #F6DEDB;
+
+  /* border-default, border-control, border-primary, ... */
+  --border-color-default: #D8D2C2;
+  --border-color-control: #4A5673;
+  --border-color-primary: #1B2A4A;
+  --border-color-danger: #B3261E;
+  --border-color-accent: #D9A520;
+  --border-color-inverse: #FFFFFF;
+
+  /* outline-focus, outline-focus-inverse */
+  --outline-color-focus: #1B2A4A;
+  --outline-color-focus-inverse: #FFFFFF;
+
+  /* Fonts */
+  --font-*: initial;
+  --font-serif: "DM Serif Display", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Type scale: text-display, text-title, text-price, text-heading, text-body, text-small (the Secondary style), text-caption, text-button, text-label */
+  --text-*: initial;
+  --text-display: 2.5rem;
+  --text-display--line-height: 2.75rem;
+  --text-display--font-weight: 400;
+  --text-title: 2rem;
+  --text-title--line-height: 2.375rem;
+  --text-title--font-weight: 400;
+  --text-price: 1.625rem;
+  --text-price--line-height: 2rem;
+  --text-price--font-weight: 400;
+  --text-heading: 1.25rem;
+  --text-heading--line-height: 1.625rem;
+  --text-heading--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-small--font-weight: 400;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-button: 1rem;
+  --text-button--line-height: 1.5rem;
+  --text-button--font-weight: 700;
+  --text-label: 0.8125rem;
+  --text-label--line-height: 1rem;
+  --text-label--font-weight: 700;
+  --text-label--letter-spacing: 0.075rem;
+  /* text-primary, text-secondary, text-inverse, text-danger, text-success, text-warning, text-accent */
+  --text-color-primary: #1B2A4A;
+  --text-color-secondary: #4A5673;
+  --text-color-inverse: #FFFFFF;
+  --text-color-danger: #B3261E;
+  --text-color-success: #2E7D4F;
+  --text-color-warning: #B7791F;
+  --text-color-accent: #D9A520;
+
+  /* Spacing: p-xs (4), p-sm (8), p-md (16), p-lg (24), p-xl (40), p-2xl (64), plus fixed sizes */
+  --spacing-*: initial;
+  --spacing-0: 0;
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 1.5rem;
+  --spacing-xl: 2.5rem;
+  --spacing-2xl: 4rem;
+  --spacing-tap: 2.75rem;
+  --spacing-tap-lg: 3.5rem;
+  --spacing-icon: 1.25rem;
+  --spacing-icon-bar: 1.5rem;
+  --spacing-monogram-min: 1.5rem;
+
+  /* Widths */
+  --container-*: initial;
+  --container-content: 67.5rem;
+  --container-prose: 65ch;
+
+  /* Radius */
+  --radius-*: initial;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-full: 9999px;
+
+  /* The one shadow */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --shadow-float: 0 1px 2px rgba(27,42,74,.08), 0 4px 12px rgba(27,42,74,.06);
+
+  /* Breakpoints: sm 480, md 768, lg 1080 */
+  --breakpoint-*: initial;
+  --breakpoint-sm: 30rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 67.5rem;
+
+  /* Motion: duration-state, duration-enter, ease-out */
+  --ease-*: initial;
+  --ease-out: ease-out;
+  --transition-duration-state: 150ms;
+  --transition-duration-enter: 250ms;
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease-out;
+
+  /* Aspect */
+  --aspect-*: initial;
+  --aspect-photo: 4 / 3;
+  --aspect-avatar: 1 / 1;
+}
