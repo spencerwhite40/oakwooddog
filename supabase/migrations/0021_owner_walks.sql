@@ -205,6 +205,30 @@ group by r.dog_id;
 revoke all on public.dog_rating_summary from anon;
 grant select on public.dog_rating_summary to authenticated, service_role;
 
+-- ---------- live walk (WP-5.1, O-04) ----------
+-- The owner sees route points only from the walker's arrival on, even reading the table directly. Points
+-- are only stored from arrival already (post_location_points); this keeps it true for any other writer.
+create or replace function public.shift_arrived_at(p_shift uuid) returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select arrived_at from public.shifts where id = p_shift
+$$;
+drop policy location_points_read on public.location_points;
+create policy location_points_read on public.location_points for select to authenticated using (
+  public.is_admin() or public.is_walker_of_shift(shift_id)
+  or (public.is_owner_of_shift(shift_id) and recorded_at >= coalesce(public.shift_arrived_at(shift_id), 'infinity'::timestamptz))
+);
+create or replace function public.owner_live_points(p_shift uuid, p_since timestamptz default null)
+returns table (lat double precision, lng double precision, recorded_at timestamptz)
+language sql stable security definer set search_path = public as $$
+  select lp.lat, lp.lng, lp.recorded_at from public.location_points lp
+  where lp.shift_id = p_shift and public.shift_owner(p_shift) = auth.uid()
+    and lp.recorded_at >= coalesce(public.shift_arrived_at(p_shift), 'infinity'::timestamptz)
+    and (p_since is null or lp.recorded_at > p_since)
+  order by lp.recorded_at
+$$;
+revoke execute on function public.shift_arrived_at(uuid) from public, anon;
+grant execute on function public.shift_arrived_at(uuid) to authenticated, service_role;
+
 -- ---------- grants ----------
 revoke execute on function
   public.system_chat_send(uuid, uuid, text, text), public.chat_mark_read(uuid), public.chat_threads_mine(),
