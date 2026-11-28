@@ -240,3 +240,37 @@ export function walkJson(v: unknown, path = '$', out: { path: string; key: strin
   }
   return out
 }
+
+// ---------- a whole walk through the walker's SQL steps ----------
+
+export type Step = 'claimed' | 'arrived' | 'walking' | 'halfway' | 'returned' | 'complete'
+const STEPS: Step[] = ['claimed', 'arrived', 'walking', 'halfway', 'returned', 'complete']
+
+async function must(p: Promise<{ ok: boolean; message?: string }>) {
+  const r = await p
+  if (!r.ok) throw new Error(r.message)
+  return r
+}
+
+/** Runs a walk through claim, arrive, points, start, halfway, return and drop-off, as the walker app would. */
+export async function walkThrough(shiftId: string, walker: string, dogs: string[], until: Step = 'complete') {
+  const { rpc } = await import('../../../../packages/db/test/helpers')
+  const upTo = (s: Step) => STEPS.indexOf(s) <= STEPS.indexOf(until)
+  await q(`update public.shifts set scheduled_start = now() + interval '5 minutes' where id = $1`, [shiftId])
+  const st = (await q(`select state from public.shifts where id = $1`, [shiftId]))[0].state
+  if (st === 'open') await must(rpc(walker, 'claim_shift', [shiftId, 'board']))
+  if (!upTo('arrived')) return
+  await must(rpc(walker, 'mark_arrived', [shiftId, HOME.lat, HOME.lng, false]))
+  const t0 = Date.now() + 1000
+  const pts = [0, 1, 2, 3].map((i) => ({ lat: HOME.lat + i * 0.0005, lng: HOME.lng + i * 0.0004, accuracy_m: 6, recorded_at: new Date(t0 + i * 1000).toISOString() }))
+  await must(rpc(walker, 'post_location_points', [shiftId, JSON.stringify(pts)]))
+  if (!upTo('walking')) return
+  await must(rpc(walker, 'mark_walk_started', [shiftId, false]))
+  if (!upTo('halfway')) return
+  await must(rpc(walker, 'submit_halfway', [shiftId, `${shiftId}/halfway.jpg`, 'Sniffed every tree.']))
+  if (!upTo('returned')) return
+  await must(rpc(walker, 'mark_returned', [shiftId]))
+  if (!upTo('complete')) return
+  const ratings = dogs.map((d) => ({ dog_id: d, stars: 5, tags: ['calm'], note: 'Lovely on the leash.' }))
+  await must(rpc(walker, 'submit_dropoff', [shiftId, `${shiftId}/dropoff.jpg`, 'Water bowl filled. Happy pup.', JSON.stringify(ratings)]))
+}
