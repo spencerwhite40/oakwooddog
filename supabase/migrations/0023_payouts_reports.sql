@@ -479,17 +479,17 @@ begin
   if r = 'admin' then return array['admin_account']; end if;
   if r = 'owner' then
     select id into hh from public.households where owner_id = p_user;
-    if exists (select 1 from public.shifts where household_id = hh and state in ('arrived', 'walking', 'dropping_off')) then out := out || 'walk_in_progress'; end if;
-    if exists (select 1 from public.shifts where household_id = hh and state in ('open', 'claimed') and scheduled_start > now()) then out := out || 'upcoming_walks'; end if;
+    if exists (select 1 from public.shifts where household_id = hh and state in ('arrived', 'walking', 'dropping_off')) then out := array_append(out, 'walk_in_progress'); end if;
+    if exists (select 1 from public.shifts where household_id = hh and state in ('open', 'claimed') and scheduled_start > now()) then out := array_append(out, 'upcoming_walks'); end if;
     if exists (select 1 from public.plans where household_id = hh and (status in ('active', 'paused') or (status = 'cancelling' and coalesce(ends_at, now()) > now()))) then
-      out := out || 'active_plan';
+      out := array_append(out, 'active_plan');
     end if;
-    if exists (select 1 from public.orders where household_id = hh and status in ('pending', 'failed')) then out := out || 'money_owed'; end if;
+    if exists (select 1 from public.orders where household_id = hh and status in ('pending', 'failed')) then out := array_append(out, 'money_owed'); end if;
   else
-    if exists (select 1 from public.shifts where walker_id = p_user and state in ('claimed', 'arrived', 'walking', 'dropping_off')) then out := out || 'claimed_shifts'; end if;
+    if exists (select 1 from public.shifts where walker_id = p_user and state in ('claimed', 'arrived', 'walking', 'dropping_off')) then out := array_append(out, 'claimed_shifts'); end if;
     if exists (select 1 from public.payout_lines where walker_id = p_user and payout_id is null and pay_cents > 0)
        or exists (select 1 from public.payouts where walker_id = p_user and status::text in ('pending', 'held', 'failed') and net_cents > 0) then
-      out := out || 'pending_pay';
+      out := array_append(out, 'pending_pay');
     end if;
   end if;
   return out;
