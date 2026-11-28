@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { approvedWalker, as, createUser, openShift, ownerWithDog, refused, rpc, sql } from '../../../../packages/db/test/helpers'
+import { approvedWalker, as, createUser, openShift, ownerWithDog, pool, refused, rpc, sql } from '../../../../packages/db/test/helpers'
 
 /**
  * S-05 adversarial review. Each test is one attempt to get data or change something the caller must not, and
@@ -10,6 +10,19 @@ import { approvedWalker, as, createUser, openShift, ownerWithDog, refused, rpc, 
  */
 
 const asService = <T>(fn: Parameters<typeof as<T>>[1]) => as({ uid: null, role: 'service_role' }, fn)
+/** A transaction as a Supabase access token with these claims would run it through PostgREST. */
+async function withClaims<T>(claims: Record<string, unknown>, fn: (c: Awaited<ReturnType<typeof pool.connect>>) => Promise<T>): Promise<T> {
+  const c = await pool.connect()
+  try {
+    await c.query('begin')
+    await c.query('set local role authenticated')
+    await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ role: 'authenticated', ...claims })])
+    return await fn(c)
+  } finally {
+    await c.query('rollback').catch(() => {})
+    c.release()
+  }
+}
 const one = async (text: string, params: unknown[] = []) => (await sql(text, params)).rows[0]
 
 let A: Awaited<ReturnType<typeof ownerWithDog>>
@@ -113,6 +126,22 @@ describe('profile fields the server sets (finding 3)', () => {
     await update(A.owner, `first_name = 'Annie', phone = '937-555-0199'`)
     expect((await one(`select first_name from public.profiles where id = $1`, [A.owner])).first_name).toBe('Annie')
     await asService((c) => c.query(`update public.profiles set last_sign_in_at = now() where id = $1`, [A.owner]))
+  })
+})
+
+describe('admin second factor in the database (finding 4)', () => {
+  const households = (claims: Record<string, unknown>) => withClaims(claims, async (c) => (await c.query(`select count(*)::int n from public.households`)).rows[0].n as number)
+
+  it('refuses an admin token that has only the password step (aal1)', async () => {
+    expect(await households({ sub: admin, aal: 'aal1' })).toBe(1)
+    const r = await withClaims({ sub: admin, aal: 'aal1' }, async (c) => (await c.query(`select public.admin_grant_credit($1, 5000, 'goodwill', 'free money', null) r`, [A.hh])).rows[0].r)
+    expect(r).toMatchObject({ ok: false, code: 'FORBIDDEN' })
+    expect(await withClaims({ sub: admin, aal: 'aal1' }, async (c) => (await c.query(`select public.is_admin() a`)).rows[0].a)).toBe(false)
+  })
+
+  it('accepts an admin token with the second factor, and the web server, which checked it before the call', async () => {
+    expect(await households({ sub: admin, aal: 'aal2' })).toBeGreaterThan(2)
+    expect(await households({ sub: admin })).toBeGreaterThan(2)
   })
 })
 

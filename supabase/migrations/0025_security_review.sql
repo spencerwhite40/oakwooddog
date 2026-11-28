@@ -45,3 +45,21 @@ begin
   end if;
   return new;
 end $$;
+
+-- ---------- 4. The admin second factor, in the database ----------
+-- The web app sends admins to /admin/mfa until Supabase reports aal2, but row-level security and the admin
+-- functions only asked is_admin(). An admin's password alone gives a Supabase access token (aal1) that reaches
+-- the database directly, with every admin power and no second factor. Supabase puts `aal` in every access
+-- token; the web server's own transactions (lib/db.ts) carry no `aal`, and the server has already checked the
+-- factor with requireAdmin, so a missing claim still counts. Only an access token that says aal1 is refused.
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce(auth.jwt() ->> 'aal', 'aal2') = 'aal2'
+     and exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and status = 'active')
+$$;
+
+create or replace function public.is_business_owner() returns boolean
+language sql stable security definer set search_path = public as $$
+  select public.is_admin()
+     and exists (select 1 from public.profiles where id = auth.uid() and role = 'admin' and status = 'active' and admin_role = 'owner')
+$$;
