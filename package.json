@@ -6,7 +6,9 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "lint": "turbo run lint",
+    "lint": "turbo run lint && node scripts/check-raw-values.mjs",
+    "lint:raw": "node scripts/check-raw-values.mjs",
+    "tokens": "pnpm --filter @opc/design-tokens generate",
     "test": "turbo run test",
     "test:db": "pnpm --filter @opc/db test",
     "verify": "node scripts/verify.mjs",
