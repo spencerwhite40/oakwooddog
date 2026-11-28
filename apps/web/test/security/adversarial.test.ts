@@ -71,11 +71,30 @@ describe('system steps (finding 1)', () => {
   })
 })
 
+describe('support tickets (finding 2)', () => {
+  it('refuses a signed-in user who opens a ticket in another account name, about that account walk', async () => {
+    const s = await claimed(B.hh, B.dog, w2)
+    const id = randomUUID()
+    await refused(
+      as(A.owner, (c) =>
+        c.query(`select public.support_open_ticket($1, $2, 'Ben', 'attacker@example.test', 'billing', 'Change my card', 'Please', $3, '{}')`, [id, B.owner, s]),
+      ),
+    )
+    expect((await one(`select count(*)::int n from public.support_tickets where id = $1`, [id])).n).toBe(0)
+  })
+
+  it('still opens a ticket for the server, which takes the user from the session', async () => {
+    const id = randomUUID()
+    const r = await asService(async (c) => (await c.query(`select public.support_open_ticket($1, $2, 'Ann', 'ann@example.test', 'other', 'Hi', 'Hello', null, '{}') r`, [id, A.owner])).rows[0].r)
+    expect(r).toMatchObject({ ok: true })
+  })
+})
+
 describe('functions a signed-in user can call', () => {
   // Helpers that read only data every signed-in user may read anyway, and wrappers whose inner function checks.
   const READ_ONLY_OR_WRAPPER = ['admin_assign_offer', 'cfg', 'cfg_int', 'cfg_num', 'in_weather_hold', 'report_incident']
   // Still open at this point of the review; each later fix takes its name off this list.
-  const OPEN = ['shift_arrived_at', 'shift_owner', 'support_open_ticket', 'walker_claim_block']
+  const OPEN = ['shift_arrived_at', 'shift_owner', 'walker_claim_block']
 
   it('lets anon call none', async () => {
     const r = await sql(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`)

@@ -13,3 +13,10 @@ revoke execute on function
   public.apply_weather_holds(),
   public.incident_release_walker(uuid, uuid, uuid)
 from authenticated;
+
+-- ---------- 2. Support tickets in someone else's name ----------
+-- support_open_ticket takes the user id as an argument because the server calls it as the service role
+-- after reading the session. 0016 granted it to service_role but never revoked the default grant from
+-- authenticated, so a signed-in user could open a ticket as any other account, about that account's walk,
+-- with a reply address of their choosing.
+revoke execute on function public.support_open_ticket(uuid, uuid, text, text, text, text, text, uuid, text[]) from authenticated;
