@@ -213,6 +213,36 @@ begin
     order by s.scheduled_start;
 end $$;
 
+-- Section B: the walker sees the address and door details only until 24 hours after the walk ends.
+-- 0010 returned them for any completed walk, however old.
+create or replace function public.walker_shift_detail(p_shift uuid) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare sh public.shifts; h public.households; o public.profiles;
+begin
+  select * into sh from public.shifts where id = p_shift;
+  if not found or sh.walker_id is distinct from auth.uid()
+     or sh.state not in ('claimed', 'arrived', 'walking', 'dropping_off', 'complete') then
+    return public.r_err('FORBIDDEN', 'This is not your walk');
+  end if;
+  if sh.state = 'complete' and sh.completed_at < now() - make_interval(hours => coalesce(public.cfg_int('access', 'revealWindowHoursAfterWalk'), 24)) then
+    return public.r_err('ACCESS_WINDOW_CLOSED', 'This walk ended more than a day ago');
+  end if;
+  select * into h from public.households where id = sh.household_id;
+  select * into o from public.profiles where id = h.owner_id;
+  return public.r_ok(jsonb_build_object(
+    'shift', to_jsonb(sh) - 'customer_price_cents' - 'owner_fee_cents' - 'cancel_fee_cents' - 'cancel_credit_cents' - 'cancel_refund_cents' - 'order_id',
+    'address', jsonb_build_object('address1', h.address1, 'address2', h.address2, 'city', h.city, 'state', h.state, 'zip', h.zip, 'lat', h.lat, 'lng', h.lng),
+    'owner', jsonb_build_object('first_name', o.first_name, 'avatar_path', o.avatar_path),
+    'emergency', jsonb_build_object('vet_authorized', h.emergency_vet_authorized),
+    'access_method', (select method from public.home_access where household_id = h.id),
+    'access_notes', (select jsonb_build_object('parking', parking_notes, 'pet_location', pet_location_in_home, 'leash', leash_location,
+                       'waste_bags', waste_bags_location, 'water_food', water_food_location, 'other_pets', other_pets_notes)
+                     from public.home_access where household_id = h.id),
+    'dogs', (select coalesce(jsonb_agg(to_jsonb(d) - 'household_id' order by d.name), '[]'::jsonb) from public.dogs d where d.id = any (sh.dog_ids)),
+    'routes', (select coalesce(jsonb_agg(to_jsonb(r) order by r.option_index), '[]'::jsonb) from public.route_options r where r.household_id = h.id)
+  ));
+end $$;
+
 -- ---------- 6. The walker's own metrics (W-11) ----------
 -- walker_ratings are readable by the owner who wrote them; the walker sees only the totals, never notes.
 create or replace function public.walker_my_stats() returns jsonb
@@ -237,15 +267,28 @@ begin
   ));
 end $$;
 
+-- W-18 lists each penalty with its walk. After a release the walker no longer holds the shift row, so this
+-- returns only the start time and service of walks named on the caller's own strikes and deductions.
+create or replace function public.walker_penalty_shifts()
+returns table (shift_id uuid, scheduled_start timestamptz, service_name text)
+language sql stable security definer set search_path = public as $$
+  select s.id, s.scheduled_start, sv.name
+  from public.shifts s join public.services sv on sv.id = s.service_id
+  where s.id in (
+    select st.shift_id from public.strikes st where st.walker_id = auth.uid()
+    union select d.shift_id from public.deductions d where d.walker_id = auth.uid()
+  )
+$$;
+
 -- ---------- grants ----------
 revoke execute on function
   public.sign_walker_agreement(integer, text, text), public.mark_training_module_read(integer, text),
   public.system_record_training_attempt(uuid, integer, integer), public.release_shift(uuid, text),
-  public.system_release_shift(uuid, text), public.board_shifts(), public.walker_my_stats()
+  public.system_release_shift(uuid, text), public.board_shifts(), public.walker_my_stats(), public.walker_penalty_shifts()
 from public, anon;
 grant execute on function
   public.sign_walker_agreement(integer, text, text), public.mark_training_module_read(integer, text),
-  public.release_shift(uuid, text), public.board_shifts(), public.walker_my_stats()
+  public.release_shift(uuid, text), public.board_shifts(), public.walker_my_stats(), public.walker_penalty_shifts()
 to authenticated;
 grant execute on function public.system_record_training_attempt(uuid, integer, integer), public.system_release_shift(uuid, text) to service_role;
 revoke execute on function public.system_record_training_attempt(uuid, integer, integer), public.system_release_shift(uuid, text) from authenticated;
