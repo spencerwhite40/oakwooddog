@@ -163,11 +163,39 @@ describe('dog files from another household (finding 5)', () => {
   })
 })
 
+describe('small leaks about other walks and accounts (finding 6)', () => {
+  const val = (who: string, q: string, params: unknown[]) => as(who, async (c) => (await c.query(q, params)).rows[0]?.v ?? null)
+
+  it('refuses the owner id of a walk on the board to a walker who has not claimed it', async () => {
+    const s = await openShift(B.hh, B.dog, 72)
+    await refused(val(w1, `select public.shift_owner($1) v`, [s]))
+    expect(await asService(async (c) => (await c.query(`select public.shift_owner($1) v`, [s])).rows[0].v)).toBe(B.owner)
+  })
+
+  it('answers the arrival time only to the walk owner, its walker and admins', async () => {
+    const s = await claimed(B.hh, B.dog, w2)
+    await sql(`update public.shifts set state = 'arrived', arrived_at = now() where id = $1`, [s])
+    expect(await val(A.owner, `select public.shift_arrived_at($1) v`, [s])).toBeNull()
+    expect(await val(w1, `select public.shift_arrived_at($1) v`, [s])).toBeNull()
+    expect(await val(B.owner, `select public.shift_arrived_at($1) v`, [s])).not.toBeNull()
+    expect(await val(w2, `select public.shift_arrived_at($1) v`, [s])).not.toBeNull()
+    expect(await val(admin, `select public.shift_arrived_at($1) v`, [s])).not.toBeNull()
+  })
+
+  it('tells a walker why they cannot claim, but nothing about another walker', async () => {
+    await sql(`update public.profiles set status = 'deactivated' where id = $1`, [w2])
+    expect(await val(w1, `select public.walker_claim_block($1) v`, [w2])).toBe('FORBIDDEN')
+    expect(await val(admin, `select public.walker_claim_block($1) v`, [w2])).toBe('DEACTIVATED')
+    expect(await val(w1, `select public.walker_claim_block($1) v`, [w1])).toBeNull()
+    await sql(`update public.profiles set status = 'active' where id = $1`, [w2])
+  })
+})
+
 describe('functions a signed-in user can call', () => {
   // Helpers that read only data every signed-in user may read anyway, and wrappers whose inner function checks.
   const READ_ONLY_OR_WRAPPER = ['admin_assign_offer', 'cfg', 'cfg_int', 'cfg_num', 'in_weather_hold', 'report_incident']
-  // Still open at this point of the review; each later fix takes its name off this list.
-  const OPEN = ['shift_arrived_at', 'shift_owner', 'walker_claim_block']
+  // Functions still open to signed-in users without a caller check (empty once finding 6 was fixed).
+  const OPEN: string[] = []
 
   it('lets anon call none', async () => {
     const r = await sql(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`)

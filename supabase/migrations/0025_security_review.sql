@@ -76,3 +76,33 @@ alter policy dog_files_owner_all on public.dog_files
       and path ~ ('^' || public.my_household_id()::text || '/' || dog_id::text || '/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|heic|heif|pdf)$')
     )
   );
+
+-- ---------- 6. Small leaks about other people's walks and accounts ----------
+-- shift_owner(any shift) answered the owner's account id, shift_arrived_at(any shift) when the walker
+-- arrived, and walker_claim_block(any walker) why that walker cannot claim (deactivated, not approved,
+-- training due). Every caller inside the database is security definer and keeps its access; a signed-in
+-- user now gets an answer only about their own walks and their own account (admins see all).
+revoke execute on function public.shift_owner(uuid) from authenticated;
+
+create or replace function public.shift_arrived_at(p_shift uuid) returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select s.arrived_at from public.shifts s join public.households h on h.id = s.household_id
+   where s.id = p_shift
+     and (auth.uid() is null or h.owner_id = auth.uid() or s.walker_id = auth.uid() or public.is_admin())
+$$;
+
+create or replace function public.walker_claim_block(p_walker uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case
+    when auth.uid() is not null and auth.uid() is distinct from p_walker and not public.is_admin() then 'FORBIDDEN'
+    when p.id is null or p.role <> 'walker' then 'FORBIDDEN'
+    when p.status = 'deactivated' then 'DEACTIVATED'
+    when p.status <> 'active' or w.approved_at is null then 'NOT_APPROVED'
+    when coalesce(w.agreement_version, 0) < coalesce(public.cfg_int('legal', 'walkerAgreementVersion'), 1) then 'AGREEMENT_REQUIRED'
+    when w.training_completed_at is null or coalesce(w.training_version, 0) < coalesce(public.cfg_int('training', 'version'), 1) then 'TRAINING_REQUIRED'
+    else null
+  end
+  from (select p_walker as id) x
+  left join public.profiles p on p.id = x.id
+  left join public.walker_profiles w on w.user_id = x.id
+$$;
