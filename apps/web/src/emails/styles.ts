@@ -6,10 +6,10 @@ import { colors, radii, space, strokes, typography } from '@opc/design-tokens/na
  * from the design tokens (packages/design-tokens) rather than being typed here.
  */
 
-// design-exception: mail clients need a literal font stack; DM Sans is the brand face with system fallbacks.
-const SANS = "'DM Sans', Helvetica, Arial, sans-serif"
+// design-exception: mail clients need a literal font stack; Jost is the brand face with system fallbacks.
+const SANS = "Jost, 'Futura', Helvetica, Arial, sans-serif"
 // design-exception: same for the serif display face.
-const SERIF = "'DM Serif Display', Georgia, serif"
+const SERIF = "'Cormorant Garamond', Garamond, Georgia, serif"
 
 /** Width of the message column in px; mail clients render narrower than the web content width. */
 const COLUMN = 560

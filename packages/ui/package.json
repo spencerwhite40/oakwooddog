@@ -16,8 +16,8 @@
     "lint": "tsc --noEmit && node ../../scripts/check-raw-values.mjs"
   },
   "dependencies": {
-    "@fontsource/dm-sans": "^5.3.0",
-    "@fontsource/dm-serif-display": "^5.3.0",
+    "@fontsource/cormorant-garamond": "5.3.0",
+    "@fontsource/jost": "5.3.0",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",
     "clsx": "^2.1.1",

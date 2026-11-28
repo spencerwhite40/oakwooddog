@@ -16,7 +16,7 @@ export interface MonogramProps {
 
 const monogramSize = { min: 'size-monogram-min', bar: 'size-xl', lg: 'size-2xl' } as const
 
-/** The gold circle with a navy paw (pad and four toes). Never recolored, stretched, or placed on gold. */
+/** A fine double brass ring around a brass paw (pad and four toes), like an engraved crest. Never recolored or stretched. */
 export function Monogram({ size = 'bar', label, className }: MonogramProps) {
   return (
     <svg
@@ -27,8 +27,9 @@ export function Monogram({ size = 'bar', label, className }: MonogramProps) {
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      <circle cx="24" cy="24" r="24" className="fill-accent" />
-      <g className="fill-bg-inverse">
+      <circle cx="24" cy="24" r="23" className="fill-none stroke-accent" strokeWidth="1.5" />
+      <circle cx="24" cy="24" r="19.5" className="fill-none stroke-accent" strokeWidth="0.75" />
+      <g className="fill-accent" transform="translate(24 24) scale(0.62) translate(-24 -24)">
         <ellipse cx="24" cy="30" rx="8.5" ry="7" />
         <ellipse cx="13.5" cy="20" rx="3.4" ry="4.4" transform="rotate(-20 13.5 20)" />
         <ellipse cx="20" cy="13.5" rx="3.4" ry="4.6" transform="rotate(-6 20 13.5)" />
@@ -44,6 +45,18 @@ export function GoldRule({ hero = false, className }: { hero?: boolean; classNam
   return <hr aria-hidden="true" className={cx('m-0 w-full border-0 border-t border-accent', hero && 'border-t-2', className)} />
 }
 
+/** "Oakwood" in the serif over a tracked "Pet Care" line; any other name sets on one line. */
+function BrandWordmark({ name }: { name: string }) {
+  const m = /^(.*?)\s+(Pet Care)$/.exec(name)
+  if (!m) return <span className="font-serif text-heading">{name}</span>
+  return (
+    <span className="flex flex-col leading-none">
+      <span className="font-serif text-heading">{m[1]}</span>
+      <span className="text-caption uppercase tracking-widest text-accent">{m[2]}</span>
+    </span>
+  )
+}
+
 export interface BrandProps {
   href?: string
   name?: string
@@ -51,9 +64,9 @@ export interface BrandProps {
 
 export function Brand({ href = '/', name = 'Oakwood Pet Care' }: BrandProps) {
   return (
-    <a href={href} className={cx('inline-flex min-h-tap items-center gap-sm rounded-control text-inverse', focusRingInverse)}>
+    <a href={href} aria-label={name} className={cx('inline-flex min-h-tap items-center gap-sm rounded-control text-inverse', focusRingInverse)}>
       <Monogram />
-      <span className="font-serif text-heading font-normal">{name}</span>
+      <BrandWordmark name={name} />
     </a>
   )
 }
@@ -104,7 +117,7 @@ export function TopBarLink({ href, children, current = false }: { href: string; 
     <a
       href={href}
       aria-current={current ? 'page' : undefined}
-      className={cx('inline-flex min-h-tap items-center rounded-control px-sm text-button text-inverse hover:underline underline-offset-4', current && 'underline', focusRingInverse)}
+      className={cx('inline-flex min-h-tap items-center rounded-control px-sm text-button uppercase text-inverse hover:underline underline-offset-8 decoration-accent', current && 'underline', focusRingInverse)}
     >
       {children}
     </a>

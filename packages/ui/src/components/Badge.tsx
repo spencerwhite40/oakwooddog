@@ -34,11 +34,11 @@ export interface BadgeProps {
   className?: string
 }
 
-/** Small pill. Text stays navy; color lives in the background and the icon. */
+/** Small engraved-style tag. Text stays ink; color lives in the background and the icon. */
 export function Badge({ tone = 'neutral', icon, children, className }: BadgeProps) {
   const t = tones[tone]
   return (
-    <span className={cx('inline-flex items-center gap-xs rounded-full px-sm py-xs text-caption whitespace-nowrap', t.box, className)}>
+    <span className={cx('inline-flex items-center gap-xs rounded-control px-sm py-xs text-caption uppercase tracking-wider whitespace-nowrap', t.box, className)}>
       {icon ? (
         <span className={t.icon}>
           <Icon icon={icon} />

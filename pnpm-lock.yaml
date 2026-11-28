@@ -20,10 +20,10 @@ importers:
 
   apps/walker-app:
     dependencies:
-      '@expo-google-fonts/dm-sans':
-        specifier: 0.4.2
-        version: 0.4.2
-      '@expo-google-fonts/dm-serif-display':
+      '@expo-google-fonts/cormorant-garamond':
+        specifier: 0.4.1
+        version: 0.4.1
+      '@expo-google-fonts/jost':
         specifier: 0.4.2
         version: 0.4.2
       '@opc/config':
@@ -289,11 +289,11 @@ importers:
 
   packages/ui:
     dependencies:
-      '@fontsource/dm-sans':
-        specifier: ^5.3.0
+      '@fontsource/cormorant-garamond':
+        specifier: 5.3.0
         version: 5.3.0
-      '@fontsource/dm-serif-display':
-        specifier: ^5.3.0
+      '@fontsource/jost':
+        specifier: 5.3.0
         version: 5.3.0
       '@opc/core':
         specifier: workspace:*
@@ -974,11 +974,11 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@expo-google-fonts/dm-sans@0.4.2':
-    resolution: {integrity: sha512-e/fLH5aCJzkEenz7axvEn8N7IJAKhUwNjIxS75h9j+Ip1M9S7d22M19gJN3A7QW4egVkBJRyQh1hQFhngQn9yA==}
+  '@expo-google-fonts/cormorant-garamond@0.4.1':
+    resolution: {integrity: sha512-e8J4Cn13K1txygamg50n3odLUsYP7Ck28XOGobMi7uDsWvFmp/jgK0qcALqJTlmi9NczSWUNdERxcLauHCBa/Q==}
 
-  '@expo-google-fonts/dm-serif-display@0.4.2':
-    resolution: {integrity: sha512-onlO8xAzsgMbKcwUE+fAgJ5AFHhk06VtaDN7eQOJwjV65QIciDKTiSNu1ymHc4m6g/x6D9OqPIYPXdTNIfaEaA==}
+  '@expo-google-fonts/jost@0.4.2':
+    resolution: {integrity: sha512-3iFG70tU53VEt+SRz6ItDUH7S8xBv/m2NNfE3aVRfpZgdLus8HmE1Bjib9iAni/nr0hqT06pfL56ahHjCR6uiw==}
 
   '@expo/cli@58.1.22':
     resolution: {integrity: sha512-4hZuA2DkV7dQyXkOk0Ek1NzePRGRTxy6bFQqK12k8xYSsv1R5nGLiAu8kDWyNuA9BP4ORN7vOfkuTUnMGRhS6Q==}
@@ -1181,11 +1181,11 @@ packages:
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
 
-  '@fontsource/dm-sans@5.3.0':
-    resolution: {integrity: sha512-lYJtMXXO28q1z+yz+z8XKd0s4hXaa9QdkETzkyD760sidCv5heI86weYA0sx0Nc4pAMAQTUuyf4gO44cYKKS9g==}
+  '@fontsource/cormorant-garamond@5.3.0':
+    resolution: {integrity: sha512-weuGsCirGVWBWqpt6YUp0yLThTe4G8YO45noq8wxeJCRvEpq5lFrxNMFSTxcyOyV5k5otzJ8guDzYegdYlcLMQ==}
 
-  '@fontsource/dm-serif-display@5.3.0':
-    resolution: {integrity: sha512-ecRclUcYeto9fB7ghkB36H4MtUoaUYFjjornWYYeLCMHzaWEDPk2kIWgZOq0mKBNRxclRSieKcFeLonlMYDTKg==}
+  '@fontsource/jost@5.3.0':
+    resolution: {integrity: sha512-lORv5y49hSoLVxjGb0qNuBzXvnaNYI3B94200uGPGJFei8fao6d6LLz2ziWbOZubGfZnibzuT6GVNX8fBw8WQQ==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -5032,9 +5032,9 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@expo-google-fonts/dm-sans@0.4.2': {}
+  '@expo-google-fonts/cormorant-garamond@0.4.1': {}
 
-  '@expo-google-fonts/dm-serif-display@0.4.2': {}
+  '@expo-google-fonts/jost@0.4.2': {}
 
   '@expo/cli@58.1.22(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-constants@58.0.16)(expo-font@58.0.12(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(expo-router@58.0.33)(expo@58.0.25)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)':
     dependencies:
@@ -5420,9 +5420,9 @@ snapshots:
       chalk: 4.1.2
       js-yaml: 4.3.2
 
-  '@fontsource/dm-sans@5.3.0': {}
+  '@fontsource/cormorant-garamond@5.3.0': {}
 
-  '@fontsource/dm-serif-display@5.3.0': {}
+  '@fontsource/jost@5.3.0': {}
 
   '@img/colour@1.1.0':
     optional: true

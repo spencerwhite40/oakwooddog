@@ -2,96 +2,100 @@
 
 /** Semantic colors (camelCase of the token name). */
 export const colors = {
-  bgPage: '#FBF8F1',
-  bgSurface: '#FFFFFF',
-  bgInverse: '#1B2A4A',
-  bgInverseDeep: '#131E36',
-  textPrimary: '#1B2A4A',
-  textSecondary: '#4A5673',
-  textInverse: '#FFFFFF',
-  borderDefault: '#D8D2C2',
-  borderControl: '#4A5673',
-  accent: '#D9A520',
-  accentTint: '#F3E4B5',
-  actionPrimary: '#1B2A4A',
-  actionDanger: '#B3261E',
-  success: '#2E7D4F',
-  successTint: '#E3F1E8',
-  warning: '#B7791F',
-  warningTint: '#F8EBCF',
-  dangerTint: '#F6DEDB',
-  focusRing: '#1B2A4A',
-  focusRingInverse: '#FFFFFF'
+  bgPage: '#F8F4EC',
+  bgSurface: '#FFFDF9',
+  bgInverse: '#1F3B2D',
+  bgInverseDeep: '#15281F',
+  textPrimary: '#1A2A22',
+  textSecondary: '#565F59',
+  textInverse: '#FFFDF9',
+  borderDefault: '#E3DACA',
+  borderControl: '#565F59',
+  accent: '#B4925A',
+  accentTint: '#F1E9D8',
+  actionPrimary: '#1F3B2D',
+  actionDanger: '#8F2D2A',
+  success: '#2F6B47',
+  successTint: '#E5EEE6',
+  warning: '#96671C',
+  warningTint: '#F5ECD9',
+  dangerTint: '#F4E3DE',
+  focusRing: '#1F3B2D',
+  focusRingInverse: '#FFFDF9'
 } as const
 
 /** Bundled font families by weight. */
 export const fontFamilies = {
   serif: {
-    '400': 'DMSerifDisplay-Regular'
+    '500': 'CormorantGaramond-Medium',
+    '600': 'CormorantGaramond-SemiBold',
+    '700': 'CormorantGaramond-Bold'
   },
   sans: {
-    '400': 'DMSans-Regular',
-    '500': 'DMSans-Medium',
-    '700': 'DMSans-Bold'
+    '400': 'Jost-Regular',
+    '500': 'Jost-Medium',
+    '700': 'Jost-Bold'
   }
 } as const
 
 /** Text styles, ready for a React Native StyleSheet. */
 export const typography = {
   display: {
-    fontFamily: 'DMSerifDisplay-Regular',
-    fontSize: 40,
-    lineHeight: 44,
-    fontWeight: '400'
+    fontFamily: 'CormorantGaramond-Medium',
+    fontSize: 52,
+    lineHeight: 56,
+    fontWeight: '500'
   },
   title: {
-    fontFamily: 'DMSerifDisplay-Regular',
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '400'
+    fontFamily: 'CormorantGaramond-Medium',
+    fontSize: 38,
+    lineHeight: 44,
+    fontWeight: '500'
   },
   price: {
-    fontFamily: 'DMSerifDisplay-Regular',
-    fontSize: 26,
-    lineHeight: 32,
-    fontWeight: '400'
+    fontFamily: 'CormorantGaramond-SemiBold',
+    fontSize: 30,
+    lineHeight: 34,
+    fontWeight: '600'
   },
   heading: {
-    fontFamily: 'DMSans-Bold',
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700'
+    fontFamily: 'CormorantGaramond-SemiBold',
+    fontSize: 24,
+    lineHeight: 30,
+    fontWeight: '600'
   },
   body: {
-    fontFamily: 'DMSans-Regular',
+    fontFamily: 'Jost-Regular',
     fontSize: 16,
-    lineHeight: 24,
+    lineHeight: 26,
     fontWeight: '400'
   },
   secondary: {
-    fontFamily: 'DMSans-Regular',
+    fontFamily: 'Jost-Regular',
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 22,
     fontWeight: '400'
   },
   caption: {
-    fontFamily: 'DMSans-Medium',
+    fontFamily: 'Jost-Medium',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500'
   },
   button: {
-    fontFamily: 'DMSans-Bold',
-    fontSize: 16,
-    lineHeight: 24,
-    fontWeight: '700'
+    fontFamily: 'Jost-Medium',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '500',
+    letterSpacing: 1.6,
+    textTransform: 'uppercase'
   },
   label: {
-    fontFamily: 'DMSans-Bold',
-    fontSize: 13,
+    fontFamily: 'Jost-Medium',
+    fontSize: 12,
     lineHeight: 16,
-    fontWeight: '700',
-    letterSpacing: 1.2,
+    fontWeight: '500',
+    letterSpacing: 2.4,
     textTransform: 'uppercase'
   }
 } as const
@@ -102,8 +106,8 @@ export const space = {
   sm: 8,
   md: 16,
   lg: 24,
-  xl: 40,
-  '2xl': 64
+  xl: 48,
+  '2xl': 88
 } as const
 
 /** Fixed sizes in px. */
@@ -113,7 +117,7 @@ export const sizes = {
   icon: 20,
   iconBar: 24,
   monogramMin: 24,
-  content: 1080
+  content: 1120
 } as const
 
 /** Line widths in px. */
@@ -128,22 +132,22 @@ export const strokes = {
 
 /** Corner radii in px; full is a pill. */
 export const radii = {
-  control: 8,
-  card: 12,
+  control: 2,
+  card: 4,
   full: 9999
 } as const
 
 /** The one shadow. */
 export const shadows = {
   float: {
-    boxShadow: '0 1px 2px rgba(27,42,74,.08), 0 4px 12px rgba(27,42,74,.06)',
-    shadowColor: '#1B2A4A',
+    boxShadow: '0 1px 2px rgba(26,42,34,.04), 0 16px 40px rgba(26,42,34,.08)',
+    shadowColor: '#1A2A22',
     shadowOffset: {
       width: 0,
-      height: 4
+      height: 16
     },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
     elevation: 3
   }
 } as const
@@ -168,7 +172,7 @@ export const easings = {
 export const breakpoints = {
   sm: 480,
   md: 768,
-  lg: 1080
+  lg: 1120
 } as const
 
 /** Photo aspect ratios as width / height. */

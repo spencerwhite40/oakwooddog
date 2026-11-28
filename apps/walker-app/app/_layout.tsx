@@ -5,8 +5,12 @@ import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { useFonts } from 'expo-font'
 import * as Notifications from 'expo-notifications'
-import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold } from '@expo-google-fonts/dm-sans'
-import { DMSerifDisplay_400Regular } from '@expo-google-fonts/dm-serif-display'
+import { Jost_400Regular, Jost_500Medium, Jost_700Bold } from '@expo-google-fonts/jost'
+import {
+  CormorantGaramond_500Medium,
+  CormorantGaramond_600SemiBold,
+  CormorantGaramond_700Bold,
+} from '@expo-google-fonts/cormorant-garamond'
 import { fontFamilies } from '@opc/design-tokens/native'
 import { AppProvider } from '@/state/app'
 import { shiftFromNotification } from '@/native/push'
@@ -15,10 +19,12 @@ import { colors, typography } from '@/ui/theme'
 
 // The bundled fonts under the names the type tokens use.
 const FONTS = {
-  [fontFamilies.sans['400']]: DMSans_400Regular,
-  [fontFamilies.sans['500']]: DMSans_500Medium,
-  [fontFamilies.sans['700']]: DMSans_700Bold,
-  [fontFamilies.serif['400']]: DMSerifDisplay_400Regular,
+  [fontFamilies.sans['400']]: Jost_400Regular,
+  [fontFamilies.sans['500']]: Jost_500Medium,
+  [fontFamilies.sans['700']]: Jost_700Bold,
+  [fontFamilies.serif['500']]: CormorantGaramond_500Medium,
+  [fontFamilies.serif['600']]: CormorantGaramond_600SemiBold,
+  [fontFamilies.serif['700']]: CormorantGaramond_700Bold,
 }
 
 function NotificationLinks() {

@@ -206,7 +206,7 @@ function lit(v: unknown): string {
 /** Native family names, one per bundled weight (expo-font loads each weight as its own family). */
 export function nativeFontName(family: string, weight: number): string {
   const base = family.replace(/\s+/g, '')
-  const w = weight === 400 ? 'Regular' : weight === 500 ? 'Medium' : weight === 700 ? 'Bold' : String(weight)
+  const w = weight === 400 ? 'Regular' : weight === 500 ? 'Medium' : weight === 600 ? 'SemiBold' : weight === 700 ? 'Bold' : String(weight)
   return `${base}-${w}`
 }
 
