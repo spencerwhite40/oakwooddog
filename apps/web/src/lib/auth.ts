@@ -4,7 +4,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createServerClient } from '@supabase/ssr'
 import { env, has } from './env'
-import { withService } from './db'
+import { db, withService } from './db'
 
 export type Role = 'owner' | 'walker' | 'admin'
 export type Session = {
@@ -129,7 +129,9 @@ export async function signUp(input: { email: string; password: string; role: 'ow
     const id = randomUUID()
     const exists = await withService(async (c) => (await c.query(`select 1 from auth.users where lower(email) = lower($1)`, [input.email])).rowCount)
     if (exists) return { ok: false, message: 'An account with this email already exists. Sign in instead.' }
-    await withService((c) => c.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, input.email, meta]))
+    // Local dev sign-in only: the stand-in auth.users table is written by the database owner, as seedAdmin
+    // and the invite page do (the service role may only read it).
+    await db().query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, input.email, meta])
     await setDevCookie(id)
     return { ok: true, role: input.role }
   }
