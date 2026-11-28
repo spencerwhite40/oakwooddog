@@ -43,8 +43,18 @@ export async function signInAction(_: AuthFormState, fd: FormData): Promise<Auth
   const password = String(fd.get('password') ?? '')
   const values = { email }
   if (!email || !password) return { errors: { ...(email ? {} : { email: 'Enter your email' }), ...(password ? {} : { password: 'Enter your password' }) }, values }
-  if (has.db() && !(await underLimit('signin', `${await clientIp()}|${email.toLowerCase()}`, 10, 900))) {
-    return { message: 'Too many tries. Wait 15 minutes, or reset your password.', values }
+  // Three limits in 15 minutes: one address on one email, one email from anywhere (so guesses spread over
+  // many addresses still stop) and one address across any emails (so one address can't try a list of them).
+  if (has.db()) {
+    const ip = await clientIp()
+    const who = email.toLowerCase()
+    if (
+      !(await underLimit('signin', `${ip}|${who}`, 10, 900)) ||
+      !(await underLimit('signin-email', who, 20, 900)) ||
+      !(await underLimit('signin-ip', ip, 50, 900))
+    ) {
+      return { message: 'Too many tries. Wait 15 minutes, or reset your password.', values }
+    }
   }
   const r = await signIn(email, password)
   if (!r.ok) return { message: r.message, values }
