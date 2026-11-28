@@ -5,13 +5,17 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "exports": { ".": "./src/index.ts", "./config-sql": "./src/configSql.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./config-sql": "./src/configSql.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "gen:config": "tsx scripts/gen-config-sql.ts",
-    "seed": "tsx scripts/seed.ts"
+    "seed": "tsx scripts/seed.ts",
+    "seed:admin": "tsx scripts/seed-admin.ts"
   },
   "dependencies": {
     "@opc/config": "workspace:*",
