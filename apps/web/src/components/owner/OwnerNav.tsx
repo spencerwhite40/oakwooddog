@@ -1,6 +1,6 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { CalendarPlus, CreditCard, Dog, Footprints, House, UserRound } from 'lucide-react'
+import { CalendarPlus, CreditCard, Dog, Footprints, House, MessageCircle, UserRound } from 'lucide-react'
 import { BottomNav, Icon, cx } from '@opc/ui'
 import { OWNER_NAV, PHONE_NAV_KEYS, sectionFor, type OwnerNavKey } from './nav'
 
@@ -9,6 +9,7 @@ const ICONS: Record<OwnerNavKey, typeof House> = {
   book: CalendarPlus,
   walks: Footprints,
   dogs: Dog,
+  messages: MessageCircle,
   billing: CreditCard,
   account: UserRound,
 }
@@ -49,7 +50,7 @@ export function OwnerTabs() {
     href: i.href,
     label: i.label,
     icon: ICONS[i.key],
-    current: current === i.key || (i.key === 'account' && current === 'billing'),
+    current: current === i.key || (i.key === 'account' && (current === 'billing' || current === 'dogs')),
   }))
   return <BottomNav items={items} label="Owner" />
 }

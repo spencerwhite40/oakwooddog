@@ -362,7 +362,7 @@ describe('navigation', () => {
     expect(walkerTabFor('/walker/shifts/abc')).toBe('shifts')
     expect(walkerTabFor('/walker/earnings/abc')).toBe('earnings')
     expect(walkerTabFor('/walker/standing')).toBe('more')
-    expect(WALKER_MORE.map((m) => m.href)).not.toEqual(expect.arrayContaining(['/walker/messages', '/walker/demo', '/walker/help']))
+    expect(WALKER_MORE.map((m) => m.href)).not.toEqual(expect.arrayContaining(['/walker/demo', '/walker/help']))
   })
 })
 

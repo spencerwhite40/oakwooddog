@@ -1,6 +1,6 @@
 /**
  * Walker web sections. Phones get five bottom tabs (G-02); the desktop rail also lists what sits under
- * More. W-06, W-07, W-14, W-15 and W-17 are not built yet, so they are left out rather than linked.
+ * More. W-06, W-07, W-14 and W-17 are not built yet, so they are left out rather than linked.
  */
 export const WALKER_TABS = [
   { href: '/walker', label: 'Today', key: 'today' },
@@ -11,6 +11,7 @@ export const WALKER_TABS = [
 ] as const
 
 export const WALKER_MORE = [
+  { href: '/walker/messages', label: 'Messages', key: 'messages', blurb: 'Chat with owners about walks you hold' },
   { href: '/walker/availability', label: 'Availability and auto-book', key: 'availability', blurb: 'Your weekly hours, limits and the walks we book for you' },
   { href: '/walker/profile', label: 'Profile', key: 'profile', blurb: 'What owners see about you' },
   { href: '/walker/standing', label: 'Standing', key: 'standing', blurb: 'Strikes, deductions and the rules' },
