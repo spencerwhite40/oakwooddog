@@ -18,7 +18,7 @@ export const metadata = { title: 'Book a walk' }
 const SERVICES = ['walk30', 'walk60', 'checkin15'] as const
 
 /** O-02 Book a walk. The server works out readiness from the data, then hands plain values to the flow. */
-export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string }> }) {
+export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string; service?: string; dogs?: string }> }) {
   const s = await requireRole('owner')
   const sp = await searchParams
   const cfg = await getConfig()
@@ -73,6 +73,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         publishableKey={publishableKey()}
         startRecurring={sp.recurring === '1'}
         hasLivePlan={plans.some((p) => p.status !== 'ended')}
+        initialService={SERVICES.find((c) => c === sp.service)}
+        initialDogIds={(sp.dogs ?? '').split(',').filter((d) => /^[0-9a-f-]{36}$/.test(d)).slice(0, 4)}
       />
     </>
   )

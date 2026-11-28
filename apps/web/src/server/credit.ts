@@ -15,6 +15,7 @@ const REASON_LABELS: Record<string, string> = {
   outage: 'Service outage',
   short_walk: 'Shorter walk',
   owner_cancel_remainder: 'Cancelled visit',
+  reschedule_difference: 'Moved walk, lower price',
   goodwill: 'A thank you from us',
   admin_adjust: 'Adjustment',
   applied_to_order: 'Used on a payment',
