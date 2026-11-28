@@ -84,6 +84,8 @@ export function nextWeekDecision(p: PlanTermsState, now: Date, tz: string): Week
     if (p.pausedUntil && p.pausedUntil.getTime() > mondayAt.getTime()) return { action: 'skip_paused', monday }
     return { action: 'resume_and_bill', monday }
   }
+  // A plan cancelled while paused keeps its pause: those weeks are skipped, not billed.
+  if (p.pausedUntil && p.pausedUntil.getTime() > mondayAt.getTime()) return { action: 'skip_paused', monday }
   return { action: 'bill', monday }
 }
 

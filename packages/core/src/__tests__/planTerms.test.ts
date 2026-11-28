@@ -77,6 +77,12 @@ describe('the Sunday decision', () => {
     expect(nextWeekDecision(last, at('2026-12-30'), tz)).toEqual({ action: 'end' })
     expect(nextWeekDecision({ ...base, status: 'ended' }, at('2026-12-30'), tz)).toEqual({ action: 'none' })
   })
+
+  it('a plan cancelled while paused skips its paused weeks', () => {
+    const p = { ...base, status: 'cancelling' as const, pausedReason: 'owner' as const, pausedUntil: at('2026-12-14'), endsAt: at('2027-01-11') }
+    expect(nextWeekDecision(p, at('2026-12-06', '18:00'), tz)).toEqual({ action: 'skip_paused', monday: '2026-12-07' })
+    expect(nextWeekDecision({ ...p, paidThrough: '2026-12-13' }, at('2026-12-13', '18:00'), tz)).toEqual({ action: 'bill', monday: '2026-12-14' })
+  })
 })
 
 describe('pause across the minimum term (WP-2.11)', () => {

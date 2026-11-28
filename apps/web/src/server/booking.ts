@@ -416,14 +416,18 @@ export async function insertLines(c: Tx, orderId: string, lines: readonly QuoteL
 export async function notifyPaymentFailed(c: Tx, a: { ownerId: string; householdId: string; orderId: string; amountCents: number; message: string; attempt: number }) {
   await c.query(`select public.outbox($1, 'payment_failed', $2, now(), $3)`, [
     a.ownerId,
-    { order_id: a.orderId, amount_cents: a.amountCents, message: a.message },
+    { order_id: a.orderId, amountCents: a.amountCents, message: a.message },
     `payment_failed:${a.orderId}:${a.attempt}`,
+  ])
+  await c.query(`select public.outbox(null, 'payment_failed_admin', $1, now(), $2, 'admins')`, [
+    { order_id: a.orderId, household_id: a.householdId, amountCents: a.amountCents },
+    `payment_failed_admin:${a.orderId}:${a.attempt}`,
   ])
   await c.query(`insert into public.admin_tasks (kind, household_id, note) values ('payment_failed', $1, $2)`, [a.householdId, `Order ${a.orderId}: ${a.message}`])
 }
 
 export async function notifyReceipt(c: Tx, ownerId: string, orderId: string, amountCents: number) {
-  await c.query(`select public.outbox($1, 'receipt', $2, now(), $3)`, [ownerId, { order_id: orderId, amount_cents: amountCents }, `receipt:${orderId}`])
+  await c.query(`select public.outbox($1, 'receipt', $2, now(), $3)`, [ownerId, { order_id: orderId, amountCents }, `receipt:${orderId}`])
 }
 
 // ---------- checkout (WP-2.7) ----------
