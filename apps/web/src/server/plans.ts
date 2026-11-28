@@ -480,7 +480,7 @@ export async function pausePlan(s: Session, raw: unknown): Promise<Result<PauseP
     await c.query(`update public.plans set status = 'paused', paused_reason = 'owner', paused_until = $2, min_end_at = $3 where id = $1`, [p.id, pv.data.pausedUntil, pv.data.minEndAt])
     await c.query(`select public.outbox($1, 'plan_paused', $2, now(), $3)`, [
       s.userId,
-      { plan_id: p.id, reason: 'owner', resumeOn: pv.data.resumeOn },
+      { plan_id: p.id, reason: 'owner', resume_on: pv.data.resumeOn },
       `plan_paused:${p.id}:${pv.data.pauseFrom}`,
     ])
     return pv
@@ -512,7 +512,7 @@ export async function cancelPlan(s: Session, raw: unknown, now = new Date()): Pr
     const endOn = localDate(new Date(pv.data.endsAt.getTime() - 1), cfg.timezone)
     await c.query(`select public.outbox($1, 'plan_cancelling', $2, now(), $3)`, [
       s.userId,
-      { plan_id: p.id, end: formatShortDate(zonedToUtc(endOn, '12:00', cfg.timezone), cfg.timezone) },
+      { plan_id: p.id, end_on: endOn, end: formatShortDate(zonedToUtc(endOn, '12:00', cfg.timezone), cfg.timezone) },
       `plan_cancelling:${p.id}`,
     ])
     return pv

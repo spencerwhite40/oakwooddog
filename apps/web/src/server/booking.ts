@@ -301,8 +301,38 @@ async function prepare(c: Tx, ownerId: string, service: ServiceCode, dogIds: str
   return ok({ readiness, place: await householdPlace(c, h.id), dogs: dogs.data, serviceId, customerId: h.customerId, ownerId })
 }
 
-function quoteFor(p: Prepared, service: ServiceCode, start: Date, promotion: Promotion | null, holidays: string[], now: Date, cfg: Config) {
-  return quoteVisit({ service, tier: 'one_off', dogCount: p.dogs.length, start, distanceMiles: p.place.distanceMiles, promotion, now, holidays }, cfg)
+type Priced = { quote: Quote; lines: QuoteLine[]; promotion: { id: string; code: string } | null; promotionError: string | null }
+
+/**
+ * The one place a one-off visit is priced: holidays, the promotion code and quoteVisit (G-03).
+ * Merge seam: the lead repoints this to quoteForHousehold(...) in server/adminQuote.ts, which reads
+ * live holidays and promotions. Callers only see Priced, so nothing else changes.
+ */
+export async function priceOneOff(c: Tx, p: Prepared, service: ServiceCode, start: Date, promotionCode: string | undefined, now: Date, cfg: Config): Promise<Result<Priced>> {
+  const day = localDate(start, cfg.timezone)
+  const holidays = await holidayDates(c, day, day)
+  const promo = await findPromotion(c, promotionCode, p.serviceId, 'one_off', p.place.householdId, now)
+  const promotion: Promotion | null = promo.ok ? (promo.data?.promotion ?? null) : null
+  const q = quoteVisit({ service, tier: 'one_off', dogCount: p.dogs.length, start, distanceMiles: p.place.distanceMiles, promotion, now, holidays }, cfg)
+  if (!q.ok) return q
+  const code = promo.ok ? (promo.data?.code ?? null) : null
+  return ok({
+    quote: q.data,
+    lines: quoteLines(q.data, { promotionCode: code }),
+    promotion: promo.ok && promo.data ? { id: promo.data.id, code: promo.data.code } : null,
+    promotionError: promo.ok ? null : promo.message,
+  })
+}
+
+/** Merge seam: takes one redemption under the cap. The lead repoints this to redeemPromotion(id). */
+export async function takePromotion(c: Tx, id: string): Promise<boolean> {
+  const took = await c.query(`update public.promotions set redeemed_count = redeemed_count + 1 where id = $1 and (max_redemptions is null or redeemed_count < max_redemptions)`, [id])
+  return (took.rowCount ?? 0) > 0
+}
+
+/** Gives a redemption back when the card charge fails, so a failed booking does not use up a code. */
+export async function releasePromotion(c: Tx, id: string) {
+  await c.query(`update public.promotions set redeemed_count = greatest(0, redeemed_count - 1) where id = $1`, [id])
 }
 
 export async function quoteBooking(s: Session, raw: unknown, now = new Date()): Promise<Result<BookingQuote>> {
@@ -314,20 +344,10 @@ export async function quoteBooking(s: Session, raw: unknown, now = new Date()): 
   return withService(async (c) => {
     const p = await prepare(c, s.userId, i.data.service, i.data.dogIds)
     if (!p.ok) return p
-    const day = localDate(start, cfg.timezone)
-    const holidays = await holidayDates(c, day, day)
-    const promo = await findPromotion(c, i.data.promotionCode, p.data.serviceId, 'one_off', p.data.place.householdId, now)
-    const q = quoteFor(p.data, i.data.service, start, promo.ok ? (promo.data?.promotion ?? null) : null, holidays, now, cfg)
+    const q = await priceOneOff(c, p.data, i.data.service, start, i.data.promotionCode, now, cfg)
     if (!q.ok) return q
     const bal = Number((await c.query(`select public.credit_balance($1) b`, [p.data.place.householdId])).rows[0].b)
-    return ok({
-      quote: q.data,
-      lines: quoteLines(q.data, { promotionCode: promo.ok ? promo.data?.code : null }),
-      promotion: promo.ok && promo.data ? { id: promo.data.id, code: promo.data.code } : null,
-      promotionError: promo.ok ? null : promo.message,
-      creditBalanceCents: bal,
-      dogs: p.data.dogs,
-    })
+    return ok({ ...q.data, creditBalanceCents: bal, dogs: p.data.dogs })
   })
 }
 
@@ -416,18 +436,18 @@ export async function insertLines(c: Tx, orderId: string, lines: readonly QuoteL
 export async function notifyPaymentFailed(c: Tx, a: { ownerId: string; householdId: string; orderId: string; amountCents: number; message: string; attempt: number }) {
   await c.query(`select public.outbox($1, 'payment_failed', $2, now(), $3)`, [
     a.ownerId,
-    { order_id: a.orderId, amountCents: a.amountCents, message: a.message },
+    { order_id: a.orderId, amount_cents: a.amountCents, message: a.message },
     `payment_failed:${a.orderId}:${a.attempt}`,
   ])
   await c.query(`select public.outbox(null, 'payment_failed_admin', $1, now(), $2, 'admins')`, [
-    { order_id: a.orderId, household_id: a.householdId, amountCents: a.amountCents },
+    { order_id: a.orderId, household_id: a.householdId, amount_cents: a.amountCents },
     `payment_failed_admin:${a.orderId}:${a.attempt}`,
   ])
   await c.query(`insert into public.admin_tasks (kind, household_id, note) values ('payment_failed', $1, $2)`, [a.householdId, `Order ${a.orderId}: ${a.message}`])
 }
 
 export async function notifyReceipt(c: Tx, ownerId: string, orderId: string, amountCents: number) {
-  await c.query(`select public.outbox($1, 'receipt', $2, now(), $3)`, [ownerId, { order_id: orderId, amountCents }, `receipt:${orderId}`])
+  await c.query(`select public.outbox($1, 'receipt', $2, now(), $3)`, [ownerId, { order_id: orderId, amount_cents: amountCents }, `receipt:${orderId}`])
 }
 
 // ---------- checkout (WP-2.7) ----------
@@ -474,29 +494,20 @@ export async function bookOneOff(s: Session, raw: unknown, now = new Date()): Pr
       const { start: _s, ...base } = visit
       return { ok: false, code: ErrorCode.NO_WALKER_AVAILABLE, message: 'That time was just taken. Here are the nearest open times.', nearby: nearbyTimes(base, start, ctx, now, cfg) }
     }
-    const day = localDate(start, cfg.timezone)
-    const promo = await findPromotion(c, i.data.promotionCode, prep.serviceId, 'one_off', prep.place.householdId, now)
-    if (!promo.ok) return promo
-    const q = quoteFor(prep, i.data.service, start, promo.data?.promotion ?? null, await holidayDates(c, day, day), now, cfg)
+    const q = await priceOneOff(c, prep, i.data.service, start, i.data.promotionCode, now, cfg)
     if (!q.ok) return q
-    const quote = q.data
+    if (q.data.promotionError) return { ok: false, code: ErrorCode.INVALID_INPUT, message: q.data.promotionError }
+    const { quote, lines, promotion } = q.data
     const description = `${serviceName(i.data.service)}, ${formatShortDate(start, cfg.timezone)} at ${formatClock(start, cfg.timezone)}`
 
     const order = (
       await c.query(
         `insert into public.orders (household_id, kind, amount_cents, discount_cents, surcharge_cents, promotion_id, status, description)
          values ($1, 'one_off', $2, $3, $4, $5, 'pending', $6) returning id`,
-        [prep.place.householdId, quote.customerPriceCents, quote.promotionCents, quote.surchargesCents, promo.data?.id ?? null, description],
+        [prep.place.householdId, quote.customerPriceCents, quote.promotionCents, quote.surchargesCents, promotion?.id ?? null, description],
       )
     ).rows[0].id as string
-    const lines = quoteLines(quote, { promotionCode: promo.data?.code })
-    if (promo.data) {
-      const took = await c.query(
-        `update public.promotions set redeemed_count = redeemed_count + 1 where id = $1 and (max_redemptions is null or redeemed_count < max_redemptions)`,
-        [promo.data.id],
-      )
-      if (!took.rowCount) return { ok: false, code: ErrorCode.INVALID_INPUT, message: 'That code has been used up' }
-    }
+    if (promotion && !(await takePromotion(c, promotion.id))) return { ok: false, code: ErrorCode.INVALID_INPUT, message: 'That code has been used up.' }
 
     const outcome: PayOutcome = await payOrder(c, {
       orderId: order,
@@ -511,7 +522,7 @@ export async function bookOneOff(s: Session, raw: unknown, now = new Date()): Pr
       // Nothing is booked: the order stays as a failed record, the credit is restored, and no shift exists.
       await insertLines(c, order, lines, null)
       await markFailed(c, order, outcome, now, null)
-      if (promo.data) await c.query(`update public.promotions set redeemed_count = greatest(0, redeemed_count - 1) where id = $1`, [promo.data.id])
+      if (promotion) await releasePromotion(c, promotion.id)
       await notifyPaymentFailed(c, { ownerId: s.userId, householdId: prep.place.householdId, orderId: order, amountCents: outcome.cardCents, message: outcome.message, attempt: 1 })
       return { ok: false, code: outcome.code === 'no_card' ? 'no_card' : ErrorCode.PAYMENT_FAILED, message: outcome.message, orderId: order }
     }
@@ -535,6 +546,7 @@ export type Confirmation = {
   shiftId: string | null
   start: string | null
   serviceName: string
+  serviceCode: ServiceCode | null
   dogNames: string[]
   lines: { description: string; amountCents: number }[]
   amountCents: number
@@ -551,7 +563,7 @@ export async function loadConfirmation(s: Session, orderId: string): Promise<Con
     if (!o) return null
     const sh = (
       await c.query(
-        `select s.id, s.scheduled_start, sv.name, (select array_agg(d.name order by d.name) from public.dogs d where d.id = any(s.dog_ids)) dogs
+        `select s.id, s.scheduled_start, sv.name, sv.code, (select array_agg(d.name order by d.name) from public.dogs d where d.id = any(s.dog_ids)) dogs
            from public.shifts s join public.services sv on sv.id = s.service_id where s.order_id = $1 order by s.scheduled_start limit 1`,
         [orderId],
       )
@@ -563,6 +575,7 @@ export async function loadConfirmation(s: Session, orderId: string): Promise<Con
       shiftId: sh?.id ?? null,
       start: sh ? new Date(sh.scheduled_start).toISOString() : null,
       serviceName: sh?.name ?? o.description ?? 'Your visit',
+      serviceCode: (sh?.code as ServiceCode | undefined) ?? null,
       dogNames: sh?.dogs ?? [],
       lines: lines.map((l) => ({ description: l.description, amountCents: l.amount_cents })),
       amountCents: o.amount_cents,
