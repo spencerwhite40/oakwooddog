@@ -1,0 +1,115 @@
+import { ClipboardList, Lock } from 'lucide-react'
+import { Banner, Checkbox, EmptyState, Select, buttonClasses } from '@opc/ui'
+import { boardSorts } from '@opc/core'
+import { requireRole } from '@/lib/auth'
+import { getConfig } from '@/lib/config'
+import { withUser } from '@/lib/db'
+import { lockedReason, readStatus } from '@/lib/walker'
+import { parseBoardQuery, readBoard, viewBoard } from '@/lib/walkerBoard'
+import { SERVICE_WORDS, SIZE_WORDS, nextDays } from '@/lib/walkerFormat'
+import { PageHead, ShiftCard } from '@/components/walker/WalkerParts'
+
+export const metadata = { title: 'Open board' }
+
+const SORT_WORDS: Record<(typeof boardSorts)[number], string> = { soonest: 'Soonest first', pay: 'Highest pay first', distance: 'Closest first' }
+
+/** W-03 open board (WP-3.5). Rows come from board_shifts(): area and distance only, never the address. */
+export default async function BoardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const s = await requireRole('walker')
+  const cfg = await getConfig()
+  const params = await searchParams
+  const q = parseBoardQuery(params)
+  const favOnly = params.fav === '1'
+  const now = new Date()
+  const { status, rows } = await withUser(s.userId, async (c) => ({ status: await readStatus(c, s.userId, cfg), rows: await readBoard(c, cfg, now) }))
+  const block = status?.claimBlock ?? 'FORBIDDEN'
+  if (block)
+    return (
+      <>
+        <PageHead title="Open board" />
+        <EmptyState
+          icon={Lock}
+          title="The board is locked for now"
+          body={lockedReason(block)}
+          action={
+            <a href={block === 'TRAINING_REQUIRED' ? '/walker/training' : block === 'AGREEMENT_REQUIRED' ? '/walker/agreement' : '/walker'} className={buttonClasses('primary', 'lg')}>
+              {block === 'TRAINING_REQUIRED' ? 'Start training' : block === 'AGREEMENT_REQUIRED' ? 'Sign the agreement' : 'See your checklist'}
+            </a>
+          }
+        />
+      </>
+    )
+  const shown = viewBoard(favOnly ? rows.filter((r) => r.favorite) : rows, q, cfg)
+  const filtered = favOnly || shown.length !== rows.length
+  return (
+    <>
+      <PageHead title="Open board" lead="Claim a walk and the pay locks in. Pay goes up as the walk gets closer, so it may be higher later." />
+      {status?.paused ? <Banner tone="info">You are on a break, so auto-book skips you. You can still claim walks here.</Banner> : null}
+      <form method="get" className="grid grid-cols-2 gap-sm rounded-card border border-default bg-surface p-md md:grid-cols-5" aria-label="Filter and sort">
+        <Select
+          label="Day"
+          name="day"
+          defaultValue={q.day ?? ''}
+          options={[{ value: '', label: 'Any day' }, ...nextDays(14, now)]}
+        />
+        <Select
+          label="Service"
+          name="service"
+          defaultValue={q.service ?? ''}
+          options={[{ value: '', label: 'Any' }, ...Object.entries(SERVICE_WORDS).map(([value, label]) => ({ value, label }))]}
+        />
+        <Select
+          label="Distance"
+          name="miles"
+          defaultValue={q.maxMiles ? String(q.maxMiles) : ''}
+          options={[{ value: '', label: 'Any distance' }, ...[1, 2, 3, 5, 10].map((m) => ({ value: String(m), label: `Within ${m} ${m === 1 ? 'mile' : 'miles'}` }))]}
+        />
+        <Select
+          label="Dog size"
+          name="size"
+          defaultValue={q.maxSize ?? ''}
+          options={[{ value: '', label: 'Any size' }, ...Object.entries(SIZE_WORDS).map(([value, label]) => ({ value, label: `Up to ${label.toLowerCase()}` }))]}
+        />
+        <Select label="Sort" name="sort" defaultValue={q.sort} options={boardSorts.map((v) => ({ value: v, label: SORT_WORDS[v] }))} />
+        <Checkbox name="fav" value="1" label="Saved walks only" defaultChecked={favOnly} className="col-span-2 md:col-span-5" />
+        <div className="col-span-2 flex flex-wrap gap-sm md:col-span-5">
+          <button type="submit" className={buttonClasses('secondary')}>
+            Show walks
+          </button>
+          {filtered || q.sort !== 'soonest' ? (
+            <a href="/walker/board" className={buttonClasses('ghost')}>
+              Clear filters
+            </a>
+          ) : null}
+        </div>
+      </form>
+      <p className="text-small text-secondary" aria-live="polite">
+        {shown.length} of {rows.length} open {rows.length === 1 ? 'walk' : 'walks'}
+      </p>
+      {shown.length ? (
+        <ul className="flex flex-col gap-md">
+          {shown.map((r) => (
+            <ShiftCard key={r.id} shift={r} now={now} canClaim />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon={ClipboardList}
+          title={rows.length ? 'No walks match these filters' : 'No open walks right now'}
+          body={rows.length ? 'Try another day or a wider distance.' : 'New walks show up here as owners book. Turn on auto-book and we can claim ones that fit you.'}
+          action={
+            rows.length ? (
+              <a href="/walker/board" className={buttonClasses('secondary', 'lg')}>
+                Clear filters
+              </a>
+            ) : (
+              <a href="/walker/availability" className={buttonClasses('secondary', 'lg')}>
+                Set up auto-book
+              </a>
+            )
+          }
+        />
+      )}
+    </>
+  )
+}
