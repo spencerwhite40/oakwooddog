@@ -6,6 +6,7 @@ import { env } from './env'
 import { dogList } from './format'
 import { adminAlertAddress, sendMail, type Mail } from './mail'
 import { INTAKE_STEPS } from './owner'
+import { pushToUser, type PushSender } from './push'
 
 /**
  * The notification dispatcher (WP-2.12). SQL functions and server steps write `notification_outbox` rows; this
@@ -18,7 +19,8 @@ import { INTAKE_STEPS } from './owner'
  * - notification_settings are honoured: email off or a muted kind stops the email, except urgent walk updates and
  *   account security mail, which always go. The in-app notification is always written.
  * - Quiet hours (O-15, America/New_York) hold a row until they end; urgent and required kinds still go.
- * - Push and SMS are later phases (Expo, Twilio); their status is recorded as not_configured.
+ * - Push goes to the walker app (lib/push.ts, a fake without EXPO_ACCESS_TOKEN) once a row is finished, for kinds
+ *   with a push channel, unless the user turned push off or muted the kind. SMS to users is a later phase.
  */
 
 export const MAX_ATTEMPTS = 5
@@ -44,7 +46,7 @@ const TEMPLATE_KINDS: Record<string, { title: string; inApp: boolean }> = {
 
 export type OutboxRow = { id: number; user_id: string | null; audience: 'user' | 'admins' | 'oncall'; kind: string; data: Record<string, unknown>; attempts: number }
 type Recipient = { email: string | null; firstName: string | null; role: string | null; userId: string | null; emailOn: boolean; muted: string[]; quietUntil: Date | null }
-type Outcome = { status: 'sent' | 'skipped' | 'retry' | 'hold'; error?: string; inApp?: { title: string; body: string } | null; emailStatus: string; until?: Date }
+type Outcome = { status: 'sent' | 'skipped' | 'retry' | 'hold'; error?: string; inApp?: { title: string; body: string } | null; emailStatus: string; until?: Date; pushStatus?: string }
 
 export type Sender = (m: Mail) => Promise<{ ok: boolean; id?: string }>
 export type DispatchResult = { picked: number; sent: number; skipped: number; retrying: number; failed: number; held: number }
@@ -270,8 +272,8 @@ async function mark(row: OutboxRow, out: Outcome): Promise<'sent' | 'skipped' | 
     if (final && out.inApp && row.user_id) {
       await c.query(
         `insert into public.notifications (user_id, kind, title, body, data, email_status, push_status, sms_status)
-         values ($1, $2, $3, $4, $5, $6, 'not_configured', 'not_configured')`,
-        [row.user_id, row.kind, out.inApp.title, out.inApp.body, { ...(row.data ?? {}), outbox_id: row.id }, giveUp ? 'failed' : out.emailStatus],
+         values ($1, $2, $3, $4, $5, $6, $7, 'not_configured')`,
+        [row.user_id, row.kind, out.inApp.title, out.inApp.body, { ...(row.data ?? {}), outbox_id: row.id }, giveUp ? 'failed' : out.emailStatus, out.pushStatus ?? 'not_configured'],
       )
     }
   })
@@ -279,7 +281,27 @@ async function mark(row: OutboxRow, out: Outcome): Promise<'sent' | 'skipped' | 
 }
 
 /** Send what is due. Rows run one at a time so each mark matches what was sent. */
-export async function dispatchOutbox(opts: { limit?: number; send?: Sender } = {}): Promise<DispatchResult> {
+/** Push for a finished row: once, never on a retry, and never for a kind without a push channel. */
+async function pushRow(row: OutboxRow, out: Outcome, sender?: PushSender): Promise<string> {
+  if (!row.user_id || !out.inApp || !isCatalog(row.kind) || !(notifications[row.kind].channels as readonly string[]).includes('push')) return 'not_configured'
+  const always = URGENT_KINDS.has(row.kind) || REQUIRED_KINDS.has(row.kind)
+  const pref = await withService(
+    async (c) =>
+      (await c.query(`select push_enabled, muted_kinds from public.notification_settings where user_id = $1`, [row.user_id])).rows[0] as
+        | { push_enabled: boolean; muted_kinds: string[] }
+        | undefined,
+  )
+  if (!always && pref && (!pref.push_enabled || pref.muted_kinds.includes(row.kind))) return 'muted'
+  try {
+    const r = await pushToUser(row.user_id, { title: out.inApp.title, body: out.inApp.body, data: { kind: row.kind, ...(row.data ?? {}) } }, sender)
+    return r.sent > 0 ? 'sent' : 'no_device'
+  } catch (e) {
+    console.error('[notify] push failed', row.id, row.kind, (e as Error).message)
+    return 'failed'
+  }
+}
+
+export async function dispatchOutbox(opts: { limit?: number; send?: Sender; push?: PushSender } = {}): Promise<DispatchResult> {
   const send = opts.send ?? sendMail
   const rows = await lease(Math.min(Math.max(opts.limit ?? 50, 1), 200))
   const res: DispatchResult = { picked: rows.length, sent: 0, skipped: 0, retrying: 0, failed: 0, held: 0 }
@@ -291,6 +313,8 @@ export async function dispatchOutbox(opts: { limit?: number; send?: Sender } = {
       console.error('[notify] row failed', row.id, row.kind, (e as Error).message)
       out = { status: 'retry', error: (e as Error).message.slice(0, 300), emailStatus: 'failed', inApp: null }
     }
+    const final = out.status === 'sent' || out.status === 'skipped' || (out.status === 'retry' && row.attempts >= MAX_ATTEMPTS)
+    if (final) out.pushStatus = await pushRow(row, out, opts.push)
     res[await mark(row, out)]++
   }
   return res

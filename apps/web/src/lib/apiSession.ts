@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { getSession, verifyDev, devAuthOn, type Session } from './auth'
 import { env, has } from './env'
 import { withService } from './db'
+import { userIdForToken } from './walkerToken'
 
 /**
  * The signed-in user for an API route. The web app sends its session cookie; the walker app sends
@@ -22,6 +23,8 @@ export async function apiSession(req: Request): Promise<Session | null> {
     const { data } = await client.auth.getUser(bearer)
     uid = data.user?.id ?? null
   }
+  // The walker app's own token (or a Supabase access token), as the /api/walker routes accept it.
+  if (!uid) uid = await userIdForToken(bearer)
   if (!uid) return null
   const row = await withService(
     async (c) => (await c.query(`select id, role, status, first_name, email, deleted_at from public.profiles where id = $1`, [uid])).rows[0],

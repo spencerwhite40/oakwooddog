@@ -228,3 +228,24 @@ describe('D-03 incident screen and P-24', () => {
     expect((await q(`select status from public.profiles where id = $1`, [hurt]))[0].status).toBe('active')
   })
 })
+
+describe('the walker app sends a report', () => {
+  it('accepts the app token and idempotency key, and files a resend once', async () => {
+    const { devTokens } = await import('@/lib/walkerToken')
+    const auth = `Bearer ${devTokens(walker).accessToken}`
+    const send = () =>
+      POST(
+        new Request('http://localhost/api/walker/incidents', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: auth, 'idempotency-key': 'app-report-key-0001' },
+          body: JSON.stringify({ shiftId: shift, type: 'access_problem', severity: 'urgent', note: 'The lockbox code does not work.', photos: [] }),
+        }),
+      )
+    const first = await send()
+    expect(first.status).toBe(201)
+    const a = await first.json()
+    expect(a.data.incident_id).toBe(a.incidentId)
+    const b = await (await send()).json()
+    expect(b).toMatchObject({ ok: true, duplicate: true, data: { incident_id: a.incidentId } })
+  })
+})

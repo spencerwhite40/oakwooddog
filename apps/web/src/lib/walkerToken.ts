@@ -86,7 +86,7 @@ export function bearerOf(req: Request): string | null {
   return m ? m[1]! : null
 }
 
-async function userIdForToken(token: string): Promise<string | null> {
+export async function userIdForToken(token: string): Promise<string | null> {
   if (token.startsWith(`${APP_TOKEN_PREFIX}.`)) return verifyAppToken(token, 'access')
   if (!has.supabaseAuth()) return null
   try {

@@ -8,11 +8,14 @@ import { Banner, Body, Button, Card, Chip, Field, Heading, Row, Screen, Small, S
 import { PhotoTaker } from '@/ui/PhotoTaker'
 
 const TYPES: { key: IncidentType; label: string; severity: 'info' | 'urgent' | 'emergency' }[] = [
-  { key: 'lost_dog', label: 'Dog got loose', severity: 'emergency' },
+  { key: 'dog_loose', label: 'Dog got loose', severity: 'emergency' },
   { key: 'bite', label: 'Bite', severity: 'emergency' },
-  { key: 'injury', label: 'Injury or illness', severity: 'urgent' },
+  { key: 'dog_injury', label: 'Dog hurt or sick', severity: 'urgent' },
+  { key: 'walker_hurt', label: 'I am hurt or sick', severity: 'urgent' },
+  { key: 'owner_emergency', label: 'Owner emergency', severity: 'urgent' },
+  { key: 'access_problem', label: 'Cannot get into the home', severity: 'urgent' },
+  { key: 'unsafe', label: 'Safety concern', severity: 'urgent' },
   { key: 'property', label: 'Damage at the home', severity: 'urgent' },
-  { key: 'owner_issue', label: 'Problem with the owner', severity: 'urgent' },
   { key: 'other', label: 'Something else', severity: 'info' },
 ]
 

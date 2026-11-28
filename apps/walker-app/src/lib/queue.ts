@@ -20,7 +20,7 @@ export type Payloads = {
   halfway: { photo: PhotoSource; photoKey: string; note: string }
   return: Record<string, never>
   dropoff: { photo: PhotoSource; photoKey: string; note: string; ratings: { dogId: string; stars: number; tags: string[]; note: string }[] }
-  incident: Omit<IncidentBody, 'photoPaths'> & { photos: { photo: PhotoSource; key: string }[] }
+  incident: Omit<IncidentBody, 'photos'> & { photos: { photo: PhotoSource; key: string }[] }
   owner_no_show: Record<string, never>
   photo: { photo: PhotoSource }
 }
@@ -80,7 +80,7 @@ export function senderFor(api: WalkerApi) {
           if (!up.body.ok) return done(up)
           paths.push(up.body.data.path)
         }
-        return done(await api.incident({ shiftId: p.shiftId, type: p.type, severity: p.severity, note: p.note, photoPaths: paths }, k))
+        return done(await api.incident({ shiftId: p.shiftId, type: p.type, severity: p.severity, note: p.note, photos: paths }, k))
       }
       case 'owner_no_show':
         return done(await api.ownerNoShow(id))

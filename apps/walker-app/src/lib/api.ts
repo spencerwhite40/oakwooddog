@@ -34,8 +34,9 @@ export type BoardFilters = { day?: string; service?: string; miles?: number; siz
 export type OwnerNoShowTerms = { bonusCents: number; feePct: number; waitEndsAt: string } | null
 export type ShiftDetail = ShiftDetailView & { ownerNoShow?: OwnerNoShowTerms }
 export type PhotoSource = { uri: string }
-export type IncidentType = 'lost_dog' | 'bite' | 'injury' | 'property' | 'owner_issue' | 'other'
-export type IncidentBody = { shiftId: string | null; type: IncidentType; severity: 'info' | 'urgent' | 'emergency'; note: string; photoPaths: string[] }
+/** The codes the web server's incident route takes (apps/web lib/incidentTypes.ts); the app shows a shorter list. */
+export type IncidentType = 'dog_loose' | 'bite' | 'dog_injury' | 'walker_hurt' | 'owner_emergency' | 'access_problem' | 'unsafe' | 'property' | 'other'
+export type IncidentBody = { shiftId: string | null; type: IncidentType; severity: 'info' | 'urgent' | 'emergency'; note: string; photos: string[] }
 /** W-10, the JSON of loadPayDetail on the web server. */
 export type PayDetail = {
   shiftId: string
