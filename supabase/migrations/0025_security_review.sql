@@ -20,3 +20,28 @@ from authenticated;
 -- authenticated, so a signed-in user could open a ticket as any other account, about that account's walk,
 -- with a reply address of their choosing.
 revoke execute on function public.support_open_ticket(uuid, uuid, text, text, text, text, text, uuid, text[]) from authenticated;
+
+-- ---------- 3. Profile fields the server sets ----------
+-- profiles_self_update let a user rewrite their own email, demo, deleted_at and last_sign_in_at. The email is
+-- trusted elsewhere: approving an application approves the walker account whose profile email matches, and
+-- erasure scrubs meet-and-greet requests and applications by email, so a walker who copied an applicant's
+-- address could be approved in their place, and anyone could have someone else's records erased with their
+-- own. last_sign_in_at is the "signed in within 15 minutes" check for closing an account. The sign-in email
+-- comes from auth, so only the server (or an admin) changes these columns now.
+create or replace function public.protect_profile_fields() returns trigger
+language plpgsql set search_path = public as $$
+begin
+  if new.admin_role is distinct from old.admin_role and current_user not in ('postgres', 'service_role', 'supabase_admin') then
+    raise exception 'FORBIDDEN: admin roles change through the team page' using errcode = '42501';
+  end if;
+  if public.is_admin() or current_user in ('postgres', 'service_role', 'supabase_admin') then return new; end if;
+  if new.role is distinct from old.role or new.status is distinct from old.status
+     or new.deactivated_at is distinct from old.deactivated_at or new.deactivation_reason is distinct from old.deactivation_reason then
+    raise exception 'FORBIDDEN: role and status cannot be changed' using errcode = '42501';
+  end if;
+  if new.email is distinct from old.email or new.demo is distinct from old.demo
+     or new.deleted_at is distinct from old.deleted_at or new.last_sign_in_at is distinct from old.last_sign_in_at then
+    raise exception 'FORBIDDEN: email, demo, deletion and sign-in fields are set by the server' using errcode = '42501';
+  end if;
+  return new;
+end $$;

@@ -90,6 +90,32 @@ describe('support tickets (finding 2)', () => {
   })
 })
 
+describe('profile fields the server sets (finding 3)', () => {
+  const update = (who: string, set: string, params: unknown[] = []) => as(who, (c) => c.query(`update public.profiles set ${set} where id = $1`, [who, ...params]))
+
+  it('refuses a walker who copies an applicant email to be approved in their place', async () => {
+    const intruder = await createUser('walker', 'Ivy')
+    const app = (await one(`insert into public.walker_interest (name, email, phone) values ('Real Applicant', 'real.applicant@example.test', '937-555-0100') returning id`)).id
+    await refused(update(intruder, `email = 'real.applicant@example.test'`))
+    const r = await rpc(admin, 'admin_decide_application', [app, 'approved', 'Background check clear'])
+    expect(r).toMatchObject({ ok: false, code: 'INVALID_INPUT' })
+    expect((await one(`select approved_at from public.walker_profiles where user_id = $1`, [intruder])).approved_at).toBeNull()
+  })
+
+  it('refuses a user who sets their own sign-in time, deletion mark or demo flag', async () => {
+    await refused(update(A.owner, `last_sign_in_at = now()`))
+    await refused(update(A.owner, `deleted_at = now()`))
+    await refused(update(A.owner, `demo = true`))
+    await refused(update(w1, `email = 'someone.else@example.test'`))
+  })
+
+  it('still lets a user edit their own name and phone, and the server stamp a sign-in', async () => {
+    await update(A.owner, `first_name = 'Annie', phone = '937-555-0199'`)
+    expect((await one(`select first_name from public.profiles where id = $1`, [A.owner])).first_name).toBe('Annie')
+    await asService((c) => c.query(`update public.profiles set last_sign_in_at = now() where id = $1`, [A.owner]))
+  })
+})
+
 describe('functions a signed-in user can call', () => {
   // Helpers that read only data every signed-in user may read anyway, and wrappers whose inner function checks.
   const READ_ONLY_OR_WRAPPER = ['admin_assign_offer', 'cfg', 'cfg_int', 'cfg_num', 'in_weather_hold', 'report_incident']
