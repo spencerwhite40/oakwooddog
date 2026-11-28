@@ -37,6 +37,8 @@ function useNow(ms = 1000) {
   return now
 }
 
+const DEMO_HALFWAY_AFTER_MS = 60_000
+
 /**
  * W-06 the active walk: five steps (arrive, start, halfway, head home, drop off), the route, the timer,
  * the halfway update and the owner-not-at-the-door wait (P-15). Every step is queued, so it works with
@@ -99,7 +101,8 @@ export default function ActiveWalk() {
   const phase = session.machine.phase
   const state = PHASE_STATE[phase]
   const startedAt = session.machine.walkStartedAt ? new Date(session.machine.walkStartedAt) : d.walk.walkStartedAt ? new Date(d.walk.walkStartedAt) : null
-  const due = startedAt ? halfwayDueAt(startedAt, d.durationMin) : null
+  // Demo walks open the halfway update after one minute, so a reviewer need not wait half the walk.
+  const due = startedAt ? (demo ? new Date(startedAt.getTime() + DEMO_HALFWAY_AFTER_MS) : halfwayDueAt(startedAt, d.durationMin)) : null
   const hw = halfwayStatus(now, due, session.machine.halfwayDone ? now : null)
   const stage = walkStage({ state, halfwayDone: session.machine.halfwayDone, halfway: hw, routeChosen: session.routeChosen, geo: phase })
   const timer = shiftTimer(now, startedAt, d.durationMin)
