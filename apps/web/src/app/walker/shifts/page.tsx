@@ -3,7 +3,7 @@ import { Badge, Card, EmptyState, buttonClasses, cx } from '@opc/ui'
 import { formatCents } from '@opc/core'
 import { requireRole } from '@/lib/auth'
 import { MY_SHIFT_TABS, loadMyShifts, type MyShiftTab } from '@/lib/walker'
-import { SERVICE_WORDS, untilWords, when } from '@/lib/walkerFormat'
+import { SERVICE_WORDS, dayWords, localDay, untilWords, when } from '@/lib/walkerFormat'
 import { PageHead } from '@/components/walker/WalkerParts'
 
 export const metadata = { title: 'My shifts' }
@@ -26,6 +26,14 @@ export default async function MyShiftsPage({ searchParams }: { searchParams: Pro
   const tab: MyShiftTab = (MY_SHIFT_TABS as readonly string[]).includes(raw ?? '') ? (raw as MyShiftTab) : 'upcoming'
   const rows = await loadMyShifts(s.userId, tab)
   const now = new Date()
+  // W-05: cards grouped by local day, in the list's own order.
+  const groups: [string, typeof rows][] = []
+  for (const r of rows) {
+    const k = localDay(r.start)
+    const last = groups.at(-1)
+    if (last && last[0] === k) last[1].push(r)
+    else groups.push([k, [r]])
+  }
   return (
     <>
       <PageHead title="My shifts" />
@@ -45,35 +53,42 @@ export default async function MyShiftsPage({ searchParams }: { searchParams: Pro
         </ul>
       </nav>
       {rows.length ? (
-        <ul className="flex flex-col gap-sm">
-          {rows.map((r) => (
-            <Card as="li" key={r.id} className="flex flex-wrap items-center justify-between gap-sm">
-              <div className="flex min-w-0 flex-col gap-xs">
-                <a href={`/walker/shifts/${r.id}`} className="text-heading underline-offset-4 hover:underline">
-                  {SERVICE_WORDS[r.serviceCode] ?? r.serviceName}
-                </a>
-                <span className="text-body">
-                  {when(r.start, now)}
-                  {tab === 'upcoming' ? <span className="text-secondary"> ({untilWords(r.start, now)})</span> : null}
-                </span>
-                <span className="text-small text-secondary">{r.dogNames.join(' and ') || `${r.dogCount} ${r.dogCount === 1 ? 'dog' : 'dogs'}`}</span>
-              </div>
-              <div className="flex flex-col items-end gap-xs">
-                <Badge tone={r.state === 'complete' ? 'success' : r.state === 'no_show' ? 'danger' : r.state === 'cancelled' ? 'neutral' : 'accent'}>
-                  {STATE_WORDS[r.state] ?? r.state}
-                  {r.claimSource === 'auto_book' ? ', auto-booked' : ''}
-                </Badge>
-                {r.payCents != null && r.state !== 'cancelled' && r.state !== 'no_show' ? <span className="text-body tabular-nums">{formatCents(r.payCents)}</span> : null}
-                {r.bonusCents ? <span className="text-small text-secondary">Cancellation pay {formatCents(r.bonusCents)}</span> : null}
-                {tab === 'completed' ? (
-                  <a href={`/walker/earnings/${r.id}`} className="text-small underline underline-offset-4">
-                    Pay detail
-                  </a>
-                ) : null}
-              </div>
-            </Card>
+        <div className="flex flex-col gap-lg">
+          {groups.map(([day, list]) => (
+            <section key={day} aria-label={dayWords(list[0]!.start, now)} className="flex flex-col gap-sm">
+              <h2 className="text-body font-bold text-secondary">{dayWords(list[0]!.start, now)}</h2>
+              <ul className="flex flex-col gap-sm">
+                {list.map((r) => (
+                  <Card as="li" key={r.id} className="flex flex-wrap items-center justify-between gap-sm">
+                    <div className="flex min-w-0 flex-col gap-xs">
+                      <a href={`/walker/shifts/${r.id}`} className="text-heading underline-offset-4 hover:underline">
+                        {SERVICE_WORDS[r.serviceCode] ?? r.serviceName}
+                      </a>
+                      <span className="text-body">
+                        {when(r.start, now)}
+                        {tab === 'upcoming' ? <span className="text-secondary"> ({untilWords(r.start, now)})</span> : null}
+                      </span>
+                      <span className="text-small text-secondary">{r.dogNames.join(' and ') || `${r.dogCount} ${r.dogCount === 1 ? 'dog' : 'dogs'}`}</span>
+                    </div>
+                    <div className="flex flex-col items-end gap-xs">
+                      <Badge tone={r.state === 'complete' ? 'success' : r.state === 'no_show' ? 'danger' : r.state === 'cancelled' ? 'neutral' : 'accent'}>
+                        {STATE_WORDS[r.state] ?? r.state}
+                        {r.claimSource === 'auto_book' ? ', auto-booked' : ''}
+                      </Badge>
+                      {r.payCents != null && r.state !== 'cancelled' && r.state !== 'no_show' ? <span className="text-body tabular-nums">{formatCents(r.payCents)}</span> : null}
+                      {r.bonusCents ? <span className="text-small text-secondary">Cancellation pay {formatCents(r.bonusCents)}</span> : null}
+                      {tab === 'completed' ? (
+                        <a href={`/walker/earnings/${r.id}`} className="text-small underline underline-offset-4">
+                          Pay detail
+                        </a>
+                      ) : null}
+                    </div>
+                  </Card>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : (
         <EmptyState
           icon={CalendarClock}

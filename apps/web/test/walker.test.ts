@@ -95,6 +95,18 @@ describe('the open board never returns address or access fields', () => {
     expect(view).not.toContain('2800')
   })
 
+  it('saves a walk to favorites from the board', async () => {
+    const w = await approvedWalker('Fan')
+    const s = await openShift(home.hh, home.dog, 45)
+    signInAs(w)
+    await actions.toggleFavoriteAction(fd({ shiftId: s, on: '1' }))
+    const cfg = await getConfig()
+    expect((await loadBoard(w, cfg)).find((r) => r.id === s)?.favorite).toBe(true)
+    await actions.toggleFavoriteAction(fd({ shiftId: s, on: '0' }))
+    expect((await loadBoard(w, cfg)).find((r) => r.id === s)?.favorite).toBe(false)
+    await actions.toggleFavoriteAction(fd({ shiftId: '00000000-0000-4000-8000-000000000000', on: '1' }))
+  })
+
   it('walkers cannot read open shifts, households or access rows directly', async () => {
     const w = await approvedWalker('Peeker')
     const s = await openShift(home.hh, home.dog, 30)

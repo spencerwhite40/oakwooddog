@@ -246,7 +246,13 @@ export async function toggleFavoriteAction(fd: FormData): Promise<void> {
   const id = uuid.safeParse(fd.get('shiftId'))
   if (!id.success) return
   if (!(await underLimit('walker-favorite', s.userId, 60, 60))) return
-  await setFavorite(s.userId, id.data, fd.get('on') === '1')
+  try {
+    await setFavorite(s.userId, id.data, fd.get('on') === '1')
+  } catch (e) {
+    // An id that names no walk: nothing to save, and no reason to show an error page.
+    console.error('[walker] favorite failed', (e as Error).message)
+    return
+  }
   revalidatePath('/walker/board')
   revalidatePath(`/walker/shifts/${id.data}`)
 }

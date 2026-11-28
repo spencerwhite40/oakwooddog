@@ -135,7 +135,7 @@ export function PayBreakdownView({ b, locked, title = 'How your pay adds up' }: 
       <PriceLine label="Base rate" note="Set by how far ahead the walk is" cents={b.baseRateCentsPerHr} />
       {b.adjustCentsPerHr > 0 ? <PriceLine label="Extra for this walk" note="Dogs, size, distance and any rise while it was open" cents={b.adjustCentsPerHr} /> : null}
       {b.adjustCentsPerHr < 0 ? <PriceLine label="Adjustment" note="Kept inside the pay band" cents={-b.adjustCentsPerHr} variant="discount" /> : null}
-      <PriceLine label="Hourly rate" note={formatRate(b.rateCentsPerHr)} cents={b.rateCentsPerHr} />
+      <PriceLine label="Hourly rate" note="Per hour, locked when you claim" cents={b.rateCentsPerHr} />
       <PriceLine label={`Paid time, ${minutesWords(b.walkerMinutes)}`} note="The walk plus travel and drop-off time" cents={b.ratePayCents} />
       {b.overrideCents > 0 ? <PriceLine label="Added by the Oakwood team" cents={b.overrideCents} /> : null}
       <PriceLine label={locked ? 'Your pay, locked in' : 'Pay if you claim now'} cents={b.payCents} variant="total" />
