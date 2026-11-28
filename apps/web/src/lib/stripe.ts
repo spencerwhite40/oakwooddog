@@ -92,14 +92,25 @@ export function publishableKey(): string | null {
 
 /** The webhook signing secret. The fake uses a fixed local secret so the route can be exercised offline. */
 export const FAKE_WEBHOOK_SECRET = 'whsec_fake_local_only'
+
+/**
+ * The fake gateway and its fixed webhook secret are public in this repository, so anyone could sign a
+ * "payment succeeded" event with it. They are for local work and tests only: in production both are refused.
+ */
+export function fakePaymentsAllowed(): boolean {
+  return process.env.APP_ENV !== 'production'
+}
+
 export function webhookSecret(): string | null {
   if (process.env.STRIPE_WEBHOOK_SECRET) return process.env.STRIPE_WEBHOOK_SECRET
-  return stripeKey() ? null : FAKE_WEBHOOK_SECRET
+  if (stripeKey() || !fakePaymentsAllowed()) return null
+  return FAKE_WEBHOOK_SECRET
 }
 
 let cached: { key: string | undefined; gw: PaymentsGateway } | undefined
 export function payments(): PaymentsGateway {
   const key = stripeKey()
+  if (!key && !fakePaymentsAllowed()) throw new Error('STRIPE_SECRET_KEY is required in production. The fake payments gateway is for local use only.')
   if (cached && cached.key === key) return cached.gw
   assertKeyAllowed(key)
   const gw = key ? new StripeGateway(key) : fakeStripe()

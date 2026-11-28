@@ -5,15 +5,11 @@ import { z } from 'zod'
 import { env, has } from '@/lib/env'
 import { getSession, homeFor, signIn, signOut, signUp, supabase } from '@/lib/auth'
 import { clientIp, underLimit } from '@/lib/rateLimit'
+import { safeReturnPath } from '@/lib/safeRedirect'
 
 export type AuthFormState = { ok?: boolean; message?: string; errors?: Record<string, string>; values?: Record<string, string> }
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? '').trim()
-
-/** Only same-site paths, so a crafted link can't send someone elsewhere after sign-in. */
-function safeNext(next: string, fallback: string) {
-  return next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : fallback
-}
 
 const signUpSchema = z.object({
   firstName: z.string().min(1, 'Enter your first name').max(60),
@@ -47,8 +43,18 @@ export async function signInAction(_: AuthFormState, fd: FormData): Promise<Auth
   const password = String(fd.get('password') ?? '')
   const values = { email }
   if (!email || !password) return { errors: { ...(email ? {} : { email: 'Enter your email' }), ...(password ? {} : { password: 'Enter your password' }) }, values }
-  if (has.db() && !(await underLimit('signin', `${await clientIp()}|${email.toLowerCase()}`, 10, 900))) {
-    return { message: 'Too many tries. Wait 15 minutes, or reset your password.', values }
+  // Three limits in 15 minutes: one address on one email, one email from anywhere (so guesses spread over
+  // many addresses still stop) and one address across any emails (so one address can't try a list of them).
+  if (has.db()) {
+    const ip = await clientIp()
+    const who = email.toLowerCase()
+    if (
+      !(await underLimit('signin', `${ip}|${who}`, 10, 900)) ||
+      !(await underLimit('signin-email', who, 20, 900)) ||
+      !(await underLimit('signin-ip', ip, 50, 900))
+    ) {
+      return { message: 'Too many tries. Wait 15 minutes, or reset your password.', values }
+    }
   }
   const r = await signIn(email, password)
   if (!r.ok) return { message: r.message, values }
@@ -58,7 +64,8 @@ export async function signInAction(_: AuthFormState, fd: FormData): Promise<Auth
     return { message: 'That email and password do not match.', values }
   }
   if (r.role === 'admin' && has.supabaseAuth()) redirect('/admin/mfa')
-  redirect(safeNext(str(fd, 'next'), homeFor(r.role)))
+  // Only same-site paths, so a crafted link can't send someone elsewhere after sign-in.
+  redirect(safeReturnPath(str(fd, 'next'), homeFor(r.role)))
 }
 
 /** A-03: same message whether or not the email exists. */
