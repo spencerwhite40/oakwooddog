@@ -98,9 +98,9 @@ export function verifyRead(path: string, exp: string | null, sig: string | null,
 // ---------- local fake ----------
 
 function repoRoot(): string {
-  let dir = process.cwd()
+  let dir = process.cwd() // runtime lookup only; the build does not trace these paths
   for (let i = 0; i < 6; i++) {
-    if (existsSync(join(dir, 'pnpm-workspace.yaml'))) return dir
+    if (existsSync(join(/*turbopackIgnore: true*/ dir, 'pnpm-workspace.yaml'))) return dir
     const up = dirname(dir)
     if (up === dir) break
     dir = up
@@ -109,13 +109,13 @@ function repoRoot(): string {
 }
 
 export function localUploadRoot(): string {
-  return resolve(process.env.LOCAL_UPLOAD_DIR ?? join(repoRoot(), '.local-stack', 'uploads'))
+  return resolve(/*turbopackIgnore: true*/ process.env.LOCAL_UPLOAD_DIR ?? join(/*turbopackIgnore: true*/ repoRoot(), '.local-stack', 'uploads'))
 }
 
 function localFile(path: string): string {
   if (!parseDogFilePath(path)) throw new Error('bad file path')
   const root = localUploadRoot()
-  const full = resolve(root, path)
+  const full = resolve(/*turbopackIgnore: true*/ root, path)
   if (!full.startsWith(root + sep)) throw new Error('bad file path')
   return full
 }
