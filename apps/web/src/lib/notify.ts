@@ -161,6 +161,10 @@ async function buildEmail(c: Tx, row: OutboxRow, to: Recipient): Promise<{ mail:
   const entry = notifications[row.kind]
   if (row.audience === 'user' && !(entry.channels as readonly string[]).includes('email')) return { skip: 'no email for this kind' }
   const { title, body } = renderNotification(row.kind, await catalogVars(c, d))
+  // A weather-cancelled walk links the owner straight to the choice page (O-18).
+  if (row.kind === 'weather_hold' && to.role === 'owner' && str(d.shift_id)) {
+    return render('notice', { firstName, title, body: `${body} Choose a refund or a new time within 24 hours, or keep the credit.`, link: `${site()}/app/walks/${str(d.shift_id)}/hold`, linkLabel: 'Choose what to do' })
+  }
   return render('notice', { firstName, title, body, link: row.audience === 'user' ? homeFor(to.role) : `${site()}/admin`, linkLabel: row.audience === 'user' ? 'Open your account' : 'Open the admin console' })
 }
 
