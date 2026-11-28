@@ -91,6 +91,10 @@ export const notifications = {
   incident_reported: { to: ['admin'], channels: ['push', 'sms'], title: 'Incident reported', text: (v) => `${cap(v.type)} reported on a walk. Open it now.` },
   incident_unacknowledged: { to: ['oncall'], channels: ['sms'], title: 'Incident waiting', text: () => 'Incident not acknowledged for 5 minutes.' },
   incident_owner_update: { to: ['owner'], channels: ['push', 'sms'], title: 'Update about your walk', text: (v) => v.body ?? '' },
+  // Admin operations (WP-3.9 offers, WP-4.13 incidents)
+  shift_offer: { to: ['walker'], channels: ['push', 'email'], title: 'A walk was offered to you', text: (v) => `We offered you a walk: ${v.day} at ${v.time} with ${v.dog}. Accept or decline it in the app.` },
+  incident_walker_update: { to: ['walker'], channels: ['push', 'sms'], title: 'Update about your report', text: (v) => v.body ?? '' },
+  incident_resolved: { to: ['owner', 'walker'], channels: ['push', 'email'], title: 'Incident closed', text: () => 'We have closed the report about this walk. Thank you for your patience.' },
   support_reply: { to: ['owner', 'walker'], channels: ['email'], title: 'We replied', text: () => 'We replied to your message.' },
   training_required: { to: ['walker'], channels: ['push', 'email'], title: 'Training', text: () => 'Finish training to start taking walks.' },
   deletion_confirm: { to: ['owner', 'walker'], channels: ['email'], title: 'Confirm account deletion', text: () => 'Use the link in this email to confirm deleting your account.' },

@@ -63,6 +63,8 @@ async function catalogVars(c: Tx, data: Record<string, unknown>) {
     strikes: num(data.strikes),
     type: str(data.type),
     body: str(data.body),
+    start: str(data.start),
+    end: str(data.end),
   }
   const shiftId = str(data.shift_id)
   if (shiftId) {
