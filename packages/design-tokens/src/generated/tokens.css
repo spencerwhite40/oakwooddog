@@ -1,77 +1,78 @@
 /* GENERATED from packages/design-tokens/tokens.json by scripts/generate.ts. Do not edit. */
 :root {
   /* color */
-  --opc-color-bg-page: #FBF8F1;
-  --opc-color-bg-surface: #FFFFFF;
-  --opc-color-bg-inverse: #1B2A4A;
-  --opc-color-bg-inverse-deep: #131E36;
-  --opc-color-text-primary: #1B2A4A;
-  --opc-color-text-secondary: #4A5673;
-  --opc-color-text-inverse: #FFFFFF;
-  --opc-color-border-default: #D8D2C2;
-  --opc-color-border-control: #4A5673;
-  --opc-color-accent: #D9A520;
-  --opc-color-accent-tint: #F3E4B5;
-  --opc-color-action-primary: #1B2A4A;
-  --opc-color-action-danger: #B3261E;
-  --opc-color-success: #2E7D4F;
-  --opc-color-success-tint: #E3F1E8;
-  --opc-color-warning: #B7791F;
-  --opc-color-warning-tint: #F8EBCF;
-  --opc-color-danger-tint: #F6DEDB;
-  --opc-color-focus-ring: #1B2A4A;
-  --opc-color-focus-ring-inverse: #FFFFFF;
+  --opc-color-bg-page: #F8F4EC;
+  --opc-color-bg-surface: #FFFDF9;
+  --opc-color-bg-inverse: #1F3B2D;
+  --opc-color-bg-inverse-deep: #15281F;
+  --opc-color-text-primary: #1A2A22;
+  --opc-color-text-secondary: #565F59;
+  --opc-color-text-inverse: #FFFDF9;
+  --opc-color-border-default: #E3DACA;
+  --opc-color-border-control: #565F59;
+  --opc-color-accent: #B4925A;
+  --opc-color-accent-tint: #F1E9D8;
+  --opc-color-action-primary: #1F3B2D;
+  --opc-color-action-danger: #8F2D2A;
+  --opc-color-success: #2F6B47;
+  --opc-color-success-tint: #E5EEE6;
+  --opc-color-warning: #96671C;
+  --opc-color-warning-tint: #F5ECD9;
+  --opc-color-danger-tint: #F4E3DE;
+  --opc-color-focus-ring: #1F3B2D;
+  --opc-color-focus-ring-inverse: #FFFDF9;
 
   /* font */
-  --opc-font-serif: "DM Serif Display", Georgia, serif;
-  --opc-font-sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --opc-font-serif: "Cormorant Garamond", Garamond, Georgia, serif;
+  --opc-font-sans: Jost, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 
   /* type */
   --opc-type-display-font: var(--opc-font-serif);
-  --opc-type-display-size: 2.5rem;
-  --opc-type-display-line-height: 2.75rem;
-  --opc-type-display-weight: 400;
+  --opc-type-display-size: 3.25rem;
+  --opc-type-display-line-height: 3.5rem;
+  --opc-type-display-weight: 500;
   --opc-type-title-font: var(--opc-font-serif);
-  --opc-type-title-size: 2rem;
-  --opc-type-title-line-height: 2.375rem;
-  --opc-type-title-weight: 400;
+  --opc-type-title-size: 2.375rem;
+  --opc-type-title-line-height: 2.75rem;
+  --opc-type-title-weight: 500;
   --opc-type-price-font: var(--opc-font-serif);
-  --opc-type-price-size: 1.625rem;
-  --opc-type-price-line-height: 2rem;
-  --opc-type-price-weight: 400;
-  --opc-type-heading-font: var(--opc-font-sans);
-  --opc-type-heading-size: 1.25rem;
-  --opc-type-heading-line-height: 1.625rem;
-  --opc-type-heading-weight: 700;
+  --opc-type-price-size: 1.875rem;
+  --opc-type-price-line-height: 2.125rem;
+  --opc-type-price-weight: 600;
+  --opc-type-heading-font: var(--opc-font-serif);
+  --opc-type-heading-size: 1.5rem;
+  --opc-type-heading-line-height: 1.875rem;
+  --opc-type-heading-weight: 600;
   --opc-type-body-font: var(--opc-font-sans);
   --opc-type-body-size: 1rem;
-  --opc-type-body-line-height: 1.5rem;
+  --opc-type-body-line-height: 1.625rem;
   --opc-type-body-weight: 400;
   --opc-type-secondary-font: var(--opc-font-sans);
   --opc-type-secondary-size: 0.875rem;
-  --opc-type-secondary-line-height: 1.25rem;
+  --opc-type-secondary-line-height: 1.375rem;
   --opc-type-secondary-weight: 400;
   --opc-type-caption-font: var(--opc-font-sans);
   --opc-type-caption-size: 0.75rem;
   --opc-type-caption-line-height: 1rem;
   --opc-type-caption-weight: 500;
   --opc-type-button-font: var(--opc-font-sans);
-  --opc-type-button-size: 1rem;
-  --opc-type-button-line-height: 1.5rem;
-  --opc-type-button-weight: 700;
+  --opc-type-button-size: 0.875rem;
+  --opc-type-button-line-height: 1.25rem;
+  --opc-type-button-weight: 500;
+  --opc-type-button-letter-spacing: 0.1rem;
   --opc-type-label-font: var(--opc-font-sans);
-  --opc-type-label-size: 0.8125rem;
+  --opc-type-label-size: 0.75rem;
   --opc-type-label-line-height: 1rem;
-  --opc-type-label-weight: 700;
-  --opc-type-label-letter-spacing: 0.075rem;
+  --opc-type-label-weight: 500;
+  --opc-type-label-letter-spacing: 0.15rem;
 
   /* space */
   --opc-space-xs: 0.25rem;
   --opc-space-sm: 0.5rem;
   --opc-space-md: 1rem;
   --opc-space-lg: 1.5rem;
-  --opc-space-xl: 2.5rem;
-  --opc-space-2xl: 4rem;
+  --opc-space-xl: 3rem;
+  --opc-space-2xl: 5.5rem;
 
   /* size */
   --opc-size-tap: 2.75rem;
@@ -79,7 +80,7 @@
   --opc-size-icon: 1.25rem;
   --opc-size-icon-bar: 1.5rem;
   --opc-size-monogram-min: 1.5rem;
-  --opc-size-content: 67.5rem;
+  --opc-size-content: 70rem;
 
   /* stroke */
   --opc-stroke-icon: 1.75;
@@ -90,12 +91,12 @@
   --opc-stroke-route: 4px;
 
   /* radius */
-  --opc-radius-control: 8px;
-  --opc-radius-card: 12px;
+  --opc-radius-control: 2px;
+  --opc-radius-card: 4px;
   --opc-radius-full: 9999px;
 
   /* shadow */
-  --opc-shadow-float: 0 1px 2px rgba(27,42,74,.08), 0 4px 12px rgba(27,42,74,.06);
+  --opc-shadow-float: 0 1px 2px rgba(26,42,34,.04), 0 16px 40px rgba(26,42,34,.08);
 
   /* motion */
   --opc-duration-state: 150ms;
@@ -105,7 +106,7 @@
   /* breakpoints (reference only: custom properties do not work in media queries) */
   --opc-breakpoint-sm: 480px;
   --opc-breakpoint-md: 768px;
-  --opc-breakpoint-lg: 1080px;
+  --opc-breakpoint-lg: 1120px;
 
   /* aspect */
   --opc-aspect-photo: 4 / 3;

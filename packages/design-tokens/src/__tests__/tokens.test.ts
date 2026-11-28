@@ -7,24 +7,24 @@ import { tokens, colors, typography, space, radii, shadows, durations, breakpoin
 
 describe('color table (design system, Color)', () => {
   const doc: Record<string, string> = {
-    'bg-page': '#FBF8F1',
-    'bg-surface': '#FFFFFF',
-    'bg-inverse': '#1B2A4A',
-    'bg-inverse-deep': '#131E36',
-    'text-primary': '#1B2A4A',
-    'text-secondary': '#4A5673',
-    'text-inverse': '#FFFFFF',
-    'border-default': '#D8D2C2',
-    accent: '#D9A520',
-    'accent-tint': '#F3E4B5',
-    'action-primary': '#1B2A4A',
-    'action-danger': '#B3261E',
-    success: '#2E7D4F',
-    'success-tint': '#E3F1E8',
-    warning: '#B7791F',
-    'warning-tint': '#F8EBCF',
-    'danger-tint': '#F6DEDB',
-    'focus-ring': '#1B2A4A',
+    'bg-page': '#F8F4EC',
+    'bg-surface': '#FFFDF9',
+    'bg-inverse': '#1F3B2D',
+    'bg-inverse-deep': '#15281F',
+    'text-primary': '#1A2A22',
+    'text-secondary': '#565F59',
+    'text-inverse': '#FFFDF9',
+    'border-default': '#E3DACA',
+    accent: '#B4925A',
+    'accent-tint': '#F1E9D8',
+    'action-primary': '#1F3B2D',
+    'action-danger': '#8F2D2A',
+    success: '#2F6B47',
+    'success-tint': '#E5EEE6',
+    warning: '#96671C',
+    'warning-tint': '#F5ECD9',
+    'danger-tint': '#F4E3DE',
+    'focus-ring': '#1F3B2D',
   }
   test.each(Object.entries(doc))('%s is %s', (name, hex) => {
     expect(tokens.color[name]?.value).toBe(hex)
@@ -41,58 +41,58 @@ describe('color table (design system, Color)', () => {
   })
 
   test('native constants carry the same values', () => {
-    expect(colors.bgPage).toBe('#FBF8F1')
-    expect(colors.actionDanger).toBe('#B3261E')
+    expect(colors.bgPage).toBe('#F8F4EC')
+    expect(colors.actionDanger).toBe('#8F2D2A')
     expect(Object.keys(colors)).toHaveLength(Object.keys(tokens.color).length)
   })
 })
 
 describe('type scale (design system, Type)', () => {
   const doc: [string, 'serif' | 'sans', number, number, number][] = [
-    ['display', 'serif', 40, 44, 400],
-    ['title', 'serif', 32, 38, 400],
-    ['price', 'serif', 26, 32, 400],
-    ['heading', 'sans', 20, 26, 700],
-    ['body', 'sans', 16, 24, 400],
-    ['secondary', 'sans', 14, 20, 400],
+    ['display', 'serif', 52, 56, 500],
+    ['title', 'serif', 38, 44, 500],
+    ['price', 'serif', 30, 34, 600],
+    ['heading', 'serif', 24, 30, 600],
+    ['body', 'sans', 16, 26, 400],
+    ['secondary', 'sans', 14, 22, 400],
     ['caption', 'sans', 12, 16, 500],
-    ['button', 'sans', 16, 24, 700],
+    ['button', 'sans', 14, 20, 500],
   ]
   test.each(doc)('%s: %s %i/%i %i', (name, font, size, lh, weight) => {
     expect(tokens.type[name]).toMatchObject({ font, size, lineHeight: lh, weight })
   })
-  test('uppercase label: 13 px, 700, 1.2 px tracking', () => {
-    expect(tokens.type['label']).toMatchObject({ size: 13, weight: 700, letterSpacing: 1.2, uppercase: true })
+  test('uppercase label: 12 px, 500, 2.4 px tracking', () => {
+    expect(tokens.type['label']).toMatchObject({ size: 12, weight: 500, letterSpacing: 2.4, uppercase: true })
     expect(typography.label.textTransform).toBe('uppercase')
   })
   test('families and minimum size', () => {
-    expect(tokens.font.serif.family).toBe('DM Serif Display')
-    expect(tokens.font.sans.family).toBe('DM Sans')
+    expect(tokens.font.serif.family).toBe('Cormorant Garamond')
+    expect(tokens.font.sans.family).toBe('Jost')
     for (const t of Object.values(tokens.type)) expect(t.size).toBeGreaterThanOrEqual(tokens.typeRules.minSize)
     expect(tokens.typeRules).toMatchObject({ minSize: 12, maxLineCh: 65 })
   })
 })
 
 describe('foundations', () => {
-  test('spacing is 4, 8, 16, 24, 40, 64 and nothing else', () => {
-    expect(Object.values(space)).toEqual([4, 8, 16, 24, 40, 64])
+  test('spacing is 4, 8, 16, 24, 48, 88 and nothing else', () => {
+    expect(Object.values(space)).toEqual([4, 8, 16, 24, 48, 88])
   })
-  test('radius 8, 12, full', () => {
-    expect(radii).toEqual({ control: 8, card: 12, full: 9999 })
+  test('radius 2, 4, full', () => {
+    expect(radii).toEqual({ control: 2, card: 4, full: 9999 })
   })
   test('the one shadow, verbatim', () => {
     expect(Object.keys(tokens.shadow)).toEqual(['float'])
-    expect(shadows.float.boxShadow).toBe('0 1px 2px rgba(27,42,74,.08), 0 4px 12px rgba(27,42,74,.06)')
+    expect(shadows.float.boxShadow).toBe('0 1px 2px rgba(26,42,34,.04), 0 16px 40px rgba(26,42,34,.08)')
   })
-  test('breakpoints 480, 768, 1080', () => {
-    expect(breakpoints).toEqual({ sm: 480, md: 768, lg: 1080 })
+  test('breakpoints 480, 768, 1120', () => {
+    expect(breakpoints).toEqual({ sm: 480, md: 768, lg: 1120 })
   })
   test('motion 150 / 250 ms, ease-out', () => {
     expect(durations).toEqual({ state: 150, enter: 250 })
     expect(tokens.motion.easing['out']?.value).toBe('ease-out')
   })
-  test('tap target 44, walker buttons 56, icons 20 and 24, content 1080', () => {
-    expect(sizes).toMatchObject({ tap: 44, tapLg: 56, icon: 20, iconBar: 24, monogramMin: 24, content: 1080 })
+  test('tap target 44, walker buttons 56, icons 20 and 24, content 1120', () => {
+    expect(sizes).toMatchObject({ tap: 44, tapLg: 56, icon: 20, iconBar: 24, monogramMin: 24, content: 1120 })
   })
   test('photo aspect 4:3, avatar 1:1', () => {
     expect(aspectRatios.photo).toBeCloseTo(4 / 3)

@@ -8,7 +8,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 export type ButtonSize = 'md' | 'lg'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary is the one navy button on a screen. */
+  /** primary is the one oak-green button on a screen. */
   variant?: ButtonVariant
   /** md is 44 px tall; lg is the walker app's 56 px. */
   size?: ButtonSize
@@ -35,7 +35,7 @@ const variants: Record<ButtonVariant, string> = {
 
 export const buttonClasses = (variant: ButtonVariant = 'primary', size: ButtonSize = 'md', fullWidth = false) =>
   cx(
-    'inline-flex items-center justify-center gap-sm rounded-control px-lg font-sans text-button select-none',
+    'inline-flex items-center justify-center gap-sm rounded-control px-lg font-sans text-button uppercase select-none',
     size === 'lg' ? 'min-h-tap-lg' : 'min-h-tap',
     'min-w-tap',
     fullWidth && 'w-full',
