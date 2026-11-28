@@ -341,6 +341,21 @@ async function handleEvent(c: Tx, ev: StripeEvent): Promise<string> {
       if (cards.some((x) => x.id === pm) && !cards.some((x) => x.isDefault)) await gw.setDefaultCard(customerId, pm)
       return 'card_saved'
     }
+    case 'account.updated': {
+      // WP-6.1: a walker's Connect account changed (onboarding finished, a requirement came due).
+      const acct = str(o.id)
+      if (!acct) return 'no_change'
+      const due = ((((o.requirements ?? {}) as Obj).currently_due ?? []) as unknown[]).filter((x): x is string => typeof x === 'string')
+      const r = await c.query(
+        `update public.walker_profiles
+            set stripe_details_submitted = $2, payouts_enabled = $3, stripe_requirements_due = $4::text[],
+                payouts_enabled_at = case when $3 then coalesce(payouts_enabled_at, now()) else payouts_enabled_at end,
+                connect_updated_at = now()
+          where stripe_connect_id = $1`,
+        [acct, o.details_submitted === true, o.payouts_enabled === true, due],
+      )
+      return r.rowCount ? 'account_updated' : 'unknown_account'
+    }
     default:
       return 'ignored'
   }

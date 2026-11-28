@@ -1,6 +1,6 @@
 'use client'
 import { usePathname } from 'next/navigation'
-import { CalendarClock, ClipboardList, Ellipsis, FileCheck, GraduationCap, House, ScrollText, ShieldAlert, UserRound, Wallet } from 'lucide-react'
+import { ChartColumn, CalendarClock, ClipboardList, Ellipsis, FileCheck, GraduationCap, House, Landmark, LockKeyhole, ScrollText, ShieldAlert, UserRound, Wallet } from 'lucide-react'
 import { Badge, BottomNav, Icon, cx } from '@opc/ui'
 import { WALKER_MORE, WALKER_TABS, walkerMoreFor, walkerTabFor, type WalkerMoreKey, type WalkerTabKey } from './nav'
 
@@ -19,6 +19,9 @@ const MORE_ICONS: Record<WalkerMoreKey, typeof House> = {
   training: GraduationCap,
   documents: FileCheck,
   agreement: ScrollText,
+  metrics: ChartColumn,
+  payout: Landmark,
+  privacy: LockKeyhole,
 }
 
 const railLink = (on: boolean) =>

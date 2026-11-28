@@ -33,6 +33,20 @@ export type ChargeResult =
 
 export type StripeEvent = { id: string; type: string; created: number; livemode: boolean; data: { object: Record<string, unknown> } }
 
+/** A walker's Stripe Connect Express account, as far as payouts care (WP-6.1). Tax details are collected by Stripe. */
+export type ConnectAccount = { id: string; detailsSubmitted: boolean; payoutsEnabled: boolean; requirementsDue: string[] }
+export type TransferInput = {
+  amountCents: number
+  destination: string
+  /** One transfer per key; we pass the payout id plus the attempt number. */
+  idempotencyKey: string
+  /** Every attempt for one payout shares this group, so a retry can find a transfer that went out unrecorded. */
+  transferGroup: string
+  description: string
+  metadata: Record<string, string>
+}
+export type TransferResult = { ok: true; transferId: string } | { ok: false; code: string; message: string }
+
 export interface PaymentsGateway {
   readonly mode: 'stripe' | 'fake'
   createCustomer(input: { email: string | null; name: string | null; householdId: string }): Promise<{ id: string }>
@@ -43,6 +57,12 @@ export interface PaymentsGateway {
   removeCard(customerId: string, paymentMethodId: string): Promise<void>
   charge(input: ChargeInput): Promise<ChargeResult>
   refund(input: { paymentIntentId: string; amountCents: number; idempotencyKey: string }): Promise<{ id: string }>
+  // Connect (WP-6.1, WP-6.2): Express accounts for walkers and weekly transfers to them.
+  createConnectAccount(input: { walkerId: string; email: string | null }): Promise<{ id: string }>
+  createAccountLink(input: { accountId: string; refreshUrl: string; returnUrl: string }): Promise<{ url: string }>
+  retrieveAccount(accountId: string): Promise<ConnectAccount>
+  createTransfer(input: TransferInput): Promise<TransferResult>
+  findTransfer(transferGroup: string): Promise<{ id: string; amountCents: number } | null>
 }
 
 // ---------- configuration ----------
@@ -197,6 +217,48 @@ class StripeGateway implements PaymentsGateway {
     const r = await this.s.refunds.create({ payment_intent: input.paymentIntentId, amount: input.amountCents }, { idempotencyKey: input.idempotencyKey })
     return { id: r.id }
   }
+  async createConnectAccount(input: { walkerId: string; email: string | null }) {
+    const a = await this.s.accounts.create(
+      {
+        type: 'express',
+        country: 'US',
+        email: input.email ?? undefined,
+        business_type: 'individual',
+        capabilities: { transfers: { requested: true } },
+        metadata: { walker_id: input.walkerId },
+      },
+      { idempotencyKey: `connect:${input.walkerId}` },
+    )
+    return { id: a.id }
+  }
+  async createAccountLink(input: { accountId: string; refreshUrl: string; returnUrl: string }) {
+    const l = await this.s.accountLinks.create({ account: input.accountId, refresh_url: input.refreshUrl, return_url: input.returnUrl, type: 'account_onboarding' })
+    return { url: l.url }
+  }
+  async retrieveAccount(accountId: string): Promise<ConnectAccount> {
+    const a = await this.s.accounts.retrieve(accountId)
+    return { id: a.id, detailsSubmitted: Boolean(a.details_submitted), payoutsEnabled: Boolean(a.payouts_enabled), requirementsDue: a.requirements?.currently_due ?? [] }
+  }
+  async createTransfer(input: TransferInput): Promise<TransferResult> {
+    try {
+      const t = await this.s.transfers.create(
+        { amount: input.amountCents, currency: 'usd', destination: input.destination, transfer_group: input.transferGroup, description: input.description, metadata: input.metadata },
+        { idempotencyKey: input.idempotencyKey },
+      )
+      return { ok: true, transferId: t.id }
+    } catch (e) {
+      const se = e as { type?: string; code?: string; message?: string }
+      if (se.type === 'StripeInvalidRequestError' || se.type === 'StripePermissionError') {
+        return { ok: false, code: se.code ?? 'transfer_failed', message: se.message ?? 'The transfer was refused.' }
+      }
+      throw e
+    }
+  }
+  async findTransfer(transferGroup: string) {
+    const list = await this.s.transfers.list({ transfer_group: transferGroup, limit: 1 })
+    const t = list.data[0]
+    return t ? { id: t.id, amountCents: t.amount } : null
+  }
 }
 
 // ---------- the fake ----------
@@ -231,6 +293,11 @@ export class FakeStripe implements PaymentsGateway {
   byIdempotency = new Map<string, ChargeResult>()
   /** Every event the fake would have sent, newest last. Tests post them to the webhook route. */
   events: StripeEvent[] = []
+  accounts = new Map<string, ConnectAccount & { walkerId: string }>()
+  transfers = new Map<string, { id: string; amount: number; destination: string; group: string }>()
+  transfersByKey = new Map<string, TransferResult>()
+  /** Destinations whose transfers the fake refuses, to exercise failures and retries. */
+  failTransfersTo = new Set<string>()
 
   private id(prefix: string) {
     return `${prefix}_fake_${randomBytes(9).toString('hex')}`
@@ -391,6 +458,64 @@ export class FakeStripe implements PaymentsGateway {
     return { id }
   }
 
+  // ---------- Connect ----------
+
+  async createConnectAccount(input: { walkerId: string; email: string | null }) {
+    const existing = [...this.accounts.values()].find((a) => a.walkerId === input.walkerId)
+    if (existing) return { id: existing.id }
+    const id = this.id('acct')
+    this.accounts.set(id, { id, walkerId: input.walkerId, detailsSubmitted: false, payoutsEnabled: false, requirementsDue: ['individual.ssn_last_4', 'external_account', 'tos_acceptance.date'] })
+    return { id }
+  }
+  async createAccountLink(input: { accountId: string; refreshUrl: string; returnUrl: string }) {
+    if (!this.accounts.has(input.accountId)) {
+      this.accounts.set(input.accountId, { id: input.accountId, walkerId: '', detailsSubmitted: false, payoutsEnabled: false, requirementsDue: ['external_account'] })
+    }
+    // The fake's stand-in for Stripe's hosted onboarding is a test page inside the app.
+    const back = new URL(input.returnUrl)
+    return { url: `${back.origin}/walker/payout/test-onboarding?account=${encodeURIComponent(input.accountId)}` }
+  }
+  async retrieveAccount(accountId: string): Promise<ConnectAccount> {
+    const a = this.accounts.get(accountId)
+    if (!a) return { id: accountId, detailsSubmitted: false, payoutsEnabled: false, requirementsDue: ['external_account'] }
+    return { id: a.id, detailsSubmitted: a.detailsSubmitted, payoutsEnabled: a.payoutsEnabled, requirementsDue: [...a.requirementsDue] }
+  }
+  /** Finish the test onboarding (tax details and bank account in Stripe's form) and emit account.updated. */
+  completeOnboarding(accountId: string, payoutsEnabled = true): StripeEvent {
+    const a = this.accounts.get(accountId) ?? { id: accountId, walkerId: '', detailsSubmitted: false, payoutsEnabled: false, requirementsDue: [] }
+    a.detailsSubmitted = true
+    a.payoutsEnabled = payoutsEnabled
+    a.requirementsDue = payoutsEnabled ? [] : ['external_account']
+    this.accounts.set(accountId, a)
+    return this.emit('account.updated', {
+      id: a.id,
+      object: 'account',
+      details_submitted: a.detailsSubmitted,
+      payouts_enabled: a.payoutsEnabled,
+      requirements: { currently_due: a.requirementsDue },
+    })
+  }
+  async createTransfer(input: TransferInput): Promise<TransferResult> {
+    const seen = this.transfersByKey.get(input.idempotencyKey)
+    if (seen) return seen
+    if (!Number.isInteger(input.amountCents) || input.amountCents < 1) throw new Error('Amount must be at least 1 cent')
+    let r: TransferResult
+    if (this.failTransfersTo.has(input.destination)) {
+      r = { ok: false, code: 'balance_insufficient', message: 'Insufficient funds in the Stripe balance (test).' }
+    } else {
+      const id = this.id('tr')
+      this.transfers.set(id, { id, amount: input.amountCents, destination: input.destination, group: input.transferGroup })
+      this.emit('transfer.created', { id, object: 'transfer', amount: input.amountCents, destination: input.destination, transfer_group: input.transferGroup })
+      r = { ok: true, transferId: id }
+    }
+    this.transfersByKey.set(input.idempotencyKey, r)
+    return r
+  }
+  async findTransfer(transferGroup: string) {
+    const t = [...this.transfers.values()].find((x) => x.group === transferGroup)
+    return t ? { id: t.id, amountCents: t.amount } : null
+  }
+
   /** A signed webhook request body and header for an event, as Stripe would send it. */
   signed(ev: StripeEvent, secret = webhookSecret() ?? FAKE_WEBHOOK_SECRET, timestamp?: number) {
     const body = JSON.stringify(ev)
@@ -404,6 +529,10 @@ export class FakeStripe implements PaymentsGateway {
     this.intents.clear()
     this.byIdempotency.clear()
     this.events = []
+    this.accounts.clear()
+    this.transfers.clear()
+    this.transfersByKey.clear()
+    this.failTransfersTo.clear()
   }
 }
 
