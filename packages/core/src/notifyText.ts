@@ -110,6 +110,14 @@ export const notifications = {
   plan_paused_admin: { to: ['admin'], channels: ['email'], title: 'Plan paused', text: () => 'A plan was paused after three failed payments.' },
   payment_failed_admin: { to: ['admin'], channels: ['email'], title: 'Payment failed', text: (v) => `A payment of ${money(v.amountCents)} did not go through.` },
   data_export_ready: { to: ['owner', 'walker'], channels: ['email'], title: 'Your data is ready', text: () => 'Your data download is ready. The link works for 7 days.' },
+  // Owner cancels and reschedules (WP-3.15, P-02, P-03)
+  walk_cancelled: {
+    to: ['owner'],
+    channels: ['push', 'email'],
+    title: 'Walk cancelled',
+    text: (v) => `Your ${v.day} walk at ${v.time} is cancelled.${(v.amountCents ?? 0) > 0 ? ` ${money(v.amountCents)} comes back to you as you chose.` : ''}`,
+  },
+  walk_rescheduled: { to: ['owner'], channels: ['push', 'email'], title: 'Walk moved', text: (v) => `Your walk for ${v.dog} is now ${v.day} at ${end(v.time)}` },
 } satisfies Record<string, Entry>
 
 export type NotificationKind = keyof typeof notifications
