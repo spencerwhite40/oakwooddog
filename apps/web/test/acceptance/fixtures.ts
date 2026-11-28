@@ -309,7 +309,7 @@ export async function walkThrough(shiftId: string, walker: string, dogs: string[
   const st = (await q(`select state from public.shifts where id = $1`, [shiftId]))[0].state
   if (st === 'open') await must(rpc(walker, 'claim_shift', [shiftId, 'board']))
   if (!upTo('arrived')) return
-  await must(rpc(walker, 'mark_arrived', [shiftId, HOME.lat, HOME.lng, false]))
+  if (st !== 'arrived') await must(rpc(walker, 'mark_arrived', [shiftId, HOME.lat, HOME.lng, false]))
   const t0 = Date.now() + 1000
   const pts = [0, 1, 2, 3].map((i) => ({ lat: HOME.lat + i * 0.0005, lng: HOME.lng + i * 0.0004, accuracy_m: 6, recorded_at: new Date(t0 + i * 1000).toISOString() }))
   await must(rpc(walker, 'post_location_points', [shiftId, JSON.stringify(pts)]))
