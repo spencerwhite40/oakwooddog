@@ -5,6 +5,7 @@ const { addLocalDays, localDate, quoteVisit, addHours } = await import('@opc/cor
 const { defaults } = await import('@opc/config')
 const { quoteBooking, bookOneOff, offeredTimes } = await import('@/server/booking')
 const { linesTotal } = await import('@/components/booking/quoteLines')
+const { withUser } = await import('@/lib/db')
 
 // A weekday well ahead, so "now" can be moved freely without touching real time.
 const today = localDate(new Date(), 'America/New_York')
@@ -58,17 +59,30 @@ describe('quote (G-03)', () => {
 })
 
 describe('readiness', () => {
-  it('blocks a dog without 3 photos and a vaccine record', async () => {
-    const o = await readyOwner({ ready: false })
+  it('blocks a dog with fewer than 3 photos', async () => {
+    const o = await readyOwner({ photos: 2 })
     const r = await quoteBooking(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
-    expect(r.ok).toBe(false)
-    if (!r.ok) {
-      expect(r.code).toBe('INTAKE_INCOMPLETE')
-      expect(r.message).toMatch(/3 more photos and a vaccine record/)
-    }
+    expect(r).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
+    if (!r.ok) expect(r.message).toMatch(/Add 3 photos of Biscuit/)
     const b = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
     expect(b.ok).toBe(false)
     expect((await q(`select count(*)::int n from public.orders where household_id = $1`, [o.household]))[0].n).toBe(0)
+  })
+
+  it('blocks a dog with no vaccine record, even when intake is done', async () => {
+    const o = await readyOwner({ vaccine: false })
+    const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
+    expect(r).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE', message: 'Biscuit needs a vaccine record before a walk.' })
+    expect((await q(`select count(*)::int n from public.shifts where household_id = $1`, [o.household]))[0].n).toBe(0)
+  })
+
+  it('books the ready dog of a household whose other dog is not ready yet', async () => {
+    const o = await readyOwner({ dogs: 2 })
+    await q(`delete from public.dog_files where dog_id = $1 and kind = 'vaccine_record'`, [o.dogs[1]])
+    const both = await quoteBooking(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
+    expect(both).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
+    const one = await quoteBooking(o.session, { service: 'walk30', dogIds: [o.dogs[0]], start: await startOn(day) })
+    expect(one.ok).toBe(true)
   })
 
   it('blocks a household that has not finished intake', async () => {
@@ -76,6 +90,19 @@ describe('readiness', () => {
     const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.code).toBe('INTAKE_INCOMPLETE')
+  })
+
+  it('ignores a completed_at the owner wrote without accepting the current terms', async () => {
+    const o = await readyOwner({ intake: false })
+    // Owners can write their own intake_progress row; marking it complete is not enough.
+    await withUser(o.id, (c) =>
+      c.query(`insert into public.intake_progress (household_id, step, completed_steps, completed_at) values ($1, 8, '{1,2,3,4,5,6,7,8}', now())`, [o.household]),
+    )
+    const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
+    expect(r).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
+    if (!r.ok) expect(r.message).toMatch(/Accept the current terms/)
+    await q(`update public.intake_progress set agreements_accepted_at = now(), agreement_versions = '{"ownerTerms":0}' where household_id = $1`, [o.household])
+    expect(await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
   })
 
   it('refuses more than 2 dogs on one visit', async () => {

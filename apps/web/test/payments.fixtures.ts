@@ -34,7 +34,7 @@ export type Owner = {
 }
 
 /** An owner with intake complete and `dogs` ready dogs (3 photos and a vaccine record each). */
-export async function readyOwner(opts: { dogs?: number; ready?: boolean; intake?: boolean; name?: string } = {}): Promise<Owner> {
+export async function readyOwner(opts: { dogs?: number; ready?: boolean; intake?: boolean; name?: string; photos?: number; vaccine?: boolean } = {}): Promise<Owner> {
   const email = `${randomUUID()}@example.test`
   const id = (await q(`insert into auth.users (email, raw_user_meta_data) values ($1, '{"first_name":"Olive","role":"owner"}') returning id`, [email]))[0].id as string
   await q(`update public.profiles set status = 'active' where id = $1`, [id])
@@ -47,18 +47,18 @@ export async function readyOwner(opts: { dogs?: number; ready?: boolean; intake?
   )[0].id as string
   if (opts.intake !== false) {
     await q(
-      `insert into public.intake_progress (household_id, step, completed_steps, completed_at) values ($1, 8, '{1,2,3,4,5,6,7,8}', now())
-       on conflict (household_id) do update set completed_at = now()`,
+      `insert into public.intake_progress (household_id, step, completed_steps, completed_at, agreements_accepted_at, agreement_versions)
+       values ($1, 8, '{1,2,3,4,5,6,7,8}', now(), now(), '{"ownerTerms":1}')
+       on conflict (household_id) do update set completed_at = now(), agreements_accepted_at = now(), agreement_versions = '{"ownerTerms":1}'`,
       [household],
     )
   }
   const dogs: string[] = []
   for (let i = 0; i < (opts.dogs ?? 1); i++) {
     const dog = (await q(`insert into public.dogs (household_id, name, weight_lb) values ($1, $2, 40) returning id`, [household, `${opts.name ?? 'Biscuit'}${i || ''}`]))[0].id as string
-    if (opts.ready !== false) {
-      for (let p = 0; p < 3; p++) await q(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2)`, [dog, `${dog}/p${p}.jpg`])
-      await q(`insert into public.dog_files (dog_id, kind, path) values ($1, 'vaccine_record', $2)`, [dog, `${dog}/v.pdf`])
-    }
+    const photos = opts.photos ?? (opts.ready === false ? 0 : 3)
+    for (let p = 0; p < photos; p++) await q(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2)`, [dog, `${dog}/p${p}.jpg`])
+    if (opts.vaccine ?? opts.ready !== false) await q(`insert into public.dog_files (dog_id, kind, path) values ($1, 'vaccine_record', $2)`, [dog, `${dog}/v.pdf`])
     dogs.push(dog)
   }
   return { id, household, dogs, session: { userId: id, role: 'owner', status: 'active', email, firstName: 'Olive' } }
