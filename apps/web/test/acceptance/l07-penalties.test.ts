@@ -79,7 +79,7 @@ describe('L7 penalty matrix (WP-3.7)', () => {
     await q(`insert into public.strikes (walker_id, kind, created_at) values ($1, 'late_cancel', now() - interval '61 days'), ($1, 'no_show', now() - interval '5 days')`, [f])
     const rf = await release(f, await walk(f, 6))
     expect(rf).toMatchObject({ ok: true, penalized: true })
-    expect(rf.deactivated ?? false).toBe(false)
+    expect((rf as { deactivated?: boolean }).deactivated ?? false).toBe(false)
     expect((await one(`select status from public.profiles where id = $1`, [f])).status).toBe('active')
 
     // A voided strike does not count.
@@ -90,7 +90,7 @@ describe('L7 penalty matrix (WP-3.7)', () => {
     )
     const rg = await release(g, await walk(g, 6))
     expect(rg).toMatchObject({ ok: true, penalized: true })
-    expect(rg.deactivated ?? false).toBe(false)
+    expect((rg as { deactivated?: boolean }).deactivated ?? false).toBe(false)
     expect((await one(`select status from public.profiles where id = $1`, [g])).status).toBe('active')
 
     // No-show: past the grace minutes with no arrival, $25 and a strike, and the owner credited in full.
