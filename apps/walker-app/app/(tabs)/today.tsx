@@ -1,6 +1,8 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
+import type { OfferView } from '@opc/core'
 import { router, useFocusEffect } from 'expo-router'
 import { DEMO_BANNER } from '@/lib/demoApi'
+import { newKey } from '@/lib/queue'
 import { useApp, useLoad } from '@/state/app'
 import { MyShiftCard, ShiftCard } from '@/ui/cards'
 import { money, when } from '@/ui/format'
@@ -10,10 +12,13 @@ import { Banner, Body, Button, Card, Heading, Loading, Price, Row, Screen, Small
 export default function Today() {
   const { api, online, queue } = useApp()
   const { data, error, loading, reload } = useLoad((a) => a.today())
+  const offers = useLoad((a) => a.offers())
+  const reloadOffers = offers.reload
   useFocusEffect(
     useCallback(() => {
       void reload()
-    }, [reload]),
+      void reloadOffers()
+    }, [reload, reloadOffers]),
   )
   if (loading && !data) return <Loading />
   if (!data) return <Screen>{error ? <Banner tone="danger">{error.message}</Banner> : null}</Screen>
@@ -29,6 +34,22 @@ export default function Today() {
           <Banner tone="danger">Your account is paused after missed walks. Contact the office.</Banner>
         ) : data.standing.activeStrikes ? (
           <Banner tone="warning">{`You have ${data.standing.activeStrikes} of ${data.standing.limit} strikes. They clear with time.`}</Banner>
+        ) : null}
+
+        {offers.data?.length ? (
+          <>
+            <Heading>Offered to you</Heading>
+            {offers.data.map((o) => (
+              <OfferCard
+                key={o.offerId}
+                o={o}
+                onDone={() => {
+                  void reload()
+                  void reloadOffers()
+                }}
+              />
+            ))}
+          </>
         ) : null}
 
         <Heading>Next walk</Heading>
@@ -62,5 +83,33 @@ export default function Today() {
         )}
       </Stack>
     </Screen>
+  )
+}
+
+/** P-23: an offer the office sent this walker. Accepting claims it; the key makes a retried tap safe. */
+function OfferCard({ o, onDone }: { o: OfferView; onDone: () => void }) {
+  const { api } = useApp()
+  const [busy, setBusy] = useState<'accept' | 'decline' | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [key] = useState(() => ({ accept: newKey(), decline: newKey() }))
+  const act = async (action: 'accept' | 'decline') => {
+    setBusy(action)
+    setMsg(null)
+    const r = await api.respondOffer(o.offerId, action, key[action])
+    setBusy(null)
+    if (r.body.ok) onDone()
+    else setMsg(r.body.message)
+  }
+  return (
+    <Card>
+      <ShiftCard s={o.shift} />
+      {o.reason ? <Body>{o.reason}</Body> : null}
+      {o.expiresAt ? <Small>{`Offer open until ${when(o.expiresAt)}`}</Small> : null}
+      {msg ? <Banner tone="danger">{msg}</Banner> : null}
+      <Row>
+        <Button label="Accept" busy={busy === 'accept'} disabled={busy != null} onPress={() => void act('accept')} />
+        <Button kind="secondary" label="Decline" busy={busy === 'decline'} disabled={busy != null} onPress={() => void act('decline')} />
+      </Row>
+    </Card>
   )
 }

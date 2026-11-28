@@ -1,4 +1,4 @@
-import { payBreakdown, type AccessView, type ApiResult, type DogView, type EarningsView, type MeView, type MyShiftDetailView, type MyShiftView, type RouteOptionView, type ShiftCardView, type TodayView } from '@opc/core'
+import { payBreakdown, type AccessView, type ApiResult, type DogView, type EarningsView, type MeView, type MyShiftDetailView, type MyShiftView, type OfferView, type RouteOptionView, type ShiftCardView, type TodayView } from '@opc/core'
 import { defaults as defaultConfig, type Config } from '@opc/config'
 import { addLocalDays, localDate, weekStartMonday, destination, toPolyline } from '@opc/core'
 import type { BoardFilters, IncidentBody, PayDetail, Res, ShiftDetail, SignedIn, WalkerApi } from './api'
@@ -61,6 +61,7 @@ export class DemoApi implements WalkerApi {
   private favorites = new Set<string>()
   private completed: { id: string; payCents: number; start: string }[] = []
   private photoN = 0
+  private offerList: OfferView[] = []
   readonly incidents: IncidentBody[] = []
 
   constructor(
@@ -74,6 +75,8 @@ export class DemoApi implements WalkerApi {
       card('demo-open-3', 50, now, { dogCount: 2, dogSizes: ['small', 'large'], payCents: 1517, rateCentsPerHr: 2600, rising: true, area: 'Oakwood, Patterson' }),
     ]
     this.walks.set('demo-mine-1', this.mine('demo-mine-1', 0.25, now))
+    const offered = card('demo-offer-1', 28, now, { area: 'Oakwood, Shafor Park', payCents: 1640 })
+    this.offerList = [{ offerId: 'demo-offer-1', expiresAt: new Date(now.getTime() + 2 * 3600_000).toISOString(), reason: 'You walked these dogs before.', shift: offered }]
   }
 
   private mine(id: string, startIn: number, now: Date, from?: ShiftCardView): DemoWalk {
@@ -203,6 +206,16 @@ export class DemoApi implements WalkerApi {
     this.openWalks = this.openWalks.filter((x) => x.id !== id)
     this.walks.set(id, this.mine(id, 0, this.clock(), b))
     return ok({ lockedPayCents: b.payCents, lockedRateCentsPerHr: b.rateCentsPerHr })
+  }
+  async offers() {
+    return ok(this.offerList)
+  }
+  async respondOffer(id: string, action: 'accept' | 'decline', _key?: string) {
+    const o = this.offerList.find((x) => x.offerId === id)
+    if (!o) return fail('NOT_FOUND', 'This offer has ended.', 404)
+    this.offerList = this.offerList.filter((x) => x.offerId !== id)
+    if (action === 'accept') this.walks.set(o.shift.id, this.mine(o.shift.id, 0, this.clock(), o.shift))
+    return ok({ accepted: action === 'accept' })
   }
   async release(id: string) {
     const w = this.walk(id)

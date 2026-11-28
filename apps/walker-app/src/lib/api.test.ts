@@ -101,3 +101,18 @@ describe('demo mode (W-17)', () => {
     expect((await api.ownerNoShow('demo-mine-1')).body).toEqual({ ok: true, data: { bonusCents: 500, feePct: 100 } })
   })
 })
+
+describe('offers (P-23)', () => {
+  it('demo mode lists an offer, and accepting puts the walk in upcoming', async () => {
+    const api = new DemoApi()
+    const list = await api.offers()
+    expect(list.body.ok && list.body.data.length).toBe(1)
+    if (!list.body.ok) return
+    const o = list.body.data[0]!
+    expect((await api.respondOffer(o.offerId, 'accept', 'key-12345678')).body.ok).toBe(true)
+    const up = await api.myShifts('upcoming')
+    expect(up.body.ok && up.body.data.some((s) => s.id === o.shift.id)).toBe(true)
+    const after = await api.offers()
+    expect(after.body.ok && after.body.data.length).toBe(0)
+  })
+})

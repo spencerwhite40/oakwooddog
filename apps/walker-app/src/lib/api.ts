@@ -8,6 +8,7 @@ import {
   type EarningsView,
   type MeView,
   type MyShiftView,
+  type OfferView,
   type PayBreakdownView,
   type PointOut,
   type RouteOptionView,
@@ -64,6 +65,8 @@ export interface WalkerApi {
   myShifts(tab: 'upcoming' | 'completed' | 'cancelled'): Promise<Res<MyShiftView[]>>
   shift(shiftId: string): Promise<Res<ShiftDetail>>
   claim(shiftId: string): Promise<Res<ClaimView> & { lost?: ClaimLostView }>
+  offers(): Promise<Res<OfferView[]>>
+  respondOffer(offerId: string, action: 'accept' | 'decline', key: string): Promise<Res<unknown>>
   release(shiftId: string, reason: 'schedule' | 'sick' | 'transport' | 'other', key: string): Promise<Res<unknown>>
   routes(shiftId: string): Promise<Res<{ routes: RouteOptionView[]; cached: boolean }>>
   chooseRoute(shiftId: string, choice: { routeOptionId: string } | { own: true }, key: string): Promise<Res<unknown>>
@@ -193,6 +196,8 @@ export class HttpApi implements WalkerApi {
     const lost = !r.body.ok ? (r.body.data as ClaimLostView | undefined) : undefined
     return lost?.nextBest ? { ...r, lost } : r
   }
+  offers = () => this.send<OfferView[]>('GET', '/offers')
+  respondOffer = (id: string, action: 'accept' | 'decline', key: string) => this.send('POST', `/offers/${id}`, { body: { action }, key })
   release = (id: string, reason: 'schedule' | 'sick' | 'transport' | 'other', key: string) => this.send('POST', `/shifts/${id}/release`, { body: { reason }, key })
   routes = (id: string) => this.send<{ routes: RouteOptionView[]; cached: boolean }>('GET', `/shifts/${id}/routes`)
   chooseRoute = (id: string, choice: { routeOptionId: string } | { own: true }, key: string) => this.send('POST', `/shifts/${id}/route-choice`, { body: choice, key })

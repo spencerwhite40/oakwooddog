@@ -130,6 +130,9 @@ export type ShiftCardView = {
   version: number
 }
 
+/** P-23: a walk an admin offered this walker directly, shown like a board card until accepted. */
+export type OfferView = { offerId: string; expiresAt: string | null; reason: string | null; shift: ShiftCardView }
+
 export type MyShiftView = {
   id: string
   state: string
