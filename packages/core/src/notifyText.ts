@@ -94,6 +94,21 @@ export const notifications = {
   support_reply: { to: ['owner', 'walker'], channels: ['email'], title: 'We replied', text: () => 'We replied to your message.' },
   training_required: { to: ['walker'], channels: ['push', 'email'], title: 'Training', text: () => 'Finish training to start taking walks.' },
   deletion_confirm: { to: ['owner', 'walker'], channels: ['email'], title: 'Confirm account deletion', text: () => 'Use the link in this email to confirm deleting your account.' },
+  // Billing (WP-2.7, WP-2.8, WP-2.11, WP-2.12 subject lines from the copy deck I3)
+  receipt: {
+    to: ['owner'],
+    channels: ['email', 'push'],
+    title: 'Your receipt from Oakwood Pet Care',
+    text: (v) => `We charged ${money(v.amountCents)}. Thank you. Your receipt is on the billing page.`,
+  },
+  plan_cancelling: {
+    to: ['owner'],
+    channels: ['email'],
+    title: 'Your plan is ending',
+    text: (v) => `Your plan ends on ${v.end}. Visits until then go ahead as booked.`,
+  },
+  plan_paused_admin: { to: ['admin'], channels: ['email'], title: 'Plan paused', text: () => 'A plan was paused after three failed payments.' },
+  payment_failed_admin: { to: ['admin'], channels: ['email'], title: 'Payment failed', text: (v) => `A payment of ${money(v.amountCents)} did not go through.` },
   data_export_ready: { to: ['owner', 'walker'], channels: ['email'], title: 'Your data is ready', text: () => 'Your data download is ready. The link works for 7 days.' },
 } satisfies Record<string, Entry>
 
