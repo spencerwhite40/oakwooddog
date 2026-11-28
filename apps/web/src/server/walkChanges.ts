@@ -65,7 +65,7 @@ type ShiftRow = {
 }
 
 const SHIFT_SELECT = `select s.id, s.household_id, s.order_id, s.plan_visit_id, s.service_id, sv.code as service_code, s.tier, s.scheduled_start,
-  s.duration_min, s.dog_ids, s.dog_count, s.customer_price_cents, s.state, s.walker_id, s.same_day, s.holiday, s.weather_hold_id
+  s.duration_min, s.dog_ids, s.dog_count, public.shift_price_cents(s.id) as customer_price_cents, s.state, s.walker_id, s.same_day, s.holiday, s.weather_hold_id
   from public.shifts s join public.services sv on sv.id = s.service_id`
 
 /** Why this walk cannot be changed online right now, or null. */

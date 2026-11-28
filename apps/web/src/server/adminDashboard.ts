@@ -54,7 +54,7 @@ export async function loadDashboard(adminId: string, cfg: Config, now = new Date
            (select count(*)::int from public.shifts where scheduled_start >= $1 and scheduled_start < $2 and state <> 'cancelled') as todays_walks,
            (select count(*)::int from public.shifts where state = 'open' and scheduled_start > $3 and scheduled_start <= $4) as open_soon,
            (select count(*)::int from public.incidents where status <> 'resolved') as open_incidents,
-           (select sum(customer_price_cents - coalesce(pay_override_cents, case when state = 'open' then posted_pay_cents else coalesce(locked_pay_cents, posted_pay_cents) end))::bigint
+           (select sum(public.shift_price_cents(id) - coalesce(pay_override_cents, case when state = 'open' then posted_pay_cents else coalesce(locked_pay_cents, posted_pay_cents) end))::bigint
               from public.shifts where scheduled_start >= $1 and scheduled_start < $2 and state not in ('cancelled', 'no_show')) as take,
            (select sum(walker_minutes)::bigint from public.shifts where scheduled_start >= $1 and scheduled_start < $2 and state not in ('cancelled', 'no_show')) as minutes,
            (select count(*)::int from public.meet_greet_requests where status = 'new') as new_requests,

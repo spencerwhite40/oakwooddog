@@ -81,7 +81,7 @@ export async function loadSchedule(adminId: string, f: ScheduleFilter, cfg: Conf
     const rows = (
       await c.query(
         `select s.id, s.scheduled_start, s.duration_min, s.walker_minutes, sv.name as service, sv.code, s.household_id, s.walker_id, s.state::text,
-           s.customer_price_cents, s.posted_pay_cents, s.posted_rate_cents_per_hr, s.locked_pay_cents, s.locked_rate_cents_per_hr, s.pay_override_cents,
+           public.shift_price_cents(s.id) as customer_price_cents, s.posted_pay_cents, s.posted_rate_cents_per_hr, s.locked_pay_cents, s.locked_rate_cents_per_hr, s.pay_override_cents,
            s.weather_hold_id,
            coalesce((select string_agg(d.name, ', ' order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '') as dogs,
            nullif(trim(concat_ws(' ', o.first_name, o.last_name)), '') as owner, nullif(trim(concat_ws(' ', w.first_name, w.last_name)), '') as walker,
@@ -323,7 +323,7 @@ export async function loadShiftDrawer(adminId: string, shiftId: string, cfg: Con
         `select s.*, s.state::text as st, sv.name as service, sv.code, concat_ws(', ', h.address1, h.city) as address,
            coalesce((select string_agg(d.name, ', ' order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '') as dogs,
            nullif(trim(concat_ws(' ', o.first_name, o.last_name)), '') as owner, nullif(trim(concat_ws(' ', w.first_name, w.last_name)), '') as walker
-         from public.shifts s join public.services sv on sv.id = s.service_id join public.households h on h.id = s.household_id
+         from public.shift_rows s join public.services sv on sv.id = s.service_id join public.households h on h.id = s.household_id
          join public.profiles o on o.id = h.owner_id left join public.profiles w on w.id = s.walker_id where s.id = $1`,
         [shiftId],
       )

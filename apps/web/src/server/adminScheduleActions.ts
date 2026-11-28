@@ -35,7 +35,7 @@ async function applyBoost(
   confirmLowTake: boolean,
   floor: number,
 ): Promise<BoostData> {
-  const s = (await c.query(`select walker_minutes, customer_price_cents from public.shifts where id = $1`, [shiftId])).rows[0]
+  const s = (await c.query(`select walker_minutes, public.shift_price_cents(id) as customer_price_cents from public.shifts where id = $1`, [shiftId])).rows[0]
   if (!s) throw new Refused(fail('Walk not found.'))
   const after = boostPreview(rate, s.walker_minutes, s.customer_price_cents)
   if (after.takePerHrCents < floor && !confirmLowTake) {

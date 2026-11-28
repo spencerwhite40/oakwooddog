@@ -50,7 +50,7 @@ export type AffectedWalk = {
   priceCents: number
 }
 
-const AFFECTED_SELECT = `select s.id, s.scheduled_start, s.state::text, sv.name as service, s.customer_price_cents, h.zip,
+const AFFECTED_SELECT = `select s.id, s.scheduled_start, s.state::text, sv.name as service, public.shift_price_cents(s.id) as customer_price_cents, h.zip,
     coalesce((select string_agg(d.name, ', ' order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '') as dogs,
     nullif(trim(concat_ws(' ', o.first_name, o.last_name)), '') as owner, nullif(trim(concat_ws(' ', w.first_name, w.last_name)), '') as walker
   from public.shifts s join public.services sv on sv.id = s.service_id join public.households h on h.id = s.household_id
@@ -205,7 +205,7 @@ async function ownHoldShift(c: Tx, shiftId: string): Promise<OwnShift | null> {
     (
       await c.query(
         `select s.id, s.household_id, s.order_id, s.service_id, sv.code as service_code, sv.name as service_name, s.scheduled_start, s.cancelled_at,
-           s.customer_price_cents, s.dog_ids, s.weather_hold_id, w.reason, w.starts_at, w.ends_at,
+           public.shift_price_cents(s.id) as customer_price_cents, s.dog_ids, s.weather_hold_id, w.reason, w.starts_at, w.ends_at,
            coalesce((select string_agg(d.name, ', ' order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '') as dogs
          from public.shifts s join public.services sv on sv.id = s.service_id join public.weather_holds w on w.id = s.weather_hold_id
          where s.id = $1 and s.household_id = public.my_household_id() and s.state = 'cancelled' and s.cancel_reason = 'weather_hold'`,

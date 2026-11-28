@@ -16,8 +16,11 @@ export const WALKER_MORE = [
   { href: '/walker/profile', label: 'Profile', key: 'profile', blurb: 'What owners see about you' },
   { href: '/walker/standing', label: 'Standing', key: 'standing', blurb: 'Strikes, deductions and the rules' },
   { href: '/walker/training', label: 'Training', key: 'training', blurb: 'The modules and the quiz' },
+  { href: '/walker/metrics', label: 'My numbers', key: 'metrics', blurb: 'Walks, reliability, ratings and pay over time' },
+  { href: '/walker/payout', label: 'Payout account', key: 'payout', blurb: 'Where your weekly pay goes' },
   { href: '/walker/documents', label: 'Documents', key: 'documents', blurb: 'Agreement, background check and payout setup' },
   { href: '/walker/agreement', label: 'Walker agreement', key: 'agreement', blurb: 'Read the terms you signed' },
+  { href: '/walker/settings/privacy', label: 'Privacy and your data', key: 'privacy', blurb: 'Download your data or close your account' },
 ] as const
 
 export type WalkerTabKey = (typeof WALKER_TABS)[number]['key']

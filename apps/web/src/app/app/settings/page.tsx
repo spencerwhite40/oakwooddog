@@ -10,6 +10,7 @@ const LINKS = [
   { href: '/app/notifications', label: 'Notifications', body: 'Every update we sent you, newest first.' },
   { href: '/app/billing', label: 'Billing', body: 'Cards, plan charges and receipts.' },
   { href: '/app/credit', label: 'Credit', body: 'Your balance and how it was earned and used.' },
+  { href: '/app/settings/privacy', label: 'Privacy', body: 'Download your data or delete your account.' },
   { href: '/app/help', label: 'Help', body: 'Answers, and a way to reach us.' },
 ] as const
 

@@ -22,7 +22,7 @@ Choices made while building, where the plan left room or two documents disagreed
 - **Owners can block a walker.** The wireframe skeleton wins over the plan here, which only mentioned asking for a change.
 - **The chat filter blocks "key under" anywhere**, stricter than the plan's example list, because it is the most common way access details leak.
 - **One rating per dog per shift** (`dog_ratings` unique on `shift_id, dog_id`) and **one chat thread per walker per shift** (a replacement walker gets a new thread).
-- **Walkers can technically select `customer_price_cents`** from their own shifts table rows; the app only uses the RPCs that strip it. A column-level grant is a later hardening step.
+- **Walkers cannot read `customer_price_cents`.** Phase 6 (0023) closed this with column grants; the walker screens only ever used the RPCs that strip it.
 - **Services are seeded in migration `0012`**; their prices still come from config.
 - **Admins need a second factor** (A-12 listed it as "decision pending"; the default, required for every admin, was taken). With Supabase Auth it is TOTP; the dev sign-in has none.
 - **Admin first account** comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` through `pnpm --filter @opc/db seed:admin`. The sign-up trigger never grants admin.
@@ -80,3 +80,23 @@ Choices made while building, where the plan left room or two documents disagreed
 - **The app assumes `/api/walker/incidents`** (built separately) takes `{shiftId, type, severity, note, photoPaths}` with an `Idempotency-Key` header, and photos uploaded first through `/api/walker/shifts/{id}/photos`.
 - **Walk photos** go to the Supabase `walk-photos` bucket when Supabase storage is configured, and to the local upload folder otherwise; production refuses the local folder. JPEG or PNG only, 8 MB at most, checked by their first bytes.
 - **App icon and splash are placeholders** drawn from the design tokens by `apps/walker-app/scripts/make-assets.mjs`. Store text, privacy answers, permission strings and review notes are drafts in `docs/store/`; `store:check` keeps the lengths and the permission strings in line with `app.json`.
+
+## Phase 6
+
+- **Payouts wait for an admin.** The hourly payouts job builds last week's batch after 09:00 Oakwood time on Monday, but it sends only payouts an admin approved on D-09 ("Approve payout batch"). Approving sends at once through the same routine the job uses.
+- **No payout account means held, not lost.** A walker who has not finished Stripe onboarding gets a held payout. It goes out on the first hourly run after Stripe reports payouts enabled. A deactivated walker is still paid what they earned.
+- **Negative weeks carry forward.** When deductions are more than earnings, nothing is sent and the shortfall comes off the next week.
+- **No double pay.** Each transfer uses the payout id as its Stripe transfer group and idempotency key, and a run first looks up the group, so a run cut off after Stripe accepted the transfer marks it paid instead of sending again. Failed payouts are retried every 24 hours up to 5 tries; the admin is alerted from the second failure.
+- **The board does not wait for payout setup.** Walkers can claim walks before onboarding (as the plan has it); W-12 and the earnings page show a setup banner.
+- **Payout onboarding lives at `/walker/payout`.** With no Stripe key, `/walker/payout/test-onboarding` stands in for Stripe's hosted page so the flow can be tried end to end. It refuses to work with a real key.
+- **CSV amounts are plain numbers.** Text cells are guarded against spreadsheet formulas; amount cells are not, so negative amounts stay numbers.
+- **Walker pay detail lists walk and late-cancel pay only.** Deductions appear as their own lines.
+- **Walkers cannot read `customer_price_cents`.** Column privileges replace the table grant on `shifts`, and `shift_price_cents()` answers the owner, an admin or a server step. A migration that adds a column to `shifts` must grant select on it.
+- **`write_audit` is limited per role** through `audit_action_roles`. Admins and server steps may write any action.
+- **Data export downloads need the person signed in.** The emailed link holds only the request id; the file is built at download time for its owner and never holds access codes or Stripe ids. An admin confirms each request on D-12 first.
+- **Closing an account needs the typed word DELETE and a sign-in in the last 15 minutes** (`profiles.last_sign_in_at`), since dev auth has no password to ask for again. "Sign in again" signs out and returns to the privacy page.
+- **Unused credit goes back to the card at close,** against the newest card charges. Anything that cannot be refunded that way becomes an admin task.
+- **Erasure runs 30 days after closing** (`deletion.eraseAfterDays`) unless an admin holds it with a reason. Kept records (orders, payouts, incidents, the audit log) stay with their ids and lose names.
+- **CSP keeps `'unsafe-inline'` for scripts** because App Router writes inline bootstrap scripts and nonces would make every page dynamic. Everything else is locked to the app, Stripe, Plausible and the Supabase project.
+- **Whole shift rows are read through `shift_rows`** (migration 0024), a view that runs as the caller, because `select s.*` on the table is refused once the price column is closed. The view returns the price through `shift_price_cents()`, so a walker sees null and the owner or an admin sees the amount. Screens that pick columns use `shift_price_cents(s.id)` the same way.
+- **Nightly jobs run at 08:00 to 09:00 UTC** (3 to 5 a.m. in Oakwood), so "yesterday" in Oakwood time is the finished day.

@@ -151,6 +151,13 @@ async function buildEmail(c: Tx, row: OutboxRow, to: Recipient): Promise<{ mail:
       if (!m) return { skip: 'no reply to send' }
       return render('support_reply', { firstName, subject: m.subject, ref: `#${m.id.replace(/-/g, '').slice(0, 6).toUpperCase()}`, reply: m.body, link: `${site()}/app/help/contact/${m.id}` })
     }
+    case 'data_export_ready': {
+      // WP-6.11: the link holds only the request id; the download checks the signed-in session.
+      const id = str(d.request_id)
+      if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return { skip: 'no request' }
+      const { title, body } = renderNotification('data_export_ready', {})
+      return render('notice', { firstName, title, body, link: `${site()}/account/data-export/${id}`, linkLabel: 'Download your data' })
+    }
   }
   if (!isCatalog(row.kind)) {
     if (row.audience !== 'user') {

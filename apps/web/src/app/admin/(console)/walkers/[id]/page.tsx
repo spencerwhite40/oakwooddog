@@ -6,6 +6,8 @@ import { requireAdmin } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { trainingModules } from '@/content/training'
 import { loadWalker, type WalkerDetail } from '@/server/adminWalkersData'
+import { loadScorecard } from '@/lib/walkerMetrics'
+import { Scorecard } from '@/components/admin/Scorecard'
 import { TICKET_STATUS_LABEL } from '@/server/adminSupportTopics'
 import { BACKGROUND_LABEL, CLAIM_BLOCK_LABEL, DEACTIVATION_LABEL, STRIKE_KIND_LABEL } from '@/server/adminRecordsTypes'
 import { DataTable, nyDate, nyDateTime } from '@/components/admin/DataTable'
@@ -20,6 +22,7 @@ const TABS = [
   { key: 'training', label: 'Training' },
   { key: 'shifts', label: 'Shifts' },
   { key: 'pay', label: 'Pay' },
+  { key: 'scorecard', label: 'Scorecard' },
   { key: 'standing', label: 'Strikes and appeals' },
   { key: 'notes', label: 'Notes' },
 ] as const
@@ -84,6 +87,7 @@ export default async function WalkerDetailPage({ params, searchParams }: { param
       {tab === 'training' ? <Training w={w} modules={trainingModules(cfg).map((m) => ({ key: m.key, title: m.title }))} /> : null}
       {tab === 'shifts' ? <Shifts w={w} /> : null}
       {tab === 'pay' ? <Pay w={w} /> : null}
+      {tab === 'scorecard' ? await ScorecardTab({ adminId: s.userId, walkerId: w.id, cfg }) : null}
       {tab === 'standing' ? <Standing w={w} /> : null}
       {tab === 'notes' ? <WalkerNotes walkerId={w.id} notes={w.notes} /> : null}
     </>
@@ -302,4 +306,10 @@ function Standing({ w }: { w: WalkerDetail }) {
       <p className="text-small text-secondary">An upheld appeal: void the strike here, then close the support request with your answer.</p>
     </div>
   )
+}
+
+/** WP-6.5 on the walker record: the same scorecard as Reports, so the office sees it where it decides. */
+async function ScorecardTab({ adminId, walkerId, cfg }: { adminId: string; walkerId: string; cfg: Awaited<ReturnType<typeof getConfig>> }) {
+  const card = await loadScorecard(adminId, walkerId, cfg)
+  return card ? <Scorecard card={card} /> : <p className="text-body text-secondary">No scorecard yet. It fills in after this walker's first walks.</p>
 }

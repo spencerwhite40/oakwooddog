@@ -103,7 +103,7 @@ export async function listWalks(s: Session, raw: unknown, now = new Date()): Pro
     args.push(f.limit + 1)
     const rows = (
       await c.query(
-        `select s.id, s.scheduled_start, s.state, sv.code, sv.name, s.dog_ids, s.customer_price_cents, s.weather_hold_id,
+        `select s.id, s.scheduled_start, s.state, sv.code, sv.name, s.dog_ids, public.shift_price_cents(s.id) as customer_price_cents, s.weather_hold_id,
                 coalesce((select array_agg(d.name order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '{}') as dog_names,
                 exists (select 1 from public.walker_ratings r where r.shift_id = s.id) as rated,
                 count(*) over ()::int as total
@@ -232,7 +232,7 @@ export async function loadWalk(s: Session, id: string, now = new Date()): Promis
         `select s.*, sv.code, sv.name as service_name,
                 coalesce((select array_agg(d.name order by d.name) from public.dogs d where d.id = any (s.dog_ids)), '{}') as dog_names,
                 h.lat, h.lng
-           from public.shifts s join public.services sv on sv.id = s.service_id join public.households h on h.id = s.household_id
+           from public.shift_rows s join public.services sv on sv.id = s.service_id join public.households h on h.id = s.household_id
           where s.id = $1 and h.owner_id = $2`,
         [id, s.userId],
       )

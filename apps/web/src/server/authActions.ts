@@ -79,6 +79,7 @@ export async function resetAction(_: AuthFormState, fd: FormData): Promise<AuthF
   if (password.length < 12) return { errors: { password: 'Use at least 12 characters' } }
   if (password !== String(fd.get('confirm') ?? '')) return { errors: { confirm: 'The passwords do not match' } }
   if (!has.supabaseAuth()) return { message: 'Password reset is not available yet.' }
+  if (has.db() && !(await underLimit('reset', await clientIp(), 10, 3600))) return { message: 'Too many tries. Try again in an hour.' }
   const sb = await supabase()
   const { error } = await sb.auth.updateUser({ password })
   if (error) return { message: 'This reset link has expired. Ask for a new one.' }

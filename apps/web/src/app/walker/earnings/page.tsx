@@ -1,9 +1,10 @@
-import { ChevronLeft, ChevronRight, Download, Wallet } from 'lucide-react'
-import { Badge, Card, EmptyState, Icon, Money, buttonClasses, cx } from '@opc/ui'
+import { ChevronLeft, ChevronRight, Download, Landmark, Wallet } from 'lucide-react'
+import { Badge, Banner, Card, EmptyState, Icon, Money, buttonClasses, cx } from '@opc/ui'
 import { formatCents } from '@opc/core'
 import { requireRole } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { loadEarnings, weekOf } from '@/lib/walkerEarnings'
+import { loadPayoutAccount } from '@/lib/walkerPayout'
 import { WEEKDAYS, when } from '@/lib/walkerFormat'
 import { PageHead, StatTile } from '@/components/walker/WalkerParts'
 
@@ -18,20 +19,31 @@ const weekday = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return WEEKDAYS[new Date(Date.UTC(y!, m! - 1, d!, 12)).getUTCDay()]!
 }
-const STATUS_WORDS: Record<string, string> = { pending: 'Pending', paid: 'Paid', failed: 'Payout failed' }
+const STATUS_WORDS: Record<string, string> = { pending: 'Pending', paid: 'Paid', failed: 'Payout delayed', held: 'Waiting on payout setup', carried: 'Carried' }
 const REASON_WORDS: Record<string, string> = { late_cancel: 'Late release', no_show: 'Missed walk' }
 
-/** W-09 earnings by week, Monday to Sunday. Payouts themselves come later (Phase 6), so lines read as pending until then. */
+/** W-09 earnings by week, Monday to Sunday. A line reads pending until its weekly payout (WP-6.2) is sent. */
 export default async function EarningsPage({ searchParams }: { searchParams: Promise<{ week?: string }> }) {
   const s = await requireRole('walker')
   const cfg = await getConfig()
   const now = new Date()
   const { week } = await searchParams
   const e = await loadEarnings(s.userId, weekOf(week, now, cfg.timezone), cfg, now)
+  const account = await loadPayoutAccount(s.userId)
   const year = e.weekStart.slice(0, 4)
   return (
     <>
       <PageHead title="Earnings" lead="What you earned each week, after any deductions." />
+      {account && !account.payoutsEnabled ? (
+        <Banner tone="warning" title="Set up payouts to get paid">
+          <span className="flex flex-col gap-xs">
+            <span>Your earnings are safe and wait for you. Connect a bank account through Stripe and they go out on the next payout day.</span>
+            <a href="/walker/payout" className="font-bold underline">
+              {account.connected ? 'Finish payout setup' : 'Set up payouts'}
+            </a>
+          </span>
+        </Banner>
+      ) : null}
       <nav aria-label="Weeks" className="flex items-center justify-between gap-sm">
         <a href={`/walker/earnings?week=${e.prevWeek}`} className={buttonClasses('ghost')}>
           <Icon icon={ChevronLeft} />
@@ -96,10 +108,16 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
       ) : (
         <EmptyState icon={Wallet} title="Nothing earned this week" body="Finished walks show up here with their pay." />
       )}
-      <a href={`/walker/earnings/export?year=${year}`} className={cx(buttonClasses('secondary'), 'self-start')} download>
-        <Icon icon={Download} />
-        Download {year} as a spreadsheet
-      </a>
+      <div className="flex flex-wrap gap-sm">
+        <a href="/walker/earnings/payouts" className={buttonClasses('secondary')}>
+          <Icon icon={Landmark} />
+          Payouts and statements
+        </a>
+        <a href={`/walker/earnings/export?year=${year}`} className={buttonClasses('secondary')} download>
+          <Icon icon={Download} />
+          Download {year} as a spreadsheet
+        </a>
+      </div>
     </>
   )
 }
