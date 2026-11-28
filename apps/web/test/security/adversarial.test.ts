@@ -1,0 +1,94 @@
+import { randomUUID } from 'node:crypto'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { approvedWalker, as, createUser, openShift, ownerWithDog, refused, rpc, sql } from '../../../../packages/db/test/helpers'
+
+/**
+ * S-05 adversarial review. Each test is one attempt to get data or change something the caller must not, and
+ * must fail. Attempts go straight at the database as a Supabase client would (an access token reaches
+ * PostgREST with the caller's role), and through the app's own routes and actions where those exist.
+ * docs/security-review.md lists every attempt, how it was tried and the result.
+ */
+
+const asService = <T>(fn: Parameters<typeof as<T>>[1]) => as({ uid: null, role: 'service_role' }, fn)
+const one = async (text: string, params: unknown[] = []) => (await sql(text, params)).rows[0]
+
+let A: Awaited<ReturnType<typeof ownerWithDog>>
+let B: Awaited<ReturnType<typeof ownerWithDog>>
+let w1: string
+let w2: string
+let admin: string
+
+beforeAll(async () => {
+  A = await ownerWithDog('Ann')
+  B = await ownerWithDog('Ben')
+  w1 = await approvedWalker('Wil')
+  w2 = await approvedWalker('Wes')
+  admin = await createUser('admin', 'Ada')
+})
+
+const claimed = async (hh: string, dog: string, walker: string, hoursOut = 12) => {
+  const id = await openShift(hh, dog, hoursOut)
+  await sql(`update public.shifts set state = 'claimed', walker_id = $2, claimed_at = now() where id = $1`, [id, walker])
+  return id
+}
+
+describe('system steps (finding 1)', () => {
+  it('refuses an owner who cancels another household walk with a weather hold credit', async () => {
+    const s = await openShift(B.hh, B.dog, 72)
+    await refused(as(A.owner, (c) => c.query(`select public.weather_hold_cancel_shift($1, null, 'admin')`, [s])))
+    await refused(as(B.owner, (c) => c.query(`select public.weather_hold_cancel_shift($1, null, 'admin')`, [s])))
+    expect((await one(`select state from public.shifts where id = $1`, [s])).state).toBe('open')
+    expect((await one(`select count(*)::int n from public.credit_ledger where shift_id = $1`, [s])).n).toBe(0)
+  })
+
+  it('refuses a walker who releases another walker, or voids their own strikes, through the injury release', async () => {
+    const s = await claimed(B.hh, B.dog, w2)
+    await refused(as(w1, (c) => c.query(`select public.incident_release_walker($1, $2, null)`, [randomUUID(), w2])))
+    expect((await one(`select state, walker_id from public.shifts where id = $1`, [s]))).toEqual({ state: 'claimed', walker_id: w2 })
+    const late = await openShift(A.hh, A.dog, 96)
+    await sql(`insert into public.strikes (walker_id, kind, shift_id) values ($1, 'late_cancel', $2)`, [w1, late])
+    await sql(`insert into public.deductions (walker_id, amount_cents, reason, shift_id) values ($1, 500, 'late_cancel', $2)`, [w1, late])
+    await refused(as(w1, (c) => c.query(`select public.incident_release_walker($1, $2, $3)`, [randomUUID(), w1, late])))
+    expect((await one(`select voided_at from public.strikes where shift_id = $1`, [late])).voided_at).toBeNull()
+    expect((await one(`select waived_at from public.deductions where shift_id = $1`, [late])).waived_at).toBeNull()
+  })
+
+  it('refuses the weather sweep and a hold apply from a signed-in user, and still runs them for the server', async () => {
+    const hold = (await one(`insert into public.weather_holds (starts_at, ends_at, reason) values (now() + interval '100 days', now() + interval '101 days', 'Ice') returning id`)).id
+    for (const who of [A.owner, w1, admin]) {
+      await refused(as(who, (c) => c.query(`select public.apply_weather_holds()`)))
+      await refused(as(who, (c) => c.query(`select public.weather_hold_apply($1, 'admin')`, [hold])))
+    }
+    expect(await asService(async (c) => (await c.query(`select public.apply_weather_holds() r`)).rows[0].r)).toEqual(expect.objectContaining({ cancelled: expect.any(Number) }))
+  })
+
+  it('still lets an admin declare a hold, which cancels and credits the walks inside it', async () => {
+    const s = await openShift(A.hh, A.dog, 24 * 20)
+    const start = (await one(`select scheduled_start from public.shifts where id = $1`, [s])).scheduled_start as Date
+    const r = await rpc(admin, 'declare_weather_hold', [new Date(start.getTime() - 3600_000), new Date(start.getTime() + 3600_000), 'Ice storm', null])
+    expect(r).toMatchObject({ ok: true })
+    expect((await one(`select state from public.shifts where id = $1`, [s])).state).toBe('cancelled')
+  })
+})
+
+describe('functions a signed-in user can call', () => {
+  // Helpers that read only data every signed-in user may read anyway, and wrappers whose inner function checks.
+  const READ_ONLY_OR_WRAPPER = ['admin_assign_offer', 'cfg', 'cfg_int', 'cfg_num', 'in_weather_hold', 'report_incident']
+  // Still open at this point of the review; each later fix takes its name off this list.
+  const OPEN = ['shift_arrived_at', 'shift_owner', 'support_open_ticket', 'walker_claim_block']
+
+  it('lets anon call none', async () => {
+    const r = await sql(`select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')`)
+    expect(r.rows).toEqual([])
+  })
+
+  it('has every security definer function that a signed-in user can call check who is calling', async () => {
+    const r = await sql(`
+      select distinct p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+       where n.nspname = 'public' and p.prosecdef and p.prorettype <> 'trigger'::regtype
+         and has_function_privilege('authenticated', p.oid, 'execute')
+         and p.prosrc !~ '(auth\\.uid\\(\\)|is_admin\\(\\)|my_role\\(\\)|my_household_id\\(\\)|is_business_owner\\(\\))'
+       order by 1`)
+    expect(r.rows.map((x) => x.proname).filter((n) => !READ_ONLY_OR_WRAPPER.includes(n))).toEqual(OPEN)
+  })
+})
