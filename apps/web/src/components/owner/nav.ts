@@ -17,5 +17,6 @@ export function sectionFor(path: string): OwnerNavKey {
   for (const k of ['book', 'walks', 'dogs', 'billing'] as const)
     if (path.startsWith(`/app/${k}`)) return k
   if (path.startsWith('/app/plans') || path.startsWith('/app/credit')) return 'billing'
+  // household, help, notifications and settings all sit under Account
   return 'account'
 }

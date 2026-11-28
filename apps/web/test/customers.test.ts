@@ -55,10 +55,10 @@ beforeAll(async () => {
     await db().query(`insert into auth.users (email, raw_user_meta_data) values ('casey@example.test', '{"first_name":"Casey","last_name":"Lane","phone":"9375550111"}') returning id`)
   ).rows[0].id
   householdId = (await db().query(`update public.households set address1 = '12 Far Hills Ave', city = 'Oakwood' where owner_id = $1 returning id`, [ownerId])).rows[0].id
-  await db().query(`insert into public.dogs (household_id, name, breed, weight_lb) values ($1, 'Biscuit', 'Beagle', 24), ($1, 'Moose', 'Lab', 70)`, [householdId])
+  await db().query(`insert into public.dogs (household_id, name, breed, weight_lb) values ($1, 'Biscuit', 'Beagle', 24), ($1, 'Moosewood', 'Lab', 70)`, [householdId])
   await db().query(`insert into public.intake_progress (household_id, step, completed_steps) values ($1, 4, '{1,2,3}')`, [householdId])
   requestId = (
-    await db().query(`insert into public.meet_greet_requests (name, email, phone, address, dogs_text) values ('Casey Lane', 'CASEY@example.test', '9375550111', '12 Far Hills Ave', 'Biscuit and Moose') returning id`)
+    await db().query(`insert into public.meet_greet_requests (name, email, phone, address, dogs_text) values ('Casey Lane', 'CASEY@example.test', '9375550111', '12 Far Hills Ave', 'Biscuit and Moosewood') returning id`)
   ).rows[0].id
   await db().query(`insert into auth.users (email, raw_user_meta_data) values ('other-owner@example.test', '{"first_name":"Robin"}')`)
   const c = await db().connect()
@@ -74,9 +74,9 @@ describe('admin customers (WP-2.10, D-05)', () => {
     const all = await searchCustomers(adminId, '')
     expect(all.map((r) => r.ownerName)).toEqual(expect.arrayContaining(['Casey Lane', 'Robin']))
     expect(all.some((r) => r.ownerName === 'Admin')).toBe(false)
-    expect((await searchCustomers(adminId, 'moose')).map((r) => r.householdId)).toEqual([householdId])
-    expect((await searchCustomers(adminId, 'far hills')).map((r) => r.householdId)).toEqual([householdId])
-    expect((await searchCustomers(adminId, '5550111'))[0]).toMatchObject({ householdId, dogNames: ['Biscuit', 'Moose'], intakeDone: false })
+    expect((await searchCustomers(adminId, 'moosewood')).map((r) => r.householdId)).toEqual([householdId])
+    expect((await searchCustomers(adminId, '12 far hills')).map((r) => r.householdId)).toEqual([householdId])
+    expect((await searchCustomers(adminId, '5550111'))[0]).toMatchObject({ householdId, dogNames: ['Biscuit', 'Moosewood'], intakeDone: false })
     // An owner reading through the same function sees only themselves (row-level security).
     expect((await searchCustomers(ownerId, '')).map((r) => r.householdId)).toEqual([householdId])
   })
@@ -86,7 +86,7 @@ describe('admin customers (WP-2.10, D-05)', () => {
     expect(d?.household).toMatchObject({ ownerName: 'Casey Lane', meetGreetStatus: 'none', accessTestPassed: false })
     expect(d?.dogs.map((x) => [x.name, x.sizeClass])).toEqual([
       ['Biscuit', 'medium'],
-      ['Moose', 'large'],
+      ['Moosewood', 'large'],
     ])
     expect(d?.intake).toMatchObject({ step: 4, completedSteps: [1, 2, 3], completedAt: null })
     expect(d?.plans).toEqual([])
