@@ -170,3 +170,5 @@ export type MeetGreetRequest = z.infer<typeof meetGreetRequest>
 export type DogInput = z.infer<typeof dog>
 export type HomeAccessInput = z.infer<typeof homeAccess>
 export type AutoBookRuleInput = z.infer<typeof autoBookRule>
+
+export * from './intake'

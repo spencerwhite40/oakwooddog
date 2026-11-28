@@ -4,6 +4,8 @@ const config: NextConfig = {
   transpilePackages: ['@opc/core', '@opc/config', '@opc/ui', '@opc/design-tokens'],
   serverExternalPackages: ['pg'],
   poweredByHeader: false,
+  // Photo and record uploads go through server actions: up to 3 files of 10 MB each.
+  experimental: { serverActions: { bodySizeLimit: '32mb' } },
   async headers() {
     return [
       {

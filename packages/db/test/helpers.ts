@@ -3,7 +3,7 @@ import pg from 'pg'
 import { inject } from 'vitest'
 import { base } from './globalSetup'
 
-export const pool = new pg.Pool({ ...base, database: inject('dbName'), max: 60 })
+export const pool = new pg.Pool({ ...base, database: process.env.OPC_TEST_DB ?? inject('dbName'), max: 60 })
 
 export type Q = pg.PoolClient
 export type Who = { uid: string | null; role?: 'anon' | 'authenticated' | 'service_role' }

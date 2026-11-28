@@ -43,3 +43,12 @@ Choices made while building, where the plan left room or two documents disagreed
 
 - **The repository is public** at the owner's choice; the plan documents stay out of it (`docs/project/` is ignored). Nothing secret is committed: every key is read from the environment (see `.env.example`).
 - **No GitHub Actions.** The owner asked for none. `pnpm verify` runs type checks, the raw-value lint, unit tests and the database tests locally.
+
+## Phase 2
+
+- **Intake wizard lives at `/welcome`** (skeleton A-05 wins over the plan's `/app/intake`). A household can have up to 4 active dogs; each visit takes up to 2.
+- **Booking never trusts `intake_progress.completed_at`**, which owners can write under row-level security; the booking guard recomputes readiness from the dogs, photos, vaccine records and agreements.
+- **Any signed-in user can call `write_audit`**, but each row records `auth.uid()` as the actor, so a user can only write rows in their own name. Owner actions (home access views) need it. Restricting action names per role is a later hardening step.
+- **Admin routes use `/admin/pricing`, `/admin/customers` and `/admin/credit`** where the skeleton says config, owners and credits; the nav lists them by their skeleton names.
+- **Server action uploads allow 32 MB** so three 10 MB photos fit in one submit.
+- **Each web test file gets its own copy of the run's database** (`create database ... template`), so no file sees another's shifts, walkers or config whatever order vitest picks. The copies are dropped with the run's database at the end.

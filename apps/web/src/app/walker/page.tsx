@@ -1,22 +1,172 @@
-import { Card } from '@opc/ui'
+import { CalendarDays, ClipboardList } from 'lucide-react'
+import { Banner, Card, EmptyState, ProgressBar, buttonClasses } from '@opc/ui'
+import { formatCents, localDate, weekStartMonday } from '@opc/core'
 import { requireRole } from '@/lib/auth'
+import { getConfig } from '@/lib/config'
+import { withUser } from '@/lib/db'
+import { onboardingChecklist, readActiveHolds, readMyShifts, readStanding, readStatus } from '@/lib/walker'
+import { readBoard } from '@/lib/walkerBoard'
+import { readEarnings } from '@/lib/walkerEarnings'
+import { SERVICE_WORDS, clock, localDay, untilWords, when } from '@/lib/walkerFormat'
+import { Checklist, PageHead, ShiftCard, StatTile } from '@/components/walker/WalkerParts'
 
-/** Walker home. Phase 3 builds the board, schedule and earnings. */
-export default async function WalkerHome() {
+export const metadata = { title: 'Today' }
+
+/** W-02: walks starting within this long get a heads-up banner. */
+const SOON_MS = 6 * 3_600_000
+
+/** W-02 Today, or W-01 onboarding until the required steps are done. */
+export default async function WalkerToday({ searchParams }: { searchParams: Promise<{ signed?: string }> }) {
   const s = await requireRole('walker')
+  const { signed } = await searchParams
+  const cfg = await getConfig()
+  const now = new Date()
+  const data = await withUser(s.userId, async (c) => {
+    const status = await readStatus(c, s.userId, cfg)
+    if (!status) return null
+    const list = onboardingChecklist(status)
+    if (!list.complete) return { kind: 'onboarding', status, list } as const
+    const upcoming = await readMyShifts(c, s.userId, 'upcoming', 20)
+    const board = await readBoard(c, cfg, now)
+    const week = await readEarnings(c, s.userId, weekStartMonday(localDate(now, cfg.timezone)), now, cfg)
+    const standing = await readStanding(c, s.userId, cfg, now, status.status === 'deactivated')
+    const holds = await readActiveHolds(c, now)
+    return { kind: 'today', status, list, upcoming, board, week, standing, holds } as const
+  })
+  if (!data) return <PageHead title="Welcome" lead="We could not find your walker profile. Contact the Oakwood team and we will sort it out." />
+  const { status, list } = data
+  const hello = `Hi${status.firstName ? `, ${status.firstName}` : ''}`
+
+  if (data.kind === 'onboarding')
+    return (
+      <>
+        <PageHead title={hello} lead="A few steps before you can take walks." />
+        {signed ? <Banner tone="success">Agreement signed. Thank you.</Banner> : null}
+        <ProgressBar label="Getting started" value={list.items.filter((i) => i.required && i.done).length} max={list.items.filter((i) => i.required).length} valueText={`${list.items.filter((i) => i.required && i.done).length} of ${list.items.filter((i) => i.required).length} done`} />
+        <Checklist items={list.items} />
+      </>
+    )
+
+  const { upcoming, board, week, standing, holds } = data
+  const today = upcoming.filter((u) => localDay(u.start) === localDay(now))
+  const next = upcoming[0]
   return (
-    <main id="main" className="mx-auto flex max-w-content flex-col gap-lg px-md py-xl">
-      <h1 className="font-serif text-title">Hi{s.firstName ? `, ${s.firstName}` : ''}</h1>
-      <Card>
-        <p className="text-body">
-          {s.status === 'pending' ? 'We are reviewing your application. We will email you when you are approved.' : 'Your walker account is ready.'}
-        </p>
-      </Card>
-      <form action="/signout" method="post">
-        <button type="submit" className="min-h-tap text-body underline underline-offset-4">
-          Sign out
-        </button>
-      </form>
-    </main>
+    <>
+      <PageHead title={hello} lead={today.length ? `You have ${today.length} ${today.length === 1 ? 'walk' : 'walks'} today.` : 'No walks on your list today.'} />
+      {signed ? <Banner tone="success">Agreement signed. Thank you.</Banner> : null}
+      {status.status === 'deactivated' ? (
+        <Banner tone="error" title="Your account is paused">
+          You reached {standing.summary.threshold} strikes in {standing.summary.windowDays} days. Your walks went back to the board. The Oakwood team will be in touch.
+        </Banner>
+      ) : null}
+      {holds.map((h) => (
+        <Banner key={h.id} tone="warning" title="Weather hold">
+          Walks from {when(h.startsAt, now)} to {when(h.endsAt, now)} are on hold. Releasing one in that time is free.
+        </Banner>
+      ))}
+      {upcoming
+        .filter((u) => u.state === 'claimed' && u.start.getTime() - now.getTime() < SOON_MS && u.start > now)
+        .map((u) => (
+          <Banner key={u.id} tone="warning" title={`Starts ${untilWords(u.start, now)}`}>
+            {SERVICE_WORDS[u.serviceCode] ?? u.serviceName} at {clock(u.start)}. <a href={`/walker/shifts/${u.id}`} className="underline underline-offset-4">Open the walk</a>
+          </Banner>
+        ))}
+      {status.paused ? <Banner tone="info">You are taking a break from new walks. Switch it off in Availability when you are ready.</Banner> : null}
+
+      <section aria-labelledby="next-h" className="flex flex-col gap-sm">
+        <h2 id="next-h" className="text-heading">
+          Next up
+        </h2>
+        {next ? (
+          <Card className="flex flex-col gap-sm">
+            <p className="text-heading">{SERVICE_WORDS[next.serviceCode] ?? next.serviceName}</p>
+            <p className="text-body">
+              {when(next.start, now)} <span className="text-secondary">({untilWords(next.start, now)})</span>
+            </p>
+            <p className="text-small text-secondary">
+              {next.dogNames.join(' and ') || `${next.dogCount} ${next.dogCount === 1 ? 'dog' : 'dogs'}`}
+              {next.payCents != null ? `, ${formatCents(next.payCents)}` : ''}
+            </p>
+            <a href={`/walker/shifts/${next.id}`} className={buttonClasses('primary', 'lg')}>
+              Open walk details
+            </a>
+          </Card>
+        ) : (
+          <EmptyState
+            icon={ClipboardList}
+            title="Nothing booked yet"
+            body={board.length ? `${board.length} open ${board.length === 1 ? 'walk is' : 'walks are'} on the board.` : 'The board is quiet right now. We will let you know when walks open up.'}
+            action={
+              <a href="/walker/board" className={buttonClasses('primary', 'lg')}>
+                See the open board
+              </a>
+            }
+          />
+        )}
+      </section>
+
+      {today.length > 1 ? (
+        <section aria-labelledby="today-h" className="flex flex-col gap-sm">
+          <h2 id="today-h" className="text-heading">
+            Today
+          </h2>
+          <ul className="flex flex-col gap-sm">
+            {today.map((t) => (
+              <li key={t.id}>
+                <a href={`/walker/shifts/${t.id}`} className="flex min-h-tap-lg items-center justify-between gap-sm rounded-card border border-default bg-surface px-md hover:bg-accent-tint">
+                  <span>
+                    {clock(t.start)} {SERVICE_WORDS[t.serviceCode] ?? t.serviceName}
+                  </span>
+                  <span className="text-small text-secondary">{t.dogNames.join(', ')}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {board.length && !status.claimBlock ? (
+        <section aria-labelledby="near-h" className="flex flex-col gap-sm">
+          <div className="flex items-center justify-between gap-sm">
+            <h2 id="near-h" className="text-heading">
+              Open walks near you
+            </h2>
+            <a href="/walker/board?sort=distance" className="text-body underline underline-offset-4">
+              See all {board.length}
+            </a>
+          </div>
+          <ul className="flex flex-col gap-md">
+            {[...board]
+              .sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99) || a.start.getTime() - b.start.getTime())
+              .slice(0, 3)
+              .map((r) => (
+                <ShiftCard key={r.id} shift={r} now={now} canClaim />
+              ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section aria-label="This week" className="grid grid-cols-2 gap-sm md:grid-cols-3">
+        <StatTile label="This week so far" value={formatCents(week.netCents)} note={`${week.walks} ${week.walks === 1 ? 'walk' : 'walks'}`} />
+        <StatTile label="Open walks" value={board.length} note={<a href="/walker/board" className="underline underline-offset-4">Open the board</a>} />
+        <StatTile
+          label="Strikes"
+          value={`${standing.summary.active} of ${standing.summary.threshold}`}
+          note={<a href="/walker/standing" className="underline underline-offset-4">See your standing</a>}
+        />
+      </section>
+      {!status.availabilityCount ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="Set your weekly hours"
+          body="Owners can book times when a walker is free. Add yours so more walks fit you."
+          action={
+            <a href="/walker/availability" className={buttonClasses('secondary', 'lg')}>
+              Set availability
+            </a>
+          }
+        />
+      ) : null}
+    </>
   )
 }

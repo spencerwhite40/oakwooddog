@@ -2,7 +2,8 @@ import 'server-only'
 import { Resend } from 'resend'
 import { env, has } from './env'
 
-export type Mail = { to: string | string[]; subject: string; text: string; replyTo?: string; tag?: string }
+/** `text` is always sent; `html` is the branded version from src/emails when there is one. */
+export type Mail = { to: string | string[]; subject: string; text: string; html?: string; replyTo?: string; tag?: string }
 export type SentMail = Mail & { id: string; at: string }
 
 /**
@@ -10,7 +11,9 @@ export type SentMail = Mail & { id: string; at: string }
  * (memory plus the server log), which tests read and /dev/mail shows. Mail never blocks a form:
  * a failed send is logged and the caller carries on.
  */
-const outbox: SentMail[] = []
+// Kept on globalThis so every route bundle in one dev server shares the same list (/dev/mail reads it).
+const g = globalThis as typeof globalThis & { __opcDevOutbox?: SentMail[] }
+const outbox: SentMail[] = (g.__opcDevOutbox ??= [])
 export const devOutbox = () => outbox as readonly SentMail[]
 export const clearDevOutbox = () => void outbox.splice(0)
 
@@ -31,6 +34,7 @@ export async function sendMail(m: Mail): Promise<{ ok: boolean; id?: string }> {
       to: m.to,
       subject: m.subject,
       text: m.text,
+      html: m.html,
       replyTo: m.replyTo,
       tags: m.tag ? [{ name: 'kind', value: m.tag }] : undefined,
     })
