@@ -93,8 +93,8 @@ describe('support tickets (WP-2.13)', () => {
     const m = (await db().query(`select sender, body, photo_paths from public.support_messages where ticket_id = $1`, [ticketId])).rows
     expect(m).toEqual([{ sender: 'user', body: 'The gate was left open after the walk.', photo_paths: [expect.stringMatching(new RegExp(`^${ticketId}/.*gate_latch\\.jpg$`))] }])
     expect(devOutbox()).toHaveLength(1)
-    expect(devOutbox()[0]).toMatchObject({ to: 'admin@example.test', replyTo: 'support-owner@example.test', tag: 'support_new' })
-    expect(devOutbox()[0].subject).toContain(ticketRef(ticketId))
+    expect(devOutbox()[0]!).toMatchObject({ to: 'admin@example.test', replyTo: 'support-owner@example.test', tag: 'support_new' })
+    expect(devOutbox()[0]!.subject).toContain(ticketRef(ticketId))
   })
 
   it('validates the form, photos and the walk', async () => {
@@ -111,7 +111,7 @@ describe('support tickets (WP-2.13)', () => {
   it('the public form opens a ticket with no account', async () => {
     const r = await createTicket({ userId: null, name: 'Visitor', email: 'visitor@example.test', topic: 'booking', subject: 'Do you walk on Sundays?', message: 'Thinking of signing up.' })
     expect(r.ok).toBe(true)
-    expect(devOutbox()[0].subject).toContain('Do you walk on Sundays?')
+    expect(devOutbox()[0]!.subject).toContain('Do you walk on Sundays?')
   })
 
   it('row-level security keeps one owner from another owner’s ticket', async () => {
@@ -133,7 +133,7 @@ describe('support tickets (WP-2.13)', () => {
     as(adminId)
     expect(await replyToTicket(ticketId, 'So sorry. I have talked with the walker.\nIt will not happen again.')).toEqual({ ok: true })
     expect(devOutbox()).toHaveLength(1)
-    const mail = devOutbox()[0]
+    const mail = devOutbox()[0]!
     expect(mail).toMatchObject({ to: 'support-owner@example.test', tag: 'support_reply' })
     expect(mail.subject).toContain(ticketRef(ticketId))
     expect(mail.text).toContain('> So sorry. I have talked with the walker.')
@@ -152,7 +152,7 @@ describe('support tickets (WP-2.13)', () => {
   it('the sender can answer in the thread, which reopens it and tells admin', async () => {
     expect(await replyAsSender(ownerId, ticketId, 'Thank you!')).toEqual({ ok: true, ticketId })
     expect((await db().query(`select status::text from public.support_tickets where id = $1`, [ticketId])).rows[0].status).toBe('open')
-    expect(devOutbox()[0]).toMatchObject({ to: 'admin@example.test', subject: expect.stringContaining(`Reply on ${ticketRef(ticketId)}`) })
+    expect(devOutbox()[0]!).toMatchObject({ to: 'admin@example.test', subject: expect.stringContaining(`Reply on ${ticketRef(ticketId)}`) })
     expect((await loadMyTicket(ownerId, ticketId))?.messages.at(-1)).toMatchObject({ sender: 'user', body: 'Thank you!' })
   })
 
@@ -169,8 +169,8 @@ describe('support tickets (WP-2.13)', () => {
     expect(admin?.messages.map((m) => m.sender)).toEqual(['user', 'admin', 'user', 'internal_note'])
     // A later reply email carries only the reply, never the note.
     expect(await replyToTicket(ticketId, 'Glad to help.')).toEqual({ ok: true })
-    expect(devOutbox()[0].text).not.toContain('second warning')
-    expect(devOutbox()[0].html).not.toContain('second warning')
+    expect(devOutbox()[0]!.text).not.toContain('second warning')
+    expect(devOutbox()[0]!.html).not.toContain('second warning')
   })
 
   it('admins filter, assign and close tickets, and each change is audited', async () => {

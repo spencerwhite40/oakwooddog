@@ -42,7 +42,7 @@ describe('email templates (WP-2.12)', () => {
 
   it('a reply keeps its line breaks in the text version', async () => {
     const r = await renderEmail('support_reply', SAMPLE_DATA.support_reply)
-    expect(r.subject).toContain('#A1B2C3')
+    expect(r.subject).toContain('#K7Q2M9')
     expect(r.text).toContain('> Yes, you can move Tuesday to Wednesday.\n> Just reply here and we will do it.')
   })
 })

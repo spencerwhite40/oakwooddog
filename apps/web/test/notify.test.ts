@@ -32,8 +32,8 @@ describe('outbox dispatcher (WP-2.12)', () => {
     const id = await queue(ownerId, 'walker_approved')
     expect(await dispatchOutbox()).toMatchObject({ picked: 1, sent: 1 })
     expect(devOutbox()).toHaveLength(1)
-    expect(devOutbox()[0]).toMatchObject({ to: 'notify-owner@example.test', subject: expect.any(String), tag: 'walker_approved' })
-    expect(devOutbox()[0].html).toMatch(/<html/i)
+    expect(devOutbox()[0]!).toMatchObject({ to: 'notify-owner@example.test', subject: expect.any(String), tag: 'walker_approved' })
+    expect(devOutbox()[0]!.html).toMatch(/<html/i)
     const r = await row(id)
     expect(r).toMatchObject({ status: 'sent', attempts: 1, error: null })
     expect(r.sent_at).not.toBeNull()
@@ -96,7 +96,7 @@ describe('outbox dispatcher (WP-2.12)', () => {
   it('sends admin alerts to the admin address', async () => {
     await queue(null, 'unclaimed_alert', { shift_id: 'x' }, 'admins')
     expect(await dispatchOutbox()).toMatchObject({ sent: 1 })
-    expect(devOutbox()[0].to).toBe('admin@example.test')
+    expect(devOutbox()[0]!.to).toBe('admin@example.test')
   })
 
   it('skips a deleted account', async () => {

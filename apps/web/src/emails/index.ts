@@ -41,6 +41,6 @@ export const SAMPLE_DATA: { [K in EmailKind]: EmailData[K] } = {
   plan_cancelling: { firstName: 'Jordan', endsOn: 'Sunday, Jan 4', site },
   meet_greet_confirmed: { firstName: 'Jordan', when: 'Saturday, Dec 5 at 10 a.m.', site },
   walker_approved: { firstName: 'Riley', site },
-  support_reply: { firstName: 'Jordan', subject: 'Question about my plan', ref: '#A1B2C3', reply: 'Yes, you can move Tuesday to Wednesday.\nJust reply here and we will do it.', link: `${site}/app/help/contact/sample` },
+  support_reply: { firstName: 'Jordan', subject: 'Question about my plan', ref: '#K7Q2M9', reply: 'Yes, you can move Tuesday to Wednesday.\nJust reply here and we will do it.', link: `${site}/app/help/contact/sample` },
   notice: { firstName: 'Jordan', title: 'Credit added', body: 'You have a $25 credit. It applies to your next charge, or you can refund it to your card.', link: `${site}/app/billing` },
 }
