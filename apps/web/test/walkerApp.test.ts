@@ -65,7 +65,7 @@ async function call(h: unknown, o: Opts = {}) {
   if (o.key) headers.set('idempotency-key', o.key)
   let body: BodyInit | undefined
   if (o.raw) {
-    body = o.raw
+    body = new Blob([new Uint8Array(o.raw)])
     headers.set('content-type', 'image/jpeg')
   } else if (o.body !== undefined) {
     body = JSON.stringify(o.body)
