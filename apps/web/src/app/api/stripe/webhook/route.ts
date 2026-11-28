@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { constructEvent, webhookSecret, type StripeEvent } from '@/lib/stripe'
+import { recordWebhookFailure } from '@/lib/alerts'
 import { processStripeEvent } from '@/server/payments'
 
 /**
@@ -32,6 +33,8 @@ export async function POST(req: Request): Promise<Response> {
   } catch (e) {
     // A 500 makes Stripe send it again later; the event row rolled back with the failed transaction.
     console.error('[stripe webhook] failed', event.type, (e as Error).message)
+    // WP-6.7: tell the admin once per event. Signature failures are not alerted: anyone can send those.
+    await recordWebhookFailure(event.id, event.type, (e as Error).message)
     return Response.json({ error: 'failed' }, { status: 500 })
   }
 }

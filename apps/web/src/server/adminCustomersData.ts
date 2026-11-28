@@ -122,7 +122,7 @@ export async function loadCustomer(adminId: string, householdId: string): Promis
     ).rows
     const shifts = (
       await c.query(
-        `select sh.id, sh.scheduled_start, s.name as service, sh.state::text, w.first_name as walker, sh.customer_price_cents
+        `select sh.id, sh.scheduled_start, s.name as service, sh.state::text, w.first_name as walker, public.shift_price_cents(sh.id) as customer_price_cents
          from public.shifts sh join public.services s on s.id = sh.service_id left join public.profiles w on w.id = sh.walker_id
          where sh.household_id = $1 order by sh.scheduled_start desc limit 20`,
         [householdId],

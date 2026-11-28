@@ -15,12 +15,14 @@ const REASON_LABELS: Record<string, string> = {
   outage: 'Service outage',
   short_walk: 'Shorter walk',
   owner_cancel_remainder: 'Cancelled visit',
+  reschedule_difference: 'Moved walk, lower price',
   goodwill: 'A thank you from us',
   admin_adjust: 'Adjustment',
   applied_to_order: 'Used on a payment',
   refunded_to_card: 'Refunded to your card',
   account_close_refund: 'Refunded when the account closed',
   reversal: 'Returned after a failed payment',
+  order_refund: 'Refund of a payment',
 }
 
 export function creditReasonLabel(reason: string): string {

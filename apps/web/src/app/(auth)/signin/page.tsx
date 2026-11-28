@@ -9,6 +9,7 @@ const NOTICES: Record<string, string> = {
   deactivated: 'This account is closed. Contact us if you think that is a mistake.',
   expired: 'You were signed out after a while without activity. Sign in again.',
   verified: 'Your email is confirmed. Sign in to continue.',
+  reauth: 'Sign in again to close your account. You will come straight back.',
 }
 
 /** A-02 sign in. */

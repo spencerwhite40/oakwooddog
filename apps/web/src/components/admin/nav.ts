@@ -3,21 +3,49 @@
  * unlisted is a bug); each phase adds its pages here.
  */
 export const ADMIN_NAV: { label: string; items: { href: string; label: string }[] }[] = [
-  { label: 'Overview', items: [{ href: '/admin', label: 'Dashboard' }] },
+  {
+    label: 'Overview',
+    items: [
+      { href: '/admin', label: 'Dashboard' },
+      { href: '/admin/schedule', label: 'Schedule' },
+      { href: '/admin/tasks', label: 'Tasks' },
+    ],
+  },
+  {
+    label: 'Safety',
+    items: [
+      { href: '/admin/incidents', label: 'Incidents' },
+      { href: '/admin/weather', label: 'Weather holds' },
+    ],
+  },
   {
     label: 'People',
     items: [
       { href: '/admin/customers', label: 'Customers' },
+      { href: '/admin/walkers', label: 'Walkers' },
       { href: '/admin/meet-greet', label: 'Meet and greets' },
       { href: '/admin/support', label: 'Support' },
+      { href: '/admin/data-requests', label: 'Data requests' },
     ],
   },
   {
     label: 'Money',
     items: [
+      { href: '/admin/orders', label: 'Orders' },
       { href: '/admin/credit', label: 'Credit' },
       { href: '/admin/promotions', label: 'Promotions' },
+      { href: '/admin/payouts', label: 'Payouts' },
     ],
   },
-  { label: 'Settings', items: [{ href: '/admin/pricing', label: 'Pricing and settings' }] },
+  { label: 'Reports', items: [{ href: '/admin/reports', label: 'Reports' }] },
+  {
+    label: 'Settings',
+    items: [
+      { href: '/admin/pricing', label: 'Pricing and settings' },
+      { href: '/admin/calendar', label: 'Calendar and service area' },
+      { href: '/admin/content', label: 'Content and training' },
+      { href: '/admin/team', label: 'Team and roles' },
+      { href: '/admin/audit', label: 'Audit log' },
+    ],
+  },
 ]

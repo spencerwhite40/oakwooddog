@@ -1,0 +1,21 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "local" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": { "API_BASE_URL": "http://localhost:3000" }
+    },
+    "preview": {
+      "distribution": "internal",
+      "channel": "preview",
+      "env": { "API_BASE_URL": "https://staging.oakwoodpetcare.example" }
+    },
+    "production": {
+      "channel": "production",
+      "autoIncrement": true,
+      "env": { "API_BASE_URL": "https://oakwoodpetcare.example" }
+    }
+  },
+  "submit": { "production": {} }
+}

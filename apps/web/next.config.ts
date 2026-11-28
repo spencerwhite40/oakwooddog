@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { securityHeaders } from './src/lib/securityHeaders'
 
 const config: NextConfig = {
   transpilePackages: ['@opc/core', '@opc/config', '@opc/ui', '@opc/design-tokens'],
@@ -10,12 +11,7 @@ const config: NextConfig = {
     return [
       {
         source: '/(.*)',
-        headers: [
-          { key: 'X-Content-Type-Options', value: 'nosniff' },
-          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-          { key: 'X-Frame-Options', value: 'DENY' },
-          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(self)' },
-        ],
+        headers: securityHeaders({ dev: process.env.NODE_ENV !== 'production', supabaseUrl: process.env.SUPABASE_URL }),
       },
     ]
   },

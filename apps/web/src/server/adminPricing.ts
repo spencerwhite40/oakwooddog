@@ -75,6 +75,7 @@ export async function saveHoliday(date: string, name: string): Promise<ActionRes
     await c.query(`select public.write_audit('holiday_save', 'holiday', $1, $2, $3, null)`, [input.data.date, before, { date: input.data.date, name: input.data.name }])
   })
   revalidatePath('/admin/pricing')
+  revalidatePath('/admin/calendar')
   return { ok: true }
 }
 
@@ -89,5 +90,6 @@ export async function removeHoliday(date: string): Promise<ActionResult> {
   })
   if (!removed) return fail('That date is not on the list.')
   revalidatePath('/admin/pricing')
+  revalidatePath('/admin/calendar')
   return { ok: true }
 }

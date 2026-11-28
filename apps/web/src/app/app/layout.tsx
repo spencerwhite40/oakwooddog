@@ -2,12 +2,15 @@ import type { ReactNode } from 'react'
 import { Brand, GoldRule, ToastProvider, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
 import { OwnerRail, OwnerTabs } from '@/components/owner/OwnerNav'
+import { Bell } from '@/components/notifications/Bell'
+import { bellData } from '@/server/notifications'
 
 export const dynamic = 'force-dynamic'
 
 /** Owner app shell (WP-2.2): rail on desktop, bottom tabs on phones. Role is checked on every request; row-level security guards the data. */
 export default async function OwnerLayout({ children }: { children: ReactNode }) {
   const s = await requireRole('owner')
+  const bell = await bellData(s)
   return (
     <ToastProvider>
       <a href="#main" className="sr-only focus:not-sr-only">
@@ -18,6 +21,7 @@ export default async function OwnerLayout({ children }: { children: ReactNode })
           <Brand href="/app" />
           <span className="flex-1" />
           <span className="hidden text-small md:inline">{s.firstName ?? s.email}</span>
+          <Bell unread={bell.unread} latest={bell.latest} />
           <form action="/signout" method="post">
             <button type="submit" className={buttonClasses('ghost')}>
               <span className="text-inverse">Sign out</span>

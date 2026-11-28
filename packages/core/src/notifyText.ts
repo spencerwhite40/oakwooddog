@@ -54,6 +54,12 @@ export const notifications = {
     text: () =>
       'Your account was deactivated because it reached 3 strikes within 60 days. Strikes come from cancelling a claimed walk less than 24 hours before it starts or from missing a walk. If you think a strike was a mistake, reply to this email and we will review it.',
   },
+  walker_suspended: {
+    to: ['walker'],
+    channels: ['email'],
+    title: 'Your account is paused',
+    text: () => 'We paused your walker account, so you cannot take walks for now. Any walks you had claimed went back on the board. Reply to this email if you have questions.',
+  },
   payout_sent: { to: ['walker'], channels: ['push', 'email'], title: 'Payout sent', text: (v) => `Your payout of ${money(v.amountCents)} is on its way.` },
   chat_message: { to: ['owner', 'walker'], channels: ['push'], title: 'New message', text: (v) => `New message from ${v.firstName}.` },
   walker_approved: {
@@ -91,6 +97,10 @@ export const notifications = {
   incident_reported: { to: ['admin'], channels: ['push', 'sms'], title: 'Incident reported', text: (v) => `${cap(v.type)} reported on a walk. Open it now.` },
   incident_unacknowledged: { to: ['oncall'], channels: ['sms'], title: 'Incident waiting', text: () => 'Incident not acknowledged for 5 minutes.' },
   incident_owner_update: { to: ['owner'], channels: ['push', 'sms'], title: 'Update about your walk', text: (v) => v.body ?? '' },
+  // Admin operations (WP-3.9 offers, WP-4.13 incidents)
+  shift_offer: { to: ['walker'], channels: ['push', 'email'], title: 'A walk was offered to you', text: (v) => `We offered you a walk: ${v.day} at ${v.time} with ${v.dog}. Accept or decline it in the app.` },
+  incident_walker_update: { to: ['walker'], channels: ['push', 'sms', 'email'], title: 'Update about your report', text: (v) => v.body ?? '' },
+  incident_resolved: { to: ['owner', 'walker'], channels: ['push', 'email'], title: 'Incident closed', text: () => 'We have closed the report about this walk. Thank you for your patience.' },
   support_reply: { to: ['owner', 'walker'], channels: ['email'], title: 'We replied', text: () => 'We replied to your message.' },
   training_required: { to: ['walker'], channels: ['push', 'email'], title: 'Training', text: () => 'Finish training to start taking walks.' },
   deletion_confirm: { to: ['owner', 'walker'], channels: ['email'], title: 'Confirm account deletion', text: () => 'Use the link in this email to confirm deleting your account.' },
@@ -110,6 +120,20 @@ export const notifications = {
   plan_paused_admin: { to: ['admin'], channels: ['email'], title: 'Plan paused', text: () => 'A plan was paused after three failed payments.' },
   payment_failed_admin: { to: ['admin'], channels: ['email'], title: 'Payment failed', text: (v) => `A payment of ${money(v.amountCents)} did not go through.` },
   data_export_ready: { to: ['owner', 'walker'], channels: ['email'], title: 'Your data is ready', text: () => 'Your data download is ready. The link works for 7 days.' },
+  // Owner cancels and reschedules (WP-3.15, P-02, P-03)
+  walk_cancelled: {
+    to: ['owner'],
+    channels: ['push', 'email'],
+    title: 'Walk cancelled',
+    text: (v) => `Your ${v.day} walk at ${v.time} is cancelled.${(v.amountCents ?? 0) > 0 ? ` ${money(v.amountCents)} comes back to you as you chose.` : ''}`,
+  },
+  walk_rescheduled: { to: ['owner'], channels: ['push', 'email'], title: 'Walk moved', text: (v) => `Your walk for ${v.dog} is now ${v.day} at ${end(v.time)}` },
+  owner_no_show: {
+    to: ['owner'],
+    channels: ['push', 'email'],
+    title: 'No one was home',
+    text: (v) => `Your walker waited 15 minutes at the door for ${v.dog} and no one answered. The no-show fee of ${money(v.amountCents)} applies.`,
+  },
 } satisfies Record<string, Entry>
 
 export type NotificationKind = keyof typeof notifications

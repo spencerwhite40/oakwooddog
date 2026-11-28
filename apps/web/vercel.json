@@ -1,0 +1,57 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/notifications",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/incidents",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/weather",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/autobook",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/unclaimed",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/no-shows",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/pay",
+      "schedule": "*/15 * * * *"
+    },
+    {
+      "path": "/api/cron/billing",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/payouts",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/api/cron/alerts",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/stats",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/cron/retention",
+      "schedule": "30 8 * * *"
+    },
+    {
+      "path": "/api/cron/data-requests",
+      "schedule": "0 9 * * *"
+    }
+  ]
+}

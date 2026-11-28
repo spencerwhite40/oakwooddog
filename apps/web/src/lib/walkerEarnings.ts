@@ -18,7 +18,7 @@ export type EarningLine = {
   payCents: number
   serviceName: string | null
   start: Date | null
-  status: 'pending' | 'paid' | 'failed'
+  status: 'pending' | 'paid' | 'failed' | 'held' | 'carried'
 }
 
 export type DeductionLine = {
@@ -169,7 +169,8 @@ export async function earningsCsv(uid: string, year: number, cfg: Config): Promi
     ).rows
     const kindWords: Record<string, string> = { shift: 'Walk', cancellation_pay: 'Late cancel pay', deduction: 'Deduction' }
     const out = [['Date', 'Type', 'Service', 'Amount (USD)', 'Status'].join(',')]
-    for (const r of rows) out.push([r.day, kindWords[r.kind] ?? r.kind, r.service, dollars(r.cents), r.status].map(csvCell).join(','))
+    // The amount is our own number, so it is not formula-guarded (a deduction's minus sign stays a number).
+    for (const r of rows) out.push([csvCell(r.day), csvCell(kindWords[r.kind] ?? r.kind), csvCell(r.service), dollars(r.cents), csvCell(r.status)].join(','))
     return out.join('\r\n') + '\r\n'
   })
 }
@@ -233,7 +234,7 @@ export async function loadPayDetail(uid: string, shiftId: string, cfg: Config): 
       await c.query(
         `select pl.kind::text as kind, pl.pay_cents, pl.earned_on::text as earned_on, coalesce(po.status::text, 'pending') as status
            from public.payout_lines pl left join public.payouts po on po.id = pl.payout_id
-          where pl.walker_id = $1 and pl.shift_id = $2 order by pl.created_at`,
+          where pl.walker_id = $1 and pl.shift_id = $2 and pl.kind in ('shift', 'cancellation_pay') order by pl.created_at`,
         [uid, shiftId],
       )
     ).rows

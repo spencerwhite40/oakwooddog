@@ -1,7 +1,7 @@
 import 'server-only'
 import type { Config, SizeClass } from '@opc/config'
 import { payBreakdown, releaseQuote, type PayBreakdown, type ReleaseQuote } from '@opc/core'
-import { rpc, withUser, type RpcResult, type Tx } from './db'
+import { rpc, withService, withUser, type RpcResult, type Tx } from './db'
 import { readBoard, type BoardShift } from './walkerBoard'
 
 /**
@@ -29,20 +29,27 @@ export type ReleaseReasonValue = (typeof RELEASE_REASONS)[number]['value']
 export const releaseShiftAs = (uid: string, shiftId: string, reason: ReleaseReasonValue) =>
   withUser(uid, (c) => rpc<{ penalized: boolean; deactivated: boolean }>(c, 'release_shift', [shiftId, reason]))
 
-async function inHold(c: Tx, start: Date) {
-  return (
-    await c.query(`select exists (select 1 from public.weather_holds where lifted_at is null and $1 >= starts_at and $1 < ends_at) as h`, [start])
-  ).rows[0].h as boolean
+/**
+ * Whether a weather hold covers this walk, ZIP-limited holds included, exactly as release_shift decides it.
+ * Service role only to read the household's ZIP; callers have already checked the walk is the walker's.
+ */
+async function inHold(shiftId: string) {
+  return withService(
+    async (c) =>
+      (
+        await c.query(
+          `select public.in_weather_hold(s.scheduled_start, h.zip) as h from public.shifts s join public.households h on h.id = s.household_id where s.id = $1`,
+          [shiftId],
+        )
+      ).rows[0]?.h === true,
+  )
 }
 
 /** P-13: what releasing would cost right now. Null when the walk is not the walker's to release. */
 export async function releasePreview(uid: string, shiftId: string, cfg: Config, now = new Date()): Promise<ReleaseQuote | null> {
-  return withUser(uid, async (c) => {
-    const s = (await c.query(`select scheduled_start, state from public.shifts where id = $1 and walker_id = $2`, [shiftId, uid])).rows[0]
-    if (!s || s.state !== 'claimed') return null
-    const start = new Date(s.scheduled_start)
-    return releaseQuote(start, now, await inHold(c, start), cfg)
-  })
+  const s = await withUser(uid, async (c) => (await c.query(`select scheduled_start, state from public.shifts where id = $1 and walker_id = $2`, [shiftId, uid])).rows[0])
+  if (!s || s.state !== 'claimed') return null
+  return releaseQuote(new Date(s.scheduled_start), now, await inHold(shiftId), cfg)
 }
 
 export async function setFavorite(uid: string, shiftId: string, on: boolean) {
@@ -141,7 +148,7 @@ export async function loadShiftDetail(
           specialInstructions: (d.special_instructions as string) ?? null,
           medications: (d.medications as string) ?? null,
         })),
-        release: s.state === 'claimed' ? releaseQuote(start, now, await inHold(c, start), cfg) : null,
+        release: s.state === 'claimed' ? releaseQuote(start, now, await inHold(shiftId), cfg) : null,
       }
     }
     if (mine.code === 'ACCESS_WINDOW_CLOSED') return { kind: 'past', id: shiftId }
