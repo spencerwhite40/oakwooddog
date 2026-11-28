@@ -1,3 +1,4 @@
+import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { approvedWalker, as, createUser, openShift, ownerWithDog, pool, refused, rpc, sql } from '../../../../packages/db/test/helpers'
@@ -11,7 +12,7 @@ import { approvedWalker, as, createUser, openShift, ownerWithDog, pool, refused,
 
 const asService = <T>(fn: Parameters<typeof as<T>>[1]) => as({ uid: null, role: 'service_role' }, fn)
 /** A transaction as a Supabase access token with these claims would run it through PostgREST. */
-async function withClaims<T>(claims: Record<string, unknown>, fn: (c: Awaited<ReturnType<typeof pool.connect>>) => Promise<T>): Promise<T> {
+async function withClaims<T>(claims: Record<string, unknown>, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
   const c = await pool.connect()
   try {
     await c.query('begin')

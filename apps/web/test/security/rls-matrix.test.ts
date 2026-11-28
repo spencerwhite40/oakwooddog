@@ -1,3 +1,4 @@
+import type pg from 'pg'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { approvedWalker, createUser, ownerWithDog, pool, sql } from '../../../../packages/db/test/helpers'
@@ -288,7 +289,7 @@ async function seed() {
 
 // ---------- running a caller ----------
 
-type Q = Awaited<ReturnType<typeof pool.connect>>
+type Q = pg.PoolClient
 
 /** One transaction as the caller, rolled back at the end. With writes, triggers are off (see top). */
 async function asCaller<T>(who: Who, writes: boolean, fn: (c: Q) => Promise<T>): Promise<T> {
