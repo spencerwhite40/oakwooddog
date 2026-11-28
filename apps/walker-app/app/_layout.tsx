@@ -11,6 +11,7 @@ import {
   CormorantGaramond_600SemiBold,
   CormorantGaramond_700Bold,
 } from '@expo-google-fonts/cormorant-garamond'
+import { PinyonScript_400Regular } from '@expo-google-fonts/pinyon-script'
 import { fontFamilies } from '@opc/design-tokens/native'
 import { AppProvider } from '@/state/app'
 import { shiftFromNotification } from '@/native/push'
@@ -25,6 +26,7 @@ const FONTS = {
   [fontFamilies.serif['500']]: CormorantGaramond_500Medium,
   [fontFamilies.serif['600']]: CormorantGaramond_600SemiBold,
   [fontFamilies.serif['700']]: CormorantGaramond_700Bold,
+  [fontFamilies.script['400']]: PinyonScript_400Regular,
 }
 
 function NotificationLinks() {

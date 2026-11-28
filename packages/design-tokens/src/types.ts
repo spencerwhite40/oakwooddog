@@ -15,7 +15,7 @@ export interface FontToken {
 }
 
 export interface TypeToken {
-  font: 'serif' | 'sans'
+  font: 'serif' | 'sans' | 'script'
   size: number
   lineHeight: number
   weight: number
@@ -55,7 +55,7 @@ export interface ContrastNote {
 export interface Tokens {
   meta: { name: string; version: string; source: string; note: string }
   color: Record<string, ColorToken>
-  font: { serif: FontToken; sans: FontToken }
+  font: { serif: FontToken; sans: FontToken; script: FontToken }
   type: Record<string, TypeToken>
   typeRules: { minSize: number; maxLineCh: number; largeTextMinRegular: number; largeTextMinBold: number }
   space: Record<string, number>

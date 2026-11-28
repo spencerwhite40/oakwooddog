@@ -94,6 +94,7 @@ export function buildTokensCss(t: Tokens): string {
   out.push('', '/* font */')
   out.push(`--opc-font-serif: ${fontStack(t.font.serif.family, t.font.serif.fallback)};`)
   out.push(`--opc-font-sans: ${fontStack(t.font.sans.family, t.font.sans.fallback)};`)
+  out.push(`--opc-font-script: ${fontStack(t.font.script.family, t.font.script.fallback)};`)
   out.push('', '/* type */')
   for (const [k, v] of Object.entries(t.type)) {
     out.push(`--opc-type-${k}-font: var(--opc-font-${v.font});`)
@@ -141,6 +142,7 @@ export function buildThemeCss(t: Tokens): string {
   out.push('', '/* Fonts */', '--font-*: initial;')
   out.push(`--font-serif: ${fontStack(t.font.serif.family, t.font.serif.fallback)};`)
   out.push(`--font-sans: ${fontStack(t.font.sans.family, t.font.sans.fallback)};`)
+  out.push(`--font-script: ${fontStack(t.font.script.family, t.font.script.fallback)};`)
 
   out.push('', '/* Type scale: text-display, text-title, text-price, text-heading, text-body, text-small (the Secondary style), text-caption, text-button, text-label */')
   out.push('--text-*: initial;')
@@ -216,6 +218,7 @@ export function buildNativeTs(t: Tokens): string {
   const fonts = {
     serif: Object.fromEntries(t.font.serif.weights.map((w) => [String(w), nativeFontName(t.font.serif.family, w)])),
     sans: Object.fromEntries(t.font.sans.weights.map((w) => [String(w), nativeFontName(t.font.sans.family, w)])),
+    script: Object.fromEntries(t.font.script.weights.map((w) => [String(w), nativeFontName(t.font.script.family, w)])),
   }
   const type: Record<string, Record<string, string | number>> = {}
   for (const [k, v] of Object.entries(t.type)) {

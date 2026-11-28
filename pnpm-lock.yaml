@@ -26,6 +26,9 @@ importers:
       '@expo-google-fonts/jost':
         specifier: 0.4.2
         version: 0.4.2
+      '@expo-google-fonts/pinyon-script':
+        specifier: 0.4.1
+        version: 0.4.1
       '@opc/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -293,6 +296,9 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@fontsource/jost':
+        specifier: 5.3.0
+        version: 5.3.0
+      '@fontsource/pinyon-script':
         specifier: 5.3.0
         version: 5.3.0
       '@opc/core':
@@ -980,6 +986,9 @@ packages:
   '@expo-google-fonts/jost@0.4.2':
     resolution: {integrity: sha512-3iFG70tU53VEt+SRz6ItDUH7S8xBv/m2NNfE3aVRfpZgdLus8HmE1Bjib9iAni/nr0hqT06pfL56ahHjCR6uiw==}
 
+  '@expo-google-fonts/pinyon-script@0.4.1':
+    resolution: {integrity: sha512-iNpL4X01gh9Vlc2M9vift7igmN5EuuYYYFYIWeQGpqpJpaJ2NC0vaz6Tk3LsisYz3OxpCUpZDy4RBqK0gQ04Eg==}
+
   '@expo/cli@58.1.22':
     resolution: {integrity: sha512-4hZuA2DkV7dQyXkOk0Ek1NzePRGRTxy6bFQqK12k8xYSsv1R5nGLiAu8kDWyNuA9BP4ORN7vOfkuTUnMGRhS6Q==}
     hasBin: true
@@ -1186,6 +1195,9 @@ packages:
 
   '@fontsource/jost@5.3.0':
     resolution: {integrity: sha512-lORv5y49hSoLVxjGb0qNuBzXvnaNYI3B94200uGPGJFei8fao6d6LLz2ziWbOZubGfZnibzuT6GVNX8fBw8WQQ==}
+
+  '@fontsource/pinyon-script@5.3.0':
+    resolution: {integrity: sha512-ilhy4l5apzyDkfuKb7PZBUT5Sf6nfxucdXT5TQ0wQDyWtDPlouLy1lQq3lMEPk1lPsHHVrd11EkPnEG8FqDgUA==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -5036,6 +5048,8 @@ snapshots:
 
   '@expo-google-fonts/jost@0.4.2': {}
 
+  '@expo-google-fonts/pinyon-script@0.4.1': {}
+
   '@expo/cli@58.1.22(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-constants@58.0.16)(expo-font@58.0.12(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(expo-router@58.0.33)(expo@58.0.25)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)':
     dependencies:
       2g: 1.0.1(typescript@5.9.3)
@@ -5423,6 +5437,8 @@ snapshots:
   '@fontsource/cormorant-garamond@5.3.0': {}
 
   '@fontsource/jost@5.3.0': {}
+
+  '@fontsource/pinyon-script@5.3.0': {}
 
   '@img/colour@1.1.0':
     optional: true

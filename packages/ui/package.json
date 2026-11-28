@@ -18,6 +18,7 @@
   "dependencies": {
     "@fontsource/cormorant-garamond": "5.3.0",
     "@fontsource/jost": "5.3.0",
+    "@fontsource/pinyon-script": "5.3.0",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",
     "clsx": "^2.1.1",

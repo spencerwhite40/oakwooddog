@@ -7,24 +7,24 @@ import { tokens, colors, typography, space, radii, shadows, durations, breakpoin
 
 describe('color table (design system, Color)', () => {
   const doc: Record<string, string> = {
-    'bg-page': '#F8F4EC',
+    'bg-page': '#F8F5EE',
     'bg-surface': '#FFFDF9',
-    'bg-inverse': '#1F3B2D',
-    'bg-inverse-deep': '#15281F',
-    'text-primary': '#1A2A22',
-    'text-secondary': '#565F59',
+    'bg-inverse': '#172648',
+    'bg-inverse-deep': '#0F1A33',
+    'text-primary': '#16213A',
+    'text-secondary': '#4F5872',
     'text-inverse': '#FFFDF9',
-    'border-default': '#E3DACA',
-    accent: '#B4925A',
-    'accent-tint': '#F1E9D8',
-    'action-primary': '#1F3B2D',
+    'border-default': '#E2DCCD',
+    accent: '#C2A05A',
+    'accent-tint': '#F2EAD6',
+    'action-primary': '#172648',
     'action-danger': '#8F2D2A',
     success: '#2F6B47',
     'success-tint': '#E5EEE6',
     warning: '#96671C',
     'warning-tint': '#F5ECD9',
     'danger-tint': '#F4E3DE',
-    'focus-ring': '#1F3B2D',
+    'focus-ring': '#172648',
   }
   test.each(Object.entries(doc))('%s is %s', (name, hex) => {
     expect(tokens.color[name]?.value).toBe(hex)
@@ -41,18 +41,19 @@ describe('color table (design system, Color)', () => {
   })
 
   test('native constants carry the same values', () => {
-    expect(colors.bgPage).toBe('#F8F4EC')
+    expect(colors.bgPage).toBe('#F8F5EE')
     expect(colors.actionDanger).toBe('#8F2D2A')
     expect(Object.keys(colors)).toHaveLength(Object.keys(tokens.color).length)
   })
 })
 
 describe('type scale (design system, Type)', () => {
-  const doc: [string, 'serif' | 'sans', number, number, number][] = [
+  const doc: [string, 'serif' | 'sans' | 'script', number, number, number][] = [
     ['display', 'serif', 52, 56, 500],
     ['title', 'serif', 38, 44, 500],
     ['price', 'serif', 30, 34, 600],
     ['heading', 'serif', 24, 30, 600],
+    ['flourish', 'script', 40, 48, 400],
     ['body', 'sans', 16, 26, 400],
     ['secondary', 'sans', 14, 22, 400],
     ['caption', 'sans', 12, 16, 500],
@@ -68,6 +69,7 @@ describe('type scale (design system, Type)', () => {
   test('families and minimum size', () => {
     expect(tokens.font.serif.family).toBe('Cormorant Garamond')
     expect(tokens.font.sans.family).toBe('Jost')
+    expect(tokens.font.script.family).toBe('Pinyon Script')
     for (const t of Object.values(tokens.type)) expect(t.size).toBeGreaterThanOrEqual(tokens.typeRules.minSize)
     expect(tokens.typeRules).toMatchObject({ minSize: 12, maxLineCh: 65 })
   })

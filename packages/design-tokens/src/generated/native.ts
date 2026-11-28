@@ -2,25 +2,25 @@
 
 /** Semantic colors (camelCase of the token name). */
 export const colors = {
-  bgPage: '#F8F4EC',
+  bgPage: '#F8F5EE',
   bgSurface: '#FFFDF9',
-  bgInverse: '#1F3B2D',
-  bgInverseDeep: '#15281F',
-  textPrimary: '#1A2A22',
-  textSecondary: '#565F59',
+  bgInverse: '#172648',
+  bgInverseDeep: '#0F1A33',
+  textPrimary: '#16213A',
+  textSecondary: '#4F5872',
   textInverse: '#FFFDF9',
-  borderDefault: '#E3DACA',
-  borderControl: '#565F59',
-  accent: '#B4925A',
-  accentTint: '#F1E9D8',
-  actionPrimary: '#1F3B2D',
+  borderDefault: '#E2DCCD',
+  borderControl: '#4F5872',
+  accent: '#C2A05A',
+  accentTint: '#F2EAD6',
+  actionPrimary: '#172648',
   actionDanger: '#8F2D2A',
   success: '#2F6B47',
   successTint: '#E5EEE6',
   warning: '#96671C',
   warningTint: '#F5ECD9',
   dangerTint: '#F4E3DE',
-  focusRing: '#1F3B2D',
+  focusRing: '#172648',
   focusRingInverse: '#FFFDF9'
 } as const
 
@@ -35,6 +35,9 @@ export const fontFamilies = {
     '400': 'Jost-Regular',
     '500': 'Jost-Medium',
     '700': 'Jost-Bold'
+  },
+  script: {
+    '400': 'PinyonScript-Regular'
   }
 } as const
 
@@ -45,6 +48,12 @@ export const typography = {
     fontSize: 52,
     lineHeight: 56,
     fontWeight: '500'
+  },
+  flourish: {
+    fontFamily: 'PinyonScript-Regular',
+    fontSize: 40,
+    lineHeight: 48,
+    fontWeight: '400'
   },
   title: {
     fontFamily: 'CormorantGaramond-Medium',
