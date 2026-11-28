@@ -21,6 +21,7 @@ const REASON_LABELS: Record<string, string> = {
   refunded_to_card: 'Refunded to your card',
   account_close_refund: 'Refunded when the account closed',
   reversal: 'Returned after a failed payment',
+  order_refund: 'Refund of a payment',
 }
 
 export function creditReasonLabel(reason: string): string {
