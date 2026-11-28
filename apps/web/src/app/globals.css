@@ -1,0 +1,38 @@
+@import "@opc/ui/styles.css";
+
+/* Scan the web app's own source for class names too. */
+@source "../";
+
+@layer base {
+  .prose-legal h2 {
+    @apply mt-lg mb-sm font-serif text-heading;
+  }
+  .prose-legal p,
+  .prose-legal ul {
+    @apply mb-md;
+  }
+  .prose-legal ul {
+    @apply list-disc pl-lg;
+  }
+  .prose-legal li {
+    @apply mb-xs;
+  }
+  .prose-legal a {
+    @apply underline underline-offset-4;
+  }
+  .prose-legal table {
+    @apply mb-md w-full border-collapse;
+  }
+  .prose-legal th,
+  .prose-legal td {
+    @apply border border-default p-sm text-left;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+}

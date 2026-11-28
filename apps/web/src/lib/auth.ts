@@ -91,9 +91,22 @@ export function homeFor(role: Role) {
 /** For layouts and server actions: the signed-in user with one of these roles, or a redirect. */
 export async function requireRole(...roles: Role[]): Promise<Session> {
   const s = await getSession()
-  if (!s) redirect('/sign-in')
+  if (!s) redirect(roles.length === 1 && roles[0] === 'admin' ? '/admin/signin' : '/signin')
   if (!roles.includes(s.role)) redirect(homeFor(s.role))
-  if (s.status === 'deactivated' && s.role !== 'walker') redirect('/sign-in?reason=deactivated')
+  if (s.status === 'deactivated' && s.role !== 'walker') redirect('/signin?reason=deactivated')
+  return s
+}
+
+/**
+ * Admin pages: an admin session, and with Supabase Auth a second factor (A-12; decision recorded in
+ * docs/decisions.md: required for every admin). Dev sign-in has no second factor and never runs in production.
+ */
+export async function requireAdmin(): Promise<Session> {
+  const s = await requireRole('admin')
+  if (has.supabaseAuth()) {
+    const { data } = await (await supabase()).auth.mfa.getAuthenticatorAssuranceLevel()
+    if (data?.currentLevel !== 'aal2') redirect('/admin/mfa')
+  }
   return s
 }
 

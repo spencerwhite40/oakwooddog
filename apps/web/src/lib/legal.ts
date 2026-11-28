@@ -43,6 +43,24 @@ export async function loadLegal(slug: LegalSlug, cfg: Config): Promise<LegalDoc>
   }
 }
 
+export type TocEntry = { id: string; title: string }
+
+/** Gives every section heading a stable anchor and returns the table of contents (M-12). */
+export function withToc(html: string): { html: string; toc: TocEntry[] } {
+  const toc: TocEntry[] = []
+  const seen = new Map<string, number>()
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, inner: string) => {
+    const title = inner.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').trim()
+    const base = title.toLowerCase().replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section'
+    const n = seen.get(base) ?? 0
+    seen.set(base, n + 1)
+    const id = n ? `${base}-${n + 1}` : base
+    toc.push({ id, title })
+    return `<h2 id="${id}">${inner}</h2>`
+  })
+  return { html: out, toc }
+}
+
 /** Claims the site may not make until they are true (section I3, Operator Guide OG-B-04, OG-B-13). */
 export const BANNED_CLAIMS = [/\binsured\b/i, /\bbonded\b/i, /background[- ]check(ed|s)?\b(?! form)/i, /\baward/i, /\b\d[\d,]*\+?\s+(happy\s+)?(customers|clients|families|dogs walked)\b/i]
 
