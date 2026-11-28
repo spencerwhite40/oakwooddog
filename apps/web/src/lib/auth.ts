@@ -91,9 +91,9 @@ export function homeFor(role: Role) {
 /** For layouts and server actions: the signed-in user with one of these roles, or a redirect. */
 export async function requireRole(...roles: Role[]): Promise<Session> {
   const s = await getSession()
-  if (!s) redirect('/sign-in')
+  if (!s) redirect('/signin')
   if (!roles.includes(s.role)) redirect(homeFor(s.role))
-  if (s.status === 'deactivated' && s.role !== 'walker') redirect('/sign-in?reason=deactivated')
+  if (s.status === 'deactivated' && s.role !== 'walker') redirect('/signin?reason=deactivated')
   return s
 }
 

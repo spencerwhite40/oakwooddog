@@ -1,3 +1,5 @@
+'use client'
+
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { cx, focusRing, stateTransition } from '../lib/styles'
