@@ -2,7 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { devAuthOn, getSession, setDevCookie, supabase } from '@/lib/auth'
-import { rpc, withService } from '@/lib/db'
+import { db, rpc, withService } from '@/lib/db'
 import { env, has } from '@/lib/env'
 import type { AdminRole } from './adminRecordsTypes'
 import { hashInviteToken } from './invites'
@@ -65,7 +65,9 @@ async function createAccount(email: string, a: AcceptInput, metaRole: 'walker' |
   }
   if (devAuthOn()) {
     const id = randomUUID()
-    await withService((c) => c.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta]))
+    // Local dev sign-in only: the stand-in auth.users table is written by the database owner, as seedAdmin does
+    // (the service role may only read it).
+    await db().query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta])
     return { id }
   }
   return { error: 'Accounts cannot be created here yet.' }

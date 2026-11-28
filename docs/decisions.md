@@ -52,3 +52,15 @@ Choices made while building, where the plan left room or two documents disagreed
 - **Admin routes use `/admin/pricing`, `/admin/customers` and `/admin/credit`** where the skeleton says config, owners and credits; the nav lists them by their skeleton names.
 - **Server action uploads allow 32 MB** so three 10 MB photos fit in one submit.
 - **Each web test file gets its own copy of the run's database** (`create database ... template`), so no file sees another's shifts, walkers or config whatever order vitest picks. The copies are dropped with the run's database at the end.
+
+## Admin people and records (migration 0020)
+
+- **Walker applications are the `walker_interest` rows** that `/work-with-us` already writes (rate limited, 5 an hour per connection). 0020 adds status (new, interview, approved, declined), the decision, its reason and the message sent to the applicant.
+- **There is no public walker sign-up**, so approving an applicant without an account sends an invite (A-13 at `/invite/[token]`). Accepting it creates a walker account that is already approved; the agreement, training and payouts still gate the board. An applicant who already has a walker account is approved in place.
+- **One invites table serves admins and walkers.** The emailed token is stored only as a SHA-256 hash, works once and expires after 7 days. The role comes from the invite row, never from the form.
+- **Admin roles are business owner, operations and support** (`profiles.admin_role`). Existing admins became business owners. Only a business owner invites, changes roles or removes admins; the SQL functions refuse self removal, the last admin and the last business owner. Operations and support see the same pages today; finer page limits per role are later work.
+- **P-25 typed confirmation** is the word SUSPEND (walker) or REMOVE (admin). The SQL functions check the word too, so the dialog is a guide, not the guard. Suspending releases the walker's future claimed walks to the board.
+- **Refunds (P-21)** lock the order row for the whole transaction, call Stripe (test mode) or the fake first, then record the refund. Card refunds are capped at the card part still unrefunded; credit refunds at the whole order. Credit refunds use the new ledger reason `order_refund`. The `charge.refunded` webhook skips refunds already recorded by their Stripe id.
+- **Closed days (blackout dates) apply to one-off booking only.** Recurring plan visits are not checked against closed days yet; the admin moves those from the schedule. Booked walks on a newly closed day are counted, not touched.
+- **The service area is edited as numbers** (center and radius) on `/admin/calendar`; a map editor is not built.
+- **Content and training are read only in the admin.** Training modules, the quiz and the FAQ live in `src/content`, so changes ship through code review; `/admin/content` shows them, answers included. Raising `training.version` still asks every walker to retake.
