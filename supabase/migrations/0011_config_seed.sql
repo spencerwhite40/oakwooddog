@@ -16,6 +16,7 @@ insert into public.config (key, value) values
   ('retention', '{"routeMonths":12,"chatMonths":12}'::jsonb),
   ('routes', '{"count":3,"minMeters":1609,"maxMeters":2414,"profile":"walking"}'::jsonb),
   ('service', '{"centerLat":null,"centerLng":null,"oakwoodRadiusMiles":1.5}'::jsonb),
+  ('solo', '{"enabled":false}'::jsonb),
   ('support', '{"replyBusinessDays":1}'::jsonb),
   ('surcharges', '{"sameDayCents":1000,"sameDayHours":12,"holidayCents":1500,"outOfAreaCents":500,"serviceAreaMiles":2}'::jsonb),
   ('timezone', '"America/New_York"'::jsonb),

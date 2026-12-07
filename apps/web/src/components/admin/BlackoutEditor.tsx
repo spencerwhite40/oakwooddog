@@ -39,7 +39,7 @@ export function BlackoutEditor({ blackouts }: { blackouts: BlackoutView[] }) {
                 })
               }
             >
-              Reopen {b.label}
+              Reopen<span className="sr-only"> {b.label}</span>
             </Button>
           </li>
         ))}

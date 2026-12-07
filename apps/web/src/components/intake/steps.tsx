@@ -137,8 +137,8 @@ export function HouseholdFields({ value: v, onChange, errors: e }: { value: Hous
         <legend className="mb-xs text-heading">Emergency contact</legend>
         <p className="text-small text-secondary">Someone we can call if we cannot reach you.</p>
         <div className="grid gap-md sm:grid-cols-2">
-          <TextField label="Name" required value={v.emergencyContactName} onChange={set('emergencyContactName')} error={e.emergencyContactName} />
-          <TextField label="Phone" type="tel" required value={v.emergencyContactPhone} onChange={set('emergencyContactPhone')} error={e.emergencyContactPhone} />
+          <TextField label="Name" autoComplete="off" required value={v.emergencyContactName} onChange={set('emergencyContactName')} error={e.emergencyContactName} />
+          <TextField label="Phone" type="tel" autoComplete="off" required value={v.emergencyContactPhone} onChange={set('emergencyContactPhone')} error={e.emergencyContactPhone} />
         </div>
       </fieldset>
     </>

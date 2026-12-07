@@ -125,7 +125,7 @@ export async function loadSchedule(adminId: string, f: ScheduleFilter, cfg: Conf
     const walkers = (
       await c.query(
         `select p.id, coalesce(nullif(trim(concat_ws(' ', p.first_name, p.last_name)), ''), p.email) as name from public.profiles p
-         where p.role = 'walker' and p.deleted_at is null order by name limit 500`,
+         where public.is_walker_account(p.id) order by name limit 500`,
       )
     ).rows.map((r) => ({ id: r.id as string, name: r.name as string }))
     const households = (

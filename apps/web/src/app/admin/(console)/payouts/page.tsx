@@ -69,16 +69,21 @@ export default async function PayoutsAdmin({ searchParams }: { searchParams: Pro
         <p className="text-body text-secondary">
           {d.payouts.length === 0
             ? 'No payouts for this week yet. The batch is built each Monday at 9 AM for the week before.'
-            : `${d.payouts.length} payouts, ${formatCents(d.payouts.reduce((t, p) => t + p.netCents, 0))} in all. ${waiting.length} waiting for approval.`}
+            : `${d.payouts.length} ${d.payouts.length === 1 ? 'payout' : 'payouts'}, ${formatCents(d.payouts.reduce((t, p) => t + p.netCents, 0))} in all. ${waiting.length} waiting for approval.`}
         </p>
-        <nav aria-label="Other weeks" className="flex flex-wrap gap-sm">
-          {d.batches.map((b) => (
+        {d.batches.length ? (
+          <nav aria-labelledby="other-weeks" className="flex flex-wrap items-center gap-sm">
+            <span id="other-weeks" className="text-small text-secondary">
+              Weeks with payouts:
+            </span>
+            {d.batches.map((b) => (
             <a key={b.periodStart} href={`/admin/payouts?period=${b.periodStart}`} aria-current={b.periodStart === d.periodStart ? 'page' : undefined} className={buttonClasses(b.periodStart === d.periodStart ? 'secondary' : 'ghost', 'md')}>
-              {dayLabel(b.periodStart)}
+              Week of {dayLabel(b.periodStart)}
               {b.failed ? <Badge tone="danger">{b.failed} failed</Badge> : null}
             </a>
           ))}
-        </nav>
+          </nav>
+        ) : null}
       </Card>
 
       <DataTable
@@ -153,7 +158,7 @@ export default async function PayoutsAdmin({ searchParams }: { searchParams: Pro
           />
         </dl>
         <p className={cx('text-small', m.belowFloor ? 'text-danger' : 'text-secondary')}>
-          {m.shifts.length} walks. {m.belowTarget} under the target, {m.belowFloor} under the floor.{' '}
+          {m.shifts.length} {m.shifts.length === 1 ? 'walk' : 'walks'}. {m.belowTarget} under the target, {m.belowFloor} under the floor.{' '}
           <a href="/admin/reports" className="underline underline-offset-4">
             Full margin report
           </a>

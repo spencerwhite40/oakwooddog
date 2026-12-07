@@ -89,7 +89,7 @@ export async function listWalkers(adminId: string, tab: WalkersTab, q = ''): Pro
                 (select count(*)::int from public.strikes s where s.walker_id = p.id and s.voided_at is null and s.expires_at > now()) as active_strikes,
                 (select count(*)::int from public.shifts sh where sh.walker_id = p.id and sh.state = 'complete') as walks
            from public.profiles p join public.walker_profiles w on w.user_id = p.id
-          where p.role = 'walker' and p.status = $1::public.profile_status and p.deleted_at is null
+          where public.is_walker_account(p.id) and p.status = $1::public.profile_status and p.deleted_at is null
             and ($2 = '' or concat_ws(' ', p.first_name, p.last_name, p.email, p.phone) ilike '%' || $2 || '%')
           order by p.first_name nulls last, p.created_at
           limit 300`,
@@ -173,7 +173,7 @@ export async function loadWalker(adminId: string, id: string, cfg: Config): Prom
                 w.max_size_class, w.paused, w.home_lat is not null as home_set, w.training_completed_at, w.training_version,
                 public.walker_claim_block(p.id) as claim_block
            from public.profiles p join public.walker_profiles w on w.user_id = p.id
-          where p.id = $1 and p.role = 'walker'`,
+          where p.id = $1 and public.is_walker_account(p.id)`,
         [id],
       )
     ).rows[0]

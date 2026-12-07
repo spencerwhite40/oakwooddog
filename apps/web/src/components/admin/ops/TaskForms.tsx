@@ -92,7 +92,7 @@ export function TaskActions({ taskId, status, assignedTo, admins }: { taskId: st
   return (
     <div className="flex flex-col gap-lg">
       <section aria-labelledby="close-task" className="flex flex-col gap-sm">
-        <h2 id="close-task" className="text-label">
+        <h2 id="close-task" className="font-sans text-label uppercase text-secondary">
           Close it
         </h2>
         <TextArea id="task-close-note" label="What was done" help="Optional. Kept in the history." rows={2} value={note} onChange={(e) => setNote(e.target.value)} error={errors.note} />
@@ -106,7 +106,7 @@ export function TaskActions({ taskId, status, assignedTo, admins }: { taskId: st
         </div>
       </section>
       <section aria-labelledby="snooze-task" className="flex flex-col gap-sm">
-        <h2 id="snooze-task" className="text-label">
+        <h2 id="snooze-task" className="font-sans text-label uppercase text-secondary">
           Snooze
         </h2>
         <Select
@@ -130,7 +130,7 @@ export function TaskActions({ taskId, status, assignedTo, admins }: { taskId: st
         </div>
       </section>
       <section aria-labelledby="assign-task" className="flex flex-col gap-sm">
-        <h2 id="assign-task" className="text-label">
+        <h2 id="assign-task" className="font-sans text-label uppercase text-secondary">
           Owner
         </h2>
         <Select

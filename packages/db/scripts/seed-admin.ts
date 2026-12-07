@@ -1,7 +1,9 @@
 import pg from 'pg'
 import { seedAdmin } from '../src/seedAdmin'
 
-// Usage: DATABASE_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... pnpm --filter @opc/db seed:admin
+// Usage: DATABASE_URL=... ADMIN_EMAIL=... ADMIN_PASSWORD=... ADMIN_FIRST_NAME=... ADMIN_LAST_NAME=... pnpm --filter @opc/db seed:admin
+// By default the admin is also the only walker (solo launch) and every new walk is assigned to them.
+// Set ADMIN_WALKS=0 for an office-only admin.
 // With SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY set, the account is made through Supabase Auth with the
 // password (production and staging). Without them it goes straight into auth.users (local database only).
 const env = process.env
@@ -35,9 +37,12 @@ try {
           return ((await res.json()) as { id: string }).id
         }
       : undefined,
+    { firstName: env.ADMIN_FIRST_NAME, lastName: env.ADMIN_LAST_NAME, walks: env.ADMIN_WALKS !== '0' },
   )
   await client.query('commit')
   console.log(r.created ? 'Admin created.' : 'Existing account promoted to admin.')
+  if (r.walks) console.log('Solo mode on: this admin is the walker, and every new walk is assigned to them.')
+  if (r.walks && !env.ADMIN_FIRST_NAME) console.warn('Set ADMIN_FIRST_NAME: clients see it as their walker\'s name.')
 } catch (e) {
   await client.query('rollback')
   console.error((e as Error).message)

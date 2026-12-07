@@ -86,7 +86,9 @@ export type MyShiftDetail = {
   lockedPayCents: number
   lockedRateCentsPerHr: number
   breakdown: PayBreakdown
-  address: { address1: string | null; address2: string | null; city: string | null; zip: string | null }
+  address: { address1: string | null; address2: string | null; city: string | null; zip: string | null; lat?: number | null; lng?: number | null }
+  /** Where the live walk is, for the web walk screen. ISO times, null until that step happens. */
+  walk: { arrivedAt: string | null; walkStartedAt: string | null; halfwayDueAt: string | null; halfwayDoneAt: string | null; returnedAt: string | null; routeChosen: boolean }
   ownerFirstName: string | null
   accessMethod: string | null
   accessNotes: Record<string, string | null> | null
@@ -97,6 +99,8 @@ export type MyShiftDetail = {
 export type OpenShiftDetail = { kind: 'open'; shift: BoardShift; breakdown: PayBreakdown }
 /** A walk of theirs that ended more than a day ago: the address is gone, the pay detail stays (W-10). */
 export type PastShiftDetail = { kind: 'past'; id: string }
+
+const isoOrNull = (v: unknown) => (v ? new Date(String(v)).toISOString() : null)
 
 export async function loadShiftDetail(
   uid: string,
@@ -134,6 +138,14 @@ export async function loadShiftDetail(
         lockedRateCentsPerHr: rate,
         breakdown: payBreakdown({ rateCentsPerHr: rate, payCents: pay, walkerMinutes: Number(s.walker_minutes), start, at: claimedAt ?? now, cfg }),
         address: mine.data.address,
+        walk: {
+          arrivedAt: isoOrNull(s.arrived_at),
+          walkStartedAt: isoOrNull(s.walk_started_at),
+          halfwayDueAt: isoOrNull(s.halfway_due_at),
+          halfwayDoneAt: isoOrNull(s.halfway_done_at),
+          returnedAt: isoOrNull(s.returned_at),
+          routeChosen: Boolean(s.route_option_id) || Boolean(s.own_route),
+        },
         ownerFirstName: mine.data.owner?.first_name ?? null,
         accessMethod: mine.data.access_method,
         accessNotes: mine.data.access_notes,

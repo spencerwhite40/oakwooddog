@@ -112,7 +112,7 @@ function Profile({ w }: { w: WalkerDetail }) {
       <Card className="flex flex-col gap-xs">
         <h2 className="text-heading">Numbers</h2>
         <p className="text-body">
-          Rating: {w.ratings.avg != null ? `${w.ratings.avg} of 5 from ${w.ratings.count}` : 'No ratings yet'}
+          Rating: {w.ratings.avg != null ? `${w.ratings.avg} out of 5, from ${w.ratings.count} ${w.ratings.count === 1 ? 'rating' : 'ratings'}` : 'No ratings yet'}
         </p>
         <p className="text-body">Offers: {w.offers.sent ? `${w.offers.accepted} of ${w.offers.sent} accepted (${acceptPct}%)` : 'None sent yet'}</p>
         <p className="text-body">Earned in the last 30 days: {formatCents(w.pay.earned30Cents)}</p>

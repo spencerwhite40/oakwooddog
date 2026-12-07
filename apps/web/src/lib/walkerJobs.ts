@@ -171,7 +171,7 @@ export async function loadCandidates(c: Tx, now: Date, cfg: Config, opts: { only
          from public.profiles p
          join public.walker_profiles w on w.user_id = p.id
          left join public.auto_book_rules r on r.walker_id = p.id
-        where p.role = 'walker' and not w.demo and p.deleted_at is null
+        where public.is_walker_account(p.id) and not w.demo and p.deleted_at is null
           and ($3::boolean is false or (r.enabled and p.status = 'active'))
           and ($4::uuid[] is null or p.id = any ($4::uuid[]))
         order by p.id`,

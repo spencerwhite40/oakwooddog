@@ -1,6 +1,7 @@
 import 'server-only'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
+import { getSession } from './auth'
 import { withService } from './db'
 import { env, has } from './env'
 
@@ -103,22 +104,47 @@ export async function appSessionFor(uid: string): Promise<AppSession | null> {
     async (c) =>
       (
         await c.query(
-          `select p.id, p.role, p.status, p.first_name, p.deleted_at, coalesce(w.demo, false) as demo
+          `select p.id, p.role, p.status, p.first_name, p.deleted_at, coalesce(w.demo, false) as demo, w.user_id is not null as has_walker_profile
              from public.profiles p left join public.walker_profiles w on w.user_id = p.id where p.id = $1`,
           [uid],
         )
       ).rows[0],
   )
-  if (!row || row.deleted_at || row.role !== 'walker') return null
+  if (!row || row.deleted_at) return null
+  // The phone app is for walkers, including an admin who walks (solo launch).
+  if (row.role !== 'walker' && !(row.role === 'admin' && row.has_walker_profile)) return null
   return { userId: row.id, firstName: row.first_name, status: row.status, demo: row.demo }
 }
 
 export async function appSession(req: Request): Promise<AppSession | null> {
   if (!has.db()) return null
   const token = bearerOf(req)
-  if (!token) return null
+  if (!token) return sameOrigin(req) ? cookieSession() : null
   const uid = await userIdForToken(token)
   return uid ? appSessionFor(uid) : null
+}
+
+/**
+ * The walker website runs a walk through the same JSON routes as the phone app, signed in with its
+ * session cookie. A cookie rides along on cross-site requests too, so a cookie-signed request must come
+ * from this site: the browser's Sec-Fetch-Site, or failing that the Origin header, must say so.
+ */
+function sameOrigin(req: Request): boolean {
+  const site = req.headers.get('sec-fetch-site')
+  if (site) return site === 'same-origin'
+  const origin = req.headers.get('origin')
+  if (!origin) return false
+  const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
+  try {
+    return !!host && new URL(origin).host === host
+  } catch {
+    return false
+  }
+}
+
+async function cookieSession(): Promise<AppSession | null> {
+  const s = await getSession().catch(() => null)
+  return s ? appSessionFor(s.userId) : null
 }
 
 export type SignInResult = { ok: true; tokens: Tokens; session: AppSession } | { ok: false; code: string; message: string }

@@ -114,7 +114,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
             )}
             {i.photos.length ? (
               <div className="flex flex-col gap-xs">
-                <h3 className="text-label">Photos ({i.photos.length})</h3>
+                <h3 className="font-sans text-label uppercase text-secondary">Photos ({i.photos.length})</h3>
                 <ul className="list-disc pl-lg text-small">
                   {i.photos.map((p) => (
                     <li key={p}>{p.split('/').pop()}</li>

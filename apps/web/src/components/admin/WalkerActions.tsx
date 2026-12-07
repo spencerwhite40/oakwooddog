@@ -63,7 +63,7 @@ export function ApplicationDecision({ applicationId, name, hasAccount }: { appli
       />
       {decision === 'interview' ? (
         <label className="flex flex-col gap-xs" htmlFor={`at-${applicationId}`}>
-          <span className="text-label">Interview time (Oakwood time)</span>
+          <span className="text-body font-bold text-primary">Interview time (Oakwood time)</span>
           <input
             id={`at-${applicationId}`}
             type="datetime-local"

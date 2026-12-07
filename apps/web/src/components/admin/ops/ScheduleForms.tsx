@@ -58,7 +58,7 @@ export function BoostPayForm({ shift }: { shift: ShiftFacts }) {
         })
       }}
     >
-      <h3 className="text-label">Boost pay</h3>
+      <h3 className="font-sans text-label uppercase text-secondary">Boost pay</h3>
       <p className="text-small text-secondary">Now {formatCents(shift.rateCentsPerHr)} an hour, {formatCents(shift.payCents)} for this walk.</p>
       <TextField id={`boost-rate-${shift.id}`} label="New hourly rate in dollars" inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} error={errors.rate} />
       <TextField id={`boost-reason-${shift.id}`} label="Reason" help="Kept in the pay history." value={reason} onChange={(e) => setReason(e.target.value)} error={errors.reason} />
@@ -96,7 +96,7 @@ export function SendOfferForm({ shift, candidates, ineligible }: { shift: ShiftF
   if (!candidates.length) {
     return (
       <div className="flex flex-col gap-xs">
-        <h3 className="text-label">Send an offer</h3>
+        <h3 className="font-sans text-label uppercase text-secondary">Send an offer</h3>
         <p className="text-small text-secondary">
           No walker can take this walk right now{ineligible ? ` (${ineligible} checked and not eligible)` : ''}. Boosting the pay may help.
         </p>
@@ -130,7 +130,7 @@ export function SendOfferForm({ shift, candidates, ineligible }: { shift: ShiftF
         })
       }}
     >
-      <h3 className="text-label">Send an offer</h3>
+      <h3 className="font-sans text-label uppercase text-secondary">Send an offer</h3>
       <p className="text-small text-secondary">
         Only walkers who can take this walk are listed{ineligible ? `; ${ineligible} more were checked and are not eligible` : ''}. The walker decides; an offer never assigns the walk.
       </p>

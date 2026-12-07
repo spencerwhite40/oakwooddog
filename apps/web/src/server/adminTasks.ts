@@ -22,6 +22,7 @@ export const TASK_KIND_LABELS: Record<string, string> = {
   short_walk: 'Short walk',
   expiring_document: 'Expiring document',
   new_application: 'New walker application',
+  address_check: 'Confirm address',
 }
 export const taskKindLabel = (k: string) => TASK_KIND_LABELS[k] ?? k.replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase())
 

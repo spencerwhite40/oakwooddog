@@ -64,6 +64,7 @@ export type CustomerDetail = {
     status: string
     address: string | null
     inServiceArea: boolean
+    located: boolean
     distanceMiles: number | null
     meetGreetStatus: 'none' | 'requested' | 'scheduled' | 'done'
     meetGreetAt: string | null
@@ -149,6 +150,7 @@ export async function loadCustomer(adminId: string, householdId: string): Promis
         status: h.profile_status,
         address: [h.address1, h.address2, h.city, h.state, h.zip].filter(Boolean).join(', ') || null,
         inServiceArea: h.in_service_area,
+        located: h.lat != null && h.lng != null,
         distanceMiles: h.distance_miles_from_oakwood == null ? null : Number(h.distance_miles_from_oakwood),
         meetGreetStatus: h.meet_greet_status,
         meetGreetAt: iso(h.meet_greet_at),

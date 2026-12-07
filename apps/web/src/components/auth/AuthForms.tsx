@@ -38,7 +38,6 @@ export function SignInForm({ next, area, notice }: { next?: string; area?: 'admi
 
 const RULES = [
   { test: (p: string) => p.length >= 12, label: 'At least 12 characters' },
-  { test: (p: string) => /[a-zA-Z]/.test(p) && /\d/.test(p), label: 'Letters and at least one number' },
 ]
 
 /** A-01. Password rules shown as you type. */

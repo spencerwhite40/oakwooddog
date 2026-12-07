@@ -103,7 +103,7 @@ describe('admin seed (WP-1.7)', () => {
     const c = await db().connect()
     try {
       const again = await seedAdmin(c, 'ADMIN-auth@example.test', 'a-long-enough-password')
-      expect(again).toEqual({ id: adminId, created: false })
+      expect(again).toEqual({ id: adminId, created: false, walks: false })
     } finally {
       c.release()
     }

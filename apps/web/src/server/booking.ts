@@ -74,7 +74,7 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
          from public.profiles p
          join public.walker_profiles w on w.user_id = p.id
          left join public.auto_book_rules r on r.walker_id = p.id
-        where p.role = 'walker' and public.walker_claim_block(p.id) is null
+        where public.is_walker_account(p.id) and public.walker_claim_block(p.id) is null
         order by p.id`,
     )
   ).rows

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { Card } from '@opc/ui'
 import { getSession } from '@/lib/auth'
+import { getConfig } from '@/lib/config'
 import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
 import { ContentSlot, PhotoPlaceholder } from '@/components/site/Placeholder'
 import { FOUNDER_NOTE } from '@/content/proof'
 
 export const metadata: Metadata = {
   title: 'About',
-  description: 'Oakwood Pet Care is a private dog-walking service for Oakwood, Ohio. Every walker lives in Oakwood, and you see every walk as it happens.',
+  description: 'Oakwood Pet Care is a private dog-walking service for Oakwood, Ohio. You meet first, and you see every walk as it happens.',
   alternates: { canonical: '/about' },
 }
 
@@ -20,11 +21,11 @@ const VALUES = [
 
 /** M-10 */
 export default async function AboutPage() {
-  const session = await getSession().catch(() => null)
+  const [cfg, session] = await Promise.all([getConfig(), getSession().catch(() => null)])
   return (
     <>
       <Section>
-        <PageTitle eyebrow="About us" title="About" lead="One town, and walkers who live in it." />
+        <PageTitle eyebrow="About us" title="About" lead={cfg.solo.enabled ? 'One town, and one person who walks every dog.' : 'One town, and walkers who live in it.'} />
       </Section>
 
       <Section label="Our story" className="pt-0">
@@ -55,10 +56,11 @@ export default async function AboutPage() {
       </Section>
 
       <Section tone="tint" label="Our promise">
-        <SectionTitle>Oakwood residents only</SectionTitle>
+        <SectionTitle>{cfg.solo.enabled ? 'The owner walks every dog' : 'Oakwood residents only'}</SectionTitle>
         <p className="max-w-prose text-body">
-          Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one before they can take walks, and they finish our training
-          first.
+          {cfg.solo.enabled
+            ? 'Right now the owner walks every dog personally, so the person you meet at the meet and greet is the person at your door. When we add walkers, each one will meet the standards on this page before their first walk.'
+            : 'Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one before they can take walks, and they finish our training first.'}
         </p>
       </Section>
 

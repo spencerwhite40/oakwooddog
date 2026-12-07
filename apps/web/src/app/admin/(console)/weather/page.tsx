@@ -24,7 +24,7 @@ export default async function WeatherPage() {
         {holds.map((h) => (
           <Card as="article" key={h.id} aria-labelledby={`hold-${h.id}`} className="flex flex-col gap-sm">
             <div className="flex flex-wrap items-center justify-between gap-sm">
-              <h3 id={`hold-${h.id}`} className="text-label">
+              <h3 id={`hold-${h.id}`} className="font-sans text-body font-bold">
                 {nyDateTime(h.startsAt)} to {nyDateTime(h.endsAt)}
               </h3>
               <div className="flex items-center gap-sm">

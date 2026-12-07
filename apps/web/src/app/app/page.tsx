@@ -62,7 +62,7 @@ export default async function OwnerHome() {
             title="No walks booked"
             body={
               done
-                ? 'Book a walk and we will match a vetted neighbor.'
+                ? 'Book a walk. You will see who is walking your dog as soon as it is confirmed.'
                 : 'You can book once your profile is finished.'
             }
             action={

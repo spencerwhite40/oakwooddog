@@ -6,7 +6,7 @@ import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/compon
 
 export const metadata: Metadata = {
   title: 'How we choose walkers',
-  description: 'Every walker is an Oakwood resident, approved by us and trained before they can take walks.',
+  description: 'How we approve and train every walker before they take a single walk.',
   alternates: { canonical: '/how-we-choose-walkers' },
 }
 
@@ -28,15 +28,16 @@ export default async function HowWeChoosePage() {
         <PageTitle
           eyebrow="Our walkers"
           title="How we choose walkers"
-          lead="Every walker lives in Oakwood, and every one is approved by us."
+          lead={cfg.solo.enabled ? 'Today, one walker: the owner. Every walker we add is approved by us first.' : 'Every walker lives in Oakwood, and every one is approved by us.'}
         />
       </Section>
 
       <Section tone="tint" label="Our promise" className="pt-0">
-        <SectionTitle>Walkers who live here</SectionTitle>
+        <SectionTitle>{cfg.solo.enabled ? 'Who walks your dog today' : 'Walkers who live here'}</SectionTitle>
         <p className="max-w-prose text-body">
-          Every walker is an Oakwood resident who works with us as an independent contractor. Your walker is a neighbor who knows the streets your dog walks, not a stranger
-          sent from across town.
+          {cfg.solo.enabled
+            ? 'Right now the owner walks every dog personally, so the person you meet at the meet and greet is the person at your door. When we add walkers, each one will meet the standards on this page before their first walk.'
+            : 'Every walker is an Oakwood resident who works with us as an independent contractor. Your walker is a neighbor who knows the streets your dog walks, not a stranger sent from across town.'}
         </p>
       </Section>
 

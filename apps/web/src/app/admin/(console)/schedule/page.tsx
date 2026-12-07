@@ -121,7 +121,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
       {attention.length ? (
         <p className="rounded-control bg-warning-tint p-sm text-small" role="status">
-          {attention.length} open walk{attention.length === 1 ? '' : 's'} start within {cfg.unclaimed.alertHours} hours with no walker. They are marked below.
+          {attention.length} {attention.length === 1 ? 'open walk starts' : 'open walks start'} within {cfg.unclaimed.alertHours} hours with no walker. They are marked below.
         </p>
       ) : null}
 
@@ -164,7 +164,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                       >
                         <span className="font-bold tabular-nums">{timeOnly(sh.start)}</span>
                         <Badge tone={STATE_TONE[sh.state] ?? 'neutral'}>{STATE_WORDS[sh.state] ?? sh.state}</Badge>
-                        <span className="flex-1">
+                        <span className="min-w-0 grow basis-full md:basis-0">
                           {sh.service} for {sh.dogs || 'no dogs'}
                           <span className="text-secondary">, {sh.owner ?? 'owner'}</span>
                         </span>
@@ -263,7 +263,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
               {drawer.offers.length ? (
                 <section aria-labelledby="offers-heading" className="flex flex-col gap-xs">
-                  <h3 id="offers-heading" className="text-label">
+                  <h3 id="offers-heading" className="font-sans text-label uppercase text-secondary">
                     Offers
                   </h3>
                   <ul className="flex flex-col gap-xs text-small">
@@ -277,7 +277,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               ) : null}
 
               <section aria-labelledby="events-heading" className="flex flex-col gap-xs">
-                <h3 id="events-heading" className="text-label">
+                <h3 id="events-heading" className="font-sans text-label uppercase text-secondary">
                   History
                 </h3>
                 {drawer.events.length ? (

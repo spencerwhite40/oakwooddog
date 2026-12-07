@@ -5,7 +5,7 @@ export function DateTimeLocal({ id, label, value, onChange, error, help }: { id:
   const describedBy = [help ? `${id}-help` : null, error ? `${id}-error` : null].filter(Boolean).join(' ') || undefined
   return (
     <label className="flex flex-col gap-xs" htmlFor={id}>
-      <span className="text-label">{label}</span>
+      <span className="text-body font-bold text-primary">{label}</span>
       <input id={id} type="datetime-local" className={DATETIME} value={value} onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={describedBy} />
       {help ? (
         <span id={`${id}-help`} className="text-small text-secondary">

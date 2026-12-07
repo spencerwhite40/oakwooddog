@@ -75,7 +75,7 @@ export function PromotionForm({
           help="Surcharges are never discounted."
         />
         <fieldset className="flex flex-col gap-xs">
-          <legend className="text-label">Services</legend>
+          <legend className="text-body font-bold text-primary">Services</legend>
           <p className="text-small text-secondary">Leave all unticked to cover every service.</p>
           {serviceOptions.map((o) => (
             <Checkbox key={o.value} id={`promo-svc-${o.value}`} label={o.label} checked={v.services.includes(o.value)} onChange={(e) => set('services', toggle(v.services, o.value, e.target.checked))} />
@@ -83,7 +83,7 @@ export function PromotionForm({
           {errors.services ? <p className="text-small text-danger">{errors.services}</p> : null}
         </fieldset>
         <fieldset className="flex flex-col gap-xs">
-          <legend className="text-label">Booking type</legend>
+          <legend className="text-body font-bold text-primary">Booking type</legend>
           <p className="text-small text-secondary">Leave both unticked to cover one-off visits and plans.</p>
           {tierOptions.map((o) => (
             <Checkbox key={o.value} id={`promo-tier-${o.value}`} label={o.label} checked={v.tiers.includes(o.value)} onChange={(e) => set('tiers', toggle(v.tiers, o.value, e.target.checked))} />
@@ -91,7 +91,7 @@ export function PromotionForm({
         </fieldset>
         <div className="grid grid-cols-1 gap-md md:grid-cols-2">
           <label className="flex flex-col gap-xs" htmlFor="promo-start">
-            <span className="text-label">Starts (Oakwood time)</span>
+            <span className="text-body font-bold text-primary">Starts (Oakwood time)</span>
             <input
               id="promo-start"
               type="datetime-local"
@@ -111,7 +111,7 @@ export function PromotionForm({
             ) : null}
           </label>
           <label className="flex flex-col gap-xs" htmlFor="promo-end">
-            <span className="text-label">Ends (Oakwood time)</span>
+            <span className="text-body font-bold text-primary">Ends (Oakwood time)</span>
             <input
               id="promo-end"
               type="datetime-local"

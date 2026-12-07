@@ -113,11 +113,18 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
           <ul className="flex flex-col gap-sm">
             {today.map((t) => (
               <li key={t.id}>
-                <a href={`/walker/shifts/${t.id}`} className="flex min-h-tap-lg items-center justify-between gap-sm rounded-card border border-default bg-surface px-md hover:bg-accent-tint">
-                  <span>
-                    {clock(t.start)} {SERVICE_WORDS[t.serviceCode] ?? t.serviceName}
+                <a
+                  href={`/walker/shifts/${t.id}`}
+                  className="flex min-h-tap-lg items-center gap-md rounded-card border border-default bg-surface px-md py-sm hover:bg-accent-tint"
+                >
+                  <span className="w-1/4 shrink-0 whitespace-nowrap text-body tabular-nums">{clock(t.start)}</span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="text-body">{SERVICE_WORDS[t.serviceCode] ?? t.serviceName}</span>
+                    <span className="truncate text-small text-secondary">{t.dogNames.join(', ')}</span>
                   </span>
-                  <span className="text-small text-secondary">{t.dogNames.join(', ')}</span>
+                  <span aria-hidden="true" className="text-secondary">
+                    ›
+                  </span>
                 </a>
               </li>
             ))}
@@ -147,19 +154,24 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
       ) : null}
 
       <section aria-label="This week" className="grid grid-cols-2 gap-sm md:grid-cols-3">
-        <StatTile label="This week so far" value={formatCents(week.netCents)} note={`${week.walks} ${week.walks === 1 ? 'walk' : 'walks'}`} />
+        {/* The business owner walking their own clients earns no walker pay and has no strikes; those tiles are for hired walkers. */}
+        {s.role === 'admin' ? null : (
+          <StatTile label="This week so far" value={formatCents(week.netCents)} note={`${week.walks} ${week.walks === 1 ? 'walk' : 'walks'}`} />
+        )}
         <StatTile label="Open walks" value={board.length} note={<a href="/walker/board" className="underline underline-offset-4">Open the board</a>} />
-        <StatTile
-          label="Strikes"
-          value={`${standing.summary.active} of ${standing.summary.threshold}`}
-          note={<a href="/walker/standing" className="underline underline-offset-4">See your standing</a>}
-        />
+        {s.role === 'admin' ? null : (
+          <StatTile
+            label="Strikes"
+            value={`${standing.summary.active} of ${standing.summary.threshold}`}
+            note={<a href="/walker/standing" className="underline underline-offset-4">See your standing</a>}
+          />
+        )}
       </section>
       {!status.availabilityCount ? (
         <EmptyState
           icon={CalendarDays}
           title="Set your weekly hours"
-          body="Owners can book times when a walker is free. Add yours so more walks fit you."
+          body="Clients can only book the times you mark as free. Add your hours so walks fit your day."
           action={
             <a href="/walker/availability" className={buttonClasses('secondary', 'lg')}>
               Set availability

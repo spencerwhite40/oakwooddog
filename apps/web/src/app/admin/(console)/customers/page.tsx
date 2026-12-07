@@ -46,7 +46,7 @@ export default async function CustomersAdmin({ searchParams }: { searchParams: P
             r.intakeDone ? <Badge tone="success">Done</Badge> : <Badge tone="neutral">Not finished</Badge>,
             MEET[r.meetGreetStatus] ?? r.meetGreetStatus,
             r.planStatus ?? 'None',
-            nyDate(r.createdAt),
+            <span key="j" className="whitespace-nowrap">{nyDate(r.createdAt)}</span>,
           ],
         }))}
       />

@@ -39,7 +39,7 @@ export function HolidayEditor({ holidays }: { holidays: HolidayView[] }) {
                 })
               }
             >
-              Remove {h.name}
+              Remove<span className="sr-only"> {h.name}</span>
             </Button>
           </li>
         ))}

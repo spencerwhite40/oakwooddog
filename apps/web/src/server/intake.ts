@@ -160,8 +160,28 @@ export async function checkHouseholdArea(hh: string, address: string): Promise<A
       a.inServiceArea ?? false,
     ]),
   )
+  await syncAddressTask(hh, a.located, address)
   if (!a.located) return { kind: 'unknown' }
   return a.inServiceArea ? { kind: 'inside' } : { kind: 'outside', feeCents: cfg.surcharges.outOfAreaCents }
+}
+
+/**
+ * An address the map could not place blocks booking until a person confirms it, so it opens one admin task
+ * (D-11, "Confirm address"); once the address is placed, by the map or by hand, the task closes itself.
+ */
+export async function syncAddressTask(hh: string, located: boolean, address: string): Promise<void> {
+  await withService(async (c) => {
+    if (located) {
+      await c.query(`update public.admin_tasks set status = 'done', resolved_at = now() where kind = 'address_check' and household_id = $1 and status = 'open'`, [hh])
+      return
+    }
+    await c.query(
+      `insert into public.admin_tasks (kind, household_id, title, note)
+       select 'address_check', $1, 'Confirm a client address', $2
+       where not exists (select 1 from public.admin_tasks where kind = 'address_check' and household_id = $1 and status = 'open')`,
+      [hh, `The map could not place ${address}. Booking stays closed for this client until you confirm where they live (Customers, then their page).`],
+    )
+  })
 }
 
 const addressLine = (h: { address1: string; address2?: string | null; city: string; state: string; zip: string }) =>

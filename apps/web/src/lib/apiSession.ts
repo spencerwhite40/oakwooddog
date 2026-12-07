@@ -27,8 +27,22 @@ export async function apiSession(req: Request): Promise<Session | null> {
   if (!uid) uid = await userIdForToken(bearer)
   if (!uid) return null
   const row = await withService(
-    async (c) => (await c.query(`select id, role, status, first_name, email, deleted_at from public.profiles where id = $1`, [uid])).rows[0],
+    async (c) =>
+      (
+        await c.query(
+          `select p.id, p.role, p.status, p.first_name, p.email, p.deleted_at, w.user_id is not null as has_walker_profile
+             from public.profiles p left join public.walker_profiles w on w.user_id = p.id where p.id = $1`,
+          [uid],
+        )
+      ).rows[0],
   )
   if (!row || row.deleted_at) return null
-  return { userId: row.id, role: row.role, status: row.status, firstName: row.first_name, email: row.email }
+  return {
+    userId: row.id,
+    role: row.role,
+    status: row.status,
+    firstName: row.first_name,
+    email: row.email,
+    walks: row.role === 'walker' || (row.role === 'admin' && row.has_walker_profile === true),
+  }
 }

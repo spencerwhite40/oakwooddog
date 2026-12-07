@@ -146,7 +146,7 @@ export async function saveWalkerNotes(raw: unknown): Promise<ActionResult> {
   const v = z.object({ walkerId: uuid, notes: z.string().max(5000, 'Notes are limited to 5,000 characters') }).safeParse(raw)
   if (!v.success) return fail('Check the highlighted fields.', issuesToFields(v.error.issues))
   const ok = await withUser(s.userId, async (c) => {
-    const walker = (await c.query(`select 1 from public.profiles where id = $1 and role = 'walker'`, [v.data.walkerId])).rowCount
+    const walker = (await c.query(`select 1 from public.profiles where id = $1 and public.is_walker_account(id)`, [v.data.walkerId])).rowCount
     if (!walker) return false
     const before = (await c.query(`select notes from public.walker_admin_notes where walker_id = $1`, [v.data.walkerId])).rows[0]?.notes ?? ''
     const next = v.data.notes.trim()

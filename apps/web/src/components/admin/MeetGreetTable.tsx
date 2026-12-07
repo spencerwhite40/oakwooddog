@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from 'react'
 import { Badge, EmptyState, Select, Table, sortRows, useToast, type TableSort } from '@opc/ui'
 import { setMeetGreetStatus } from '@/server/adminActions'
 import { MEET_GREET_STATUSES, type MeetGreetStatus } from '@/lib/meetGreet'
+import { nyDateTime } from '@/components/admin/DataTable'
 
 export type MeetGreetRow = {
   id: string
@@ -71,7 +72,9 @@ export function MeetGreetTable({ rows }: { rows: MeetGreetRow[] }) {
           ]}
         />
       </div>
-      <Table
+      {/* The kit table's sort hints are absolutely positioned sr-only text; this clipping box keeps them from widening the page on a phone. */}
+      <div className="relative overflow-hidden">
+        <Table
         caption="Meet-and-greet requests"
         rows={shown}
         rowKey={(r) => r.id}
@@ -79,7 +82,7 @@ export function MeetGreetTable({ rows }: { rows: MeetGreetRow[] }) {
         onSortChange={setSort}
         empty={<EmptyState title="No open requests." body="New requests from the meet and greet form show up here." />}
         columns={[
-          { key: 'createdAt', header: 'Received', sortable: true, cell: (r) => new Date(r.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) },
+          { key: 'createdAt', header: 'Received', sortable: true, cell: (r) => nyDateTime(r.createdAt) },
           { key: 'name', header: 'Name', sortable: true, cell: (r) => <span className="font-bold">{r.name}</span> },
           {
             key: 'email',
@@ -110,7 +113,8 @@ export function MeetGreetTable({ rows }: { rows: MeetGreetRow[] }) {
           { key: 'preferredTimes', header: 'Preferred times', cell: (r) => r.preferredTimes ?? '' },
           { key: 'status', header: 'Status', sortable: true, cell: (r) => <StatusSelect row={r} /> },
         ]}
-      />
+        />
+      </div>
     </div>
   )
 }

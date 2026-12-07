@@ -25,6 +25,7 @@ export const defaults: Config = configSchema.parse({
   incidents: { ackMinutes: 5 },
   support: { replyBusinessDays: 1 },
   training: { passPct: 80, version: 1 },
+  solo: { enabled: false },
   deletion: { eraseAfterDays: 30, financialRetentionYears: 7 },
   recurring: { minVisitsPerWeek: 2, minWeeks: 4, billing: 'weekly_in_advance' },
   pay: {

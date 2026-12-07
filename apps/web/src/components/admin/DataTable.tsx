@@ -9,7 +9,7 @@ export type DataRow = { key: string; cells: ReactNode[] }
  */
 export function DataTable({ caption, headers, rows, empty, align }: { caption: ReactNode; headers: string[]; rows: DataRow[]; empty?: ReactNode; align?: ('left' | 'right')[] }) {
   return (
-    <div className="w-full overflow-x-auto rounded-card border border-default bg-surface">
+    <div className="relative w-full overflow-x-auto rounded-card border border-default bg-surface">
       <table className="w-full border-collapse text-left text-small text-primary">
         <caption className="p-md text-left text-heading">{caption}</caption>
         <thead className="bg-page">

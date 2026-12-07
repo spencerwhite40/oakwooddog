@@ -63,7 +63,7 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
         rows={rows.map((o) => ({
           key: o.id,
           cells: [
-            <a key="w" href={`/admin/orders/${o.id}`} className="font-bold underline underline-offset-4">
+            <a key="w" href={`/admin/orders/${o.id}`} className="whitespace-nowrap font-bold underline underline-offset-4">
               {nyDateTime(o.createdAt)}
             </a>,
             <span key="o" className="flex flex-col">
@@ -78,11 +78,21 @@ export default async function OrdersAdmin({ searchParams }: { searchParams: Prom
             </Badge>,
             formatCents(o.amountCents),
             formatCents(o.cardCents),
-            o.creditCents ? formatCents(o.creditCents) : '',
-            o.refundedCents ? formatCents(o.refundedCents) : '',
+            o.creditCents ? formatCents(o.creditCents) : <NoMoney key="c" />,
+            o.refundedCents ? formatCents(o.refundedCents) : <NoMoney key="r" />,
           ],
         }))}
       />
     </>
+  )
+}
+
+/** An empty money cell: a quiet dash, read out as "None", so a blank never looks like missing data. */
+function NoMoney() {
+  return (
+    <span className="text-secondary">
+      <span aria-hidden="true">–</span>
+      <span className="sr-only">None</span>
+    </span>
   )
 }

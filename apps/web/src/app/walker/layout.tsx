@@ -22,6 +22,11 @@ export default async function WalkerLayout({ children }: { children: ReactNode }
           <Brand href="/walker" />
           <span className="flex-1" />
           <span className="hidden text-small md:inline">{s.firstName ?? s.email}</span>
+          {s.role === 'admin' ? (
+            <a href="/admin" className="inline-flex min-h-tap items-center whitespace-nowrap px-sm text-button uppercase underline-offset-4 hover:underline">
+              Admin
+            </a>
+          ) : null}
           <form action="/signout" method="post">
             <button type="submit" className={`${buttonClasses('ghost')} px-sm md:px-lg`}>
               <span className="whitespace-nowrap text-inverse">Sign out</span>

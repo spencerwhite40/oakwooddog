@@ -17,11 +17,8 @@ export default async function WelcomePage() {
   return (
     <>
       <div className="flex flex-col gap-xs">
-        <h1 className="font-serif text-display">Welcome{s.firstName ? `, ${s.firstName}` : ''}</h1>
-        <p className="max-w-prose text-body text-secondary">
-          Eight short steps, and we save each one as you go, so you can stop and come back. Once every step is done, booking opens and your first walk is a few taps
-          away.
-        </p>
+        <h1 className="font-serif text-title">Welcome{s.firstName ? `, ${s.firstName}` : ''}</h1>
+        <p className="max-w-prose text-small text-secondary">Eight short steps, saved as you go. Finish them and booking opens.</p>
       </div>
       <IntakeWizard data={data} revealHours={cfg.access.revealWindowHoursAfterWalk} />
     </>

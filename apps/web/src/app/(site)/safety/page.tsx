@@ -38,8 +38,9 @@ export default async function SafetyPage() {
           <div className="flex flex-col gap-sm">
             <SectionTitle>How walkers are approved</SectionTitle>
             <p className="text-body">
-              Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one ourselves before they can take walks, and they sign our
-              walker terms.
+              {cfg.solo.enabled
+                ? 'Right now the owner walks every dog personally, so the person you meet at the meet and greet is the person at your door. When we add walkers, each one will meet the standards on this page before their first walk.'
+                : 'Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one ourselves before they can take walks, and they sign our walker terms.'}
             </p>
             <p>
               <a href="/how-we-choose-walkers" className={link}>

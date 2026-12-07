@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { Download } from 'lucide-react'
 import { formatCents, formatRate } from '@opc/core'
-import { Badge, Button, Card, Icon, ProgressBar, TextField, buttonClasses, cardClasses, cx } from '@opc/ui'
+import { Badge, Button, Card, Icon, TextField, buttonClasses, cardClasses, cx } from '@opc/ui'
+import { BarRow } from '@/components/admin/BarRow'
 import { requireAdmin } from '@/lib/auth'
 import { ALERT_RULE_WORDS, type AlertRule } from '@/lib/alerts'
 import { getConfig } from '@/lib/config'
@@ -25,6 +26,7 @@ const dayLabel = (iso: string) => {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(Date.UTC(y!, m! - 1, d!, 12)))
 }
 const rate = (c: number | null) => (c == null ? 'No walks' : formatRate(c))
+const walks = (n: number) => `${n} ${n === 1 ? 'walk' : 'walks'}`
 
 /**
  * D-15 reports. This phase builds the margin dashboard (WP-6.6), the walker scorecards (WP-6.5) and the alert
@@ -73,12 +75,12 @@ async function MarginTab({ adminId, range, cfg }: { adminId: string; range: { fr
       </form>
 
       <section aria-label="Take per walker-hour" className="grid gap-sm md:grid-cols-3">
-        <Figure label="Rolling 7 days" value={rate(m.rolling7.takePerHourCents)} note={`${m.rolling7.shifts} walks`} warn={m.rolling7.takePerHourCents != null && m.rolling7.takePerHourCents < m.targetCentsPerHr} />
-        <Figure label="Rolling 28 days" value={rate(m.rolling28.takePerHourCents)} note={`${m.rolling28.shifts} walks`} warn={m.rolling28.takePerHourCents != null && m.rolling28.takePerHourCents < m.targetCentsPerHr} />
+        <Figure label="Rolling 7 days" value={rate(m.rolling7.takePerHourCents)} note={walks(m.rolling7.shifts)} warn={m.rolling7.takePerHourCents != null && m.rolling7.takePerHourCents < m.targetCentsPerHr} />
+        <Figure label="Rolling 28 days" value={rate(m.rolling28.takePerHourCents)} note={walks(m.rolling28.shifts)} warn={m.rolling28.takePerHourCents != null && m.rolling28.takePerHourCents < m.targetCentsPerHr} />
         <Figure
           label={`${dayLabel(range.from)} to ${dayLabel(range.to)}`}
           value={rate(m.total.takePerHourCents)}
-          note={`Target ${formatRate(m.targetCentsPerHr)}, floor ${formatRate(m.floorCentsPerHr)}. ${m.belowTarget} walks under target, ${m.belowFloor} under the floor.`}
+          note={`Target ${formatRate(m.targetCentsPerHr)}, floor ${formatRate(m.floorCentsPerHr)}. ${walks(m.belowTarget)} under target, ${m.belowFloor} under the floor.`}
           warn={m.belowFloor > 0}
         />
       </section>
@@ -89,7 +91,7 @@ async function MarginTab({ adminId, range, cfg }: { adminId: string; range: { fr
         </h2>
         {m.byService.length ? (
           m.byService.map((g) => (
-            <ProgressBar key={g.key} label={`${SERVICE[g.key] ?? g.key}, ${g.shifts} walks`} value={g.takePerHourCents ?? 0} max={scale} valueText={rate(g.takePerHourCents)} />
+            <BarRow key={g.key} label={`${SERVICE[g.key] ?? g.key}, ${walks(g.shifts)}`} value={g.takePerHourCents ?? 0} max={scale} valueText={rate(g.takePerHourCents)} />
           ))
         ) : (
           <p className="text-body text-secondary">No finished walks in this range.</p>
@@ -102,7 +104,7 @@ async function MarginTab({ adminId, range, cfg }: { adminId: string; range: { fr
         align={['left', 'right', 'right', 'right', 'right']}
         rows={m.byBucket.map((b) => ({
           key: b.key,
-          cells: [b.key === 'not claimed' ? 'Not claimed ahead' : `${b.key} hours`, String(b.shifts), `${Math.round(b.share * 100)}%`, b.avgLockedRateCentsPerHr == null ? '' : formatRate(b.avgLockedRateCentsPerHr), rate(b.takePerHourCents)],
+          cells: [b.key === 'not claimed' ? 'Not claimed ahead' : `${b.key.charAt(0).toUpperCase()}${b.key.slice(1)} hours`, String(b.shifts), `${Math.round(b.share * 100)}%`, b.avgLockedRateCentsPerHr == null ? '' : formatRate(b.avgLockedRateCentsPerHr), rate(b.takePerHourCents)],
         }))}
       />
 
@@ -112,7 +114,7 @@ async function MarginTab({ adminId, range, cfg }: { adminId: string; range: { fr
         </h2>
         {m.byWeek.length ? (
           m.byWeek.map((w) => (
-            <ProgressBar
+            <BarRow
               key={w.weekStart}
               label={`Week of ${dayLabel(w.weekStart)}`}
               value={w.revenueCents}

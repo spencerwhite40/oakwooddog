@@ -9,6 +9,44 @@ export type ConfigSectionView = { key: string; title: string; help: string; fiel
 
 const fieldId = (key: string, path: string) => `cfg-${key}-${path.replace(/[^\w]+/g, '-')}`
 
+/**
+ * Plain-language labels for the generated ones that read like config keys ("Late fee pct", "Center lng").
+ * Keyed by the generated label; anything not listed shows as generated.
+ */
+const READABLE: Record<string, string> = {
+  'Free hours': 'Free cancellation window (hours)',
+  'Late fee pct': 'Late fee (% of price)',
+  'Very late hours': 'Very late window (hours)',
+  'Very late fee pct': 'Very late fee (% of price)',
+  'Owner no show fee pct': 'Owner no-show fee (% of price)',
+  'Walker cancel bonus max pct of fee': 'Walker cancel bonus cap (% of fee)',
+  Expires: 'Credit expires',
+  'Min visits per week': 'Minimum visits per week',
+  'Min weeks': 'Minimum weeks',
+  'Band min': 'Pay band minimum',
+  'Band max': 'Pay band maximum',
+  'Modifier max': 'Modifier maximum',
+  'No show': 'No-show',
+  'No show grace minutes': 'No-show grace minutes',
+  'Ack minutes': 'Minutes to acknowledge',
+  'Pass pct': 'Pass mark (%)',
+  Version: 'Training version',
+  'Center lat': 'Center latitude',
+  'Center lng': 'Center longitude',
+  'Oakwood radius miles': 'Oakwood radius (miles)',
+  'Arrival radius m': 'Arrival radius (meters)',
+  'Walk start distance m': 'Walk start distance (meters)',
+  'Good accuracy m': 'Good GPS accuracy (meters)',
+  'Server arrival tolerance m': 'Server arrival tolerance (meters)',
+  Count: 'Routes to suggest',
+  'Min meters': 'Shortest route (meters)',
+  'Max meters': 'Longest route (meters)',
+  Weekday: 'Payout weekday (0 is Sunday, 1 is Monday)',
+}
+const readable = (label: string) => READABLE[label] ?? label
+/** Read-only values are stored as keys like weekly_in_advance; show them as words. */
+const readableValue = (v: string) => (/^[a-z]+(_[a-z]+)+$/.test(v) ? (v.charAt(0).toUpperCase() + v.slice(1)).replace(/_/g, ' ') : v)
+
 /** One config section (D-18). Saves through saveConfigSection, which validates the whole config and audits the change. */
 export function ConfigSectionForm({ section }: { section: ConfigSectionView }) {
   const [values, setValues] = useState(() => Object.fromEntries(section.fields.map((f) => [f.path, f.value])))
@@ -53,20 +91,20 @@ export function ConfigSectionForm({ section }: { section: ConfigSectionView }) {
             if (f.kind === 'readonly')
               return (
                 <div key={f.path} className="flex flex-col gap-xs">
-                  <p className="text-label text-secondary">{f.label}</p>
-                  <p className="text-small">{f.value}</p>
+                  <p className="text-body font-bold text-primary">{readable(f.label)}</p>
+                  <p className="text-small">{readableValue(f.value)}</p>
                   {f.help ? <p className="text-small text-secondary">{f.help}</p> : null}
                 </div>
               )
             if (f.kind === 'boolean')
-              return <Checkbox key={f.path} id={id} label={f.label} help={f.help} error={errors[f.path]} checked={values[f.path] === 'true'} onChange={(e) => set(e.target.checked ? 'true' : 'false')} />
+              return <Checkbox key={f.path} id={id} label={readable(f.label)} help={f.help} error={errors[f.path]} checked={values[f.path] === 'true'} onChange={(e) => set(e.target.checked ? 'true' : 'false')} />
             if (f.kind === 'json')
-              return <TextArea key={f.path} id={id} label={f.label} help={f.help ?? 'JSON'} error={errors[f.path]} value={values[f.path]} onChange={(e) => set(e.target.value)} rows={4} />
+              return <TextArea key={f.path} id={id} label={readable(f.label)} help={f.help ?? 'JSON'} error={errors[f.path]} value={values[f.path]} onChange={(e) => set(e.target.value)} rows={4} />
             return (
               <TextField
                 key={f.path}
                 id={id}
-                label={f.kind === 'cents' ? `${f.label} ($)` : f.label}
+                label={f.kind === 'cents' ? `${readable(f.label)} ($)` : readable(f.label)}
                 help={f.help}
                 error={errors[f.path]}
                 inputMode={f.kind === 'text' ? undefined : 'decimal'}

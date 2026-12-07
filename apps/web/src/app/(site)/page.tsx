@@ -33,11 +33,15 @@ export default async function Home() {
     name: 'Oakwood Pet Care',
     url: site,
     areaServed: 'Oakwood, Ohio',
-    description: 'Private dog walks by Oakwood residents, with a live route and photos from every walk.',
+    description: cfg.solo.enabled
+      ? 'Private dog walks in Oakwood, Ohio, by the owner personally, with a live route and photos from every walk.'
+      : 'Private dog walks by Oakwood residents, with a live route and photos from every walk.',
   }
 
   const pillars = [
-    { title: 'Neighbors, not strangers', body: 'Every walker lives in Oakwood, and each one is approved and trained by us.' },
+    cfg.solo.enabled
+      ? { title: 'One person, every walk', body: 'The owner walks every dog personally. You meet first, and the same face comes to your door each time.' }
+      : { title: 'Neighbors, not strangers', body: 'Every walker lives in Oakwood, and each one is approved and trained by us.' },
     { title: 'Every walk, visible', body: 'An alert when they arrive, the route as it happens, and photos at the end.' },
     { title: 'Your key, kept private', body: 'Access details are encrypted and shown only to the walker on your walk.' },
   ]
@@ -62,7 +66,9 @@ export default async function Home() {
             Private dog walking, <em className="block text-accent">close to home.</em>
           </h1>
           <BrassRule center />
-          <p className="text-body">Walkers who live in Oakwood. A live route and photos from every walk.</p>
+          <p className="text-body">
+            {cfg.solo.enabled ? 'Walked by the owner, every time.' : 'Walkers who live in Oakwood.'} A live route and photos from every walk.
+          </p>
           {session?.role === 'owner' ? (
             <a href="/app/book" className="text-button uppercase text-inverse underline decoration-accent underline-offset-8">
               Book a walk

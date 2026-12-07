@@ -29,7 +29,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             {o.ownerName}
           </a>
           <span>{nyDateTime(o.createdAt)}</span>
-          <span className="text-small">Order {o.id}</span>
+          <span className="text-small" title={`Order id ${o.id}`}>
+            Order #{o.id.slice(0, 8).toUpperCase()}
+          </span>
         </p>
       </div>
 

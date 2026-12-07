@@ -101,7 +101,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           )}
           {t.context.shift ? (
             <div className="flex flex-col gap-xs border-t border-default pt-sm">
-              <h3 className="text-label">The walk</h3>
+              <h3 className="font-sans text-label uppercase text-secondary">The walk</h3>
               <p className="text-small">
                 {nyDateTime(t.context.shift.start)}, {t.context.shift.service}
                 <br />
@@ -111,7 +111,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           ) : null}
           {t.context.recentOrders.length ? (
             <div className="flex flex-col gap-xs border-t border-default pt-sm">
-              <h3 className="text-label">Recent orders</h3>
+              <h3 className="font-sans text-label uppercase text-secondary">Recent orders</h3>
               <ul className="text-small">
                 {t.context.recentOrders.map((o) => (
                   <li key={o.id}>

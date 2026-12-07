@@ -1,7 +1,7 @@
 import 'server-only'
 import { ErrorCode, err, ok, type Result } from '@opc/core'
 import { z } from 'zod'
-import type { Session } from '@/lib/auth'
+import { takesWalks, type Session } from '@/lib/auth'
 import { withUser } from '@/lib/db'
 import { URGENT_KINDS } from '@/lib/notify'
 
@@ -68,7 +68,7 @@ function toItem(r: Record<string, unknown>, role: 'owner' | 'walker'): Notificat
   }
 }
 
-const roleOf = (s: Session): 'owner' | 'walker' => (s.role === 'walker' ? 'walker' : 'owner')
+const roleOf = (s: Session): 'owner' | 'walker' => (takesWalks(s) ? 'walker' : 'owner')
 
 export async function listNotifications(s: Session, opts: { unreadOnly?: boolean; limit?: number } = {}): Promise<NotificationItem[]> {
   const limit = Math.min(Math.max(opts.limit ?? 100, 1), 200)

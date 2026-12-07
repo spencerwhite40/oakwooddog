@@ -13,6 +13,13 @@ export type Session = {
   status: 'active' | 'pending' | 'deactivated'
   firstName: string | null
   email: string | null
+  /** Takes walks: a walker, or an admin with a walker profile (the business owner at a solo launch). */
+  walks?: boolean
+}
+
+/** Whether this session takes walks. Sessions built without the flag (tests, older callers) go by role. */
+export function takesWalks(s: Pick<Session, 'role' | 'walks'>): boolean {
+  return s.walks ?? s.role === 'walker'
 }
 
 /**
@@ -78,10 +85,23 @@ export async function getSession(): Promise<Session | null> {
   if (!uid) return null
   const row = await withService(
     async (c) =>
-      (await c.query(`select id, role, status, first_name, email, deleted_at from public.profiles where id = $1`, [uid])).rows[0],
+      (
+        await c.query(
+          `select p.id, p.role, p.status, p.first_name, p.email, p.deleted_at, w.user_id is not null as has_walker_profile
+             from public.profiles p left join public.walker_profiles w on w.user_id = p.id where p.id = $1`,
+          [uid],
+        )
+      ).rows[0],
   )
   if (!row || row.deleted_at) return null
-  return { userId: row.id, role: row.role, status: row.status, firstName: row.first_name, email: row.email }
+  return {
+    userId: row.id,
+    role: row.role,
+    status: row.status,
+    firstName: row.first_name,
+    email: row.email,
+    walks: row.role === 'walker' || (row.role === 'admin' && row.has_walker_profile === true),
+  }
 }
 
 export function homeFor(role: Role) {
@@ -92,7 +112,9 @@ export function homeFor(role: Role) {
 export async function requireRole(...roles: Role[]): Promise<Session> {
   const s = await getSession()
   if (!s) redirect(roles.length === 1 && roles[0] === 'admin' ? '/admin/signin' : '/signin')
-  if (!roles.includes(s.role)) redirect(homeFor(s.role))
+  // An admin who walks may use the walker pages as well as the console.
+  const allowed = roles.includes(s.role) || (roles.includes('walker') && takesWalks(s))
+  if (!allowed) redirect(homeFor(s.role))
   if (s.status === 'deactivated' && s.role !== 'walker') redirect('/signin?reason=deactivated')
   return s
 }

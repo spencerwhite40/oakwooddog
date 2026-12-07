@@ -30,7 +30,9 @@ export function faqs(cfg: Config): Faq[] {
       id: 'who-are-the-walkers',
       group: 'walkers',
       q: 'Who will be walking my dog?',
-      a: `An Oakwood resident who works with us as an independent contractor. We approve every walker ourselves, and each one passes our training quiz (at least ${cfg.training.passPct}%) before their first walk. You see their first name and photo as soon as they take your walk.`,
+      a: cfg.solo.enabled
+        ? 'The owner of Oakwood Pet Care, personally. You meet at the free meet and greet before the first walk, and the same person comes to your door every time. If we ever add walkers, each will be approved by us and trained first, and you will see who is coming before every walk.'
+        : `An Oakwood resident who works with us as an independent contractor. We approve every walker ourselves, and each one passes our training quiz (at least ${cfg.training.passPct}%) before their first walk. You see their first name and photo as soon as they take your walk.`,
     },
     {
       id: 'walk-happened',

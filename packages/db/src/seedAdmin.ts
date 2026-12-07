@@ -7,7 +7,24 @@ export type CreateAuthUser = (u: { email: string; password: string }) => Promise
  * account with that email is promoted, not duplicated. The sign-up trigger never grants admin, so the role
  * is set here, and the household the trigger made for a new owner row is removed.
  */
-export async function seedAdmin(db: ClientBase, email: string, password: string, createAuthUser?: CreateAuthUser): Promise<{ id: string; created: boolean }> {
+export interface SeedAdminOptions {
+  /** The name owners see on their walks when this admin walks. */
+  firstName?: string
+  lastName?: string
+  /**
+   * Solo launch (the seed:admin command turns it on): the admin is also the only walker. Gives the account an approved walker profile
+   * and turns on config solo.enabled, so every new walk is claimed for them as it is booked.
+   */
+  walks?: boolean
+}
+
+export async function seedAdmin(
+  db: ClientBase,
+  email: string,
+  password: string,
+  createAuthUser?: CreateAuthUser,
+  opts: SeedAdminOptions = {},
+): Promise<{ id: string; created: boolean; walks: boolean }> {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('ADMIN_EMAIL is not an email address')
   if (password.length < 12) throw new Error('ADMIN_PASSWORD must be at least 12 characters')
   const found = (await db.query(`select id from auth.users where lower(email) = lower($1)`, [email])).rows[0] as { id: string } | undefined
@@ -22,6 +39,24 @@ export async function seedAdmin(db: ClientBase, email: string, password: string,
     }
   }
   await db.query(`update public.profiles set role = 'admin', status = 'active' where id = $1`, [id])
+  const first = opts.firstName?.trim()
+  const last = opts.lastName?.trim()
+  if (first) await db.query(`update public.profiles set first_name = $2 where id = $1`, [id, first])
+  if (last) await db.query(`update public.profiles set last_name = $2 where id = $1`, [id, last])
+  const walks = opts.walks ?? false
+  if (walks) {
+    await db.query(
+      `insert into public.walker_profiles (user_id, approved_at, approved_by, agreement_version, agreement_signed_at, training_completed_at, training_version, is_oakwood_resident)
+       values ($1, now(), $1, coalesce(public.cfg_int('legal', 'walkerAgreementVersion'), 1), now(), now(), coalesce(public.cfg_int('training', 'version'), 1), true)
+       on conflict (user_id) do update set
+         approved_at = coalesce(public.walker_profiles.approved_at, now()),
+         agreement_version = excluded.agreement_version,
+         training_completed_at = coalesce(public.walker_profiles.training_completed_at, now()),
+         training_version = excluded.training_version`,
+      [id],
+    )
+    await db.query(`update public.config set value = jsonb_set(value, '{enabled}', 'true') where key = 'solo'`)
+  }
   await db.query(
     `delete from public.households h where h.owner_id = $1
        and not exists (select 1 from public.dogs d where d.household_id = h.id)
@@ -33,5 +68,5 @@ export async function seedAdmin(db: ClientBase, email: string, password: string,
      values (null, 'seed_admin', 'profile', $1, 'ADMIN_EMAIL seed')`,
     [id],
   )
-  return { id, created }
+  return { id, created, walks }
 }

@@ -58,7 +58,7 @@ export function WeatherHoldForm() {
       </form>
       {preview ? (
         <section aria-labelledby="hold-preview" className="flex flex-col gap-sm rounded-control bg-page p-md" aria-live="polite">
-          <h3 id="hold-preview" className="text-label">
+          <h3 id="hold-preview" className="font-sans text-label uppercase text-secondary">
             This cancels {preview.walks.length} walk{preview.walks.length === 1 ? '' : 's'} for {preview.owners} owner{preview.owners === 1 ? '' : 's'} and {preview.walkers} walker
             {preview.walkers === 1 ? '' : 's'}, with {formatCents(preview.creditCents)} credited.
           </h3>

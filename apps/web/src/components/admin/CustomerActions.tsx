@@ -43,7 +43,7 @@ export function MeetGreetControl({ householdId, status, at }: { householdId: str
         <Select id="mg-status" label="Status" value={value} onChange={(e) => setValue(e.target.value as MeetGreet)} options={MEET_OPTIONS} error={errors.status} />
         {value === 'scheduled' || value === 'done' ? (
           <label className="flex flex-col gap-xs" htmlFor="mg-at">
-            <span className="text-label">Date and time (Oakwood time)</span>
+            <span className="text-body font-bold text-primary">Date and time (Oakwood time)</span>
             <input
               id="mg-at"
               type="datetime-local"

@@ -8,9 +8,12 @@ import { RELEASE_REASONS, loadShiftDetail } from '@/lib/walkerShift'
 import { SERVICE_WORDS, SIZE_WORDS, minutesWords, untilWords, when } from '@/lib/walkerFormat'
 import { ClaimButton } from '@/components/walker/ClaimButton'
 import { ReleaseButton } from '@/components/walker/ReleaseButton'
+import { WalkRunner } from '@/components/walker/WalkRunner'
 import { FavoriteButton, PageHead, PayBreakdownView } from '@/components/walker/WalkerParts'
 
 export const metadata = { title: 'Walk details' }
+
+const RUN_WINDOW_MS = 3 * 3_600_000
 
 const ACCESS_WORDS: Record<string, string> = {
   owner_home: 'The owner lets you in',
@@ -107,15 +110,36 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
   }
 
   const m = d
+  // The business owner walking their own clients earns no walker pay and has no strikes.
+  const owner = s.role === 'admin'
   const hoursFree = cfg.penalties.lateCancelHours
+  const addressLine = [m.address.address1, m.address.city, m.address.zip].filter(Boolean).join(', ')
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addressLine)}`
+  const live = ['arrived', 'walking', 'dropping_off'].includes(m.state)
+  // The walk controls open a few hours ahead, so a walker can check in early on a tight day.
+  const runnable = live || (m.state === 'claimed' && m.start.getTime() - now.getTime() < RUN_WINDOW_MS)
   return (
     <>
       <PageHead title={m.serviceName} lead={`${when(m.start, now)} (${untilWords(m.start, now)})`}>
         <div className="flex flex-wrap gap-xs">
-          <Badge tone="accent">{m.state === 'claimed' ? 'Yours' : m.state === 'complete' ? 'Done' : 'In progress'}</Badge>
-          {m.claimSource === 'auto_book' ? <Badge>Auto-booked for you</Badge> : null}
+          <Badge tone="accent">{m.state === 'claimed' ? 'Yours' : m.state === 'complete' ? 'Done' : m.state === 'cancelled' ? 'Cancelled' : 'In progress'}</Badge>
+          {m.claimSource === 'auto_book' && !owner ? <Badge>Auto-booked for you</Badge> : null}
         </div>
       </PageHead>
+      {runnable ? (
+        <WalkRunner
+          shiftId={m.id}
+          state={m.state as 'claimed' | 'arrived' | 'walking' | 'dropping_off'}
+          dogs={m.dogs.map((x) => ({ id: x.id, name: x.name }))}
+          arrivedAt={m.walk.arrivedAt}
+          halfwayDueAt={m.walk.halfwayDueAt}
+          halfwayDoneAt={m.walk.halfwayDoneAt}
+          routeChosen={m.walk.routeChosen}
+          directionsUrl={directionsUrl}
+        />
+      ) : m.state === 'claimed' ? (
+        <Banner tone="info">The check-in and walk buttons appear here 3 hours before the start.</Banner>
+      ) : null}
       <Card as="section" aria-labelledby="where-h" className="flex flex-col gap-sm">
         <h2 id="where-h" className="text-heading">
           Where
@@ -126,12 +150,17 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           <br />
           {m.address.city} {m.address.zip}
         </address>
+        {runnable ? null : (
+          <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+            Directions
+          </a>
+        )}
         {m.ownerFirstName ? <p className="text-small text-secondary">Owner: {m.ownerFirstName}</p> : null}
         <p className="text-body">
           <span className="font-bold">Getting in: </span>
           {ACCESS_WORDS[m.accessMethod ?? 'other'] ?? 'See the notes'}
         </p>
-        <p className="text-small text-secondary">Codes and key spots show on the live walk screen when you arrive.</p>
+        <p className="text-small text-secondary">Codes and key spots show in the walk controls above, from 3 hours before the start.</p>
         {m.accessNotes ? (
           <dl className="grid grid-cols-1 gap-xs md:grid-cols-2">
             {Object.entries(m.accessNotes)
@@ -177,9 +206,18 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
         </ul>
       </section>
 
-      <PayBreakdownView b={m.breakdown} locked />
+      {owner ? null : <PayBreakdownView b={m.breakdown} locked />}
 
-      {m.release ? (
+      {owner && m.state === 'claimed' ? (
+        <p className="text-small text-secondary">
+          Need to move or cancel this walk? Do it for the client from the{' '}
+          <a href="/admin/schedule" className="underline underline-offset-4">
+            admin schedule
+          </a>
+          , so they are told and refunded the right way.
+        </p>
+      ) : null}
+      {m.release && !owner ? (
         <section aria-labelledby="release-h" className="flex flex-col gap-sm">
           <h2 id="release-h" className="text-heading">
             Can’t make it?

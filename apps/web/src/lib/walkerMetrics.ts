@@ -93,7 +93,7 @@ export async function readScorecardInputs(c: Tx, walkerId: string): Promise<Scor
 /** One walker's scorecard for an admin: the flags and the last 28 days of metrics. */
 export async function loadScorecard(adminId: string, walkerId: string, cfg: Config, now = new Date()): Promise<Scorecard | null> {
   return withUser(adminId, async (c) => {
-    const p = (await c.query(`select first_name, last_name, status::text as status from public.profiles where id = $1 and role = 'walker'`, [walkerId])).rows[0]
+    const p = (await c.query(`select first_name, last_name, status::text as status from public.profiles where id = $1 and public.is_walker_account(id)`, [walkerId])).rows[0]
     if (!p) return null
     const inputs = await readScorecardInputs(c, walkerId)
     if (!inputs) return null
@@ -111,7 +111,7 @@ export async function loadScorecards(adminId: string, cfg: Config, now = new Dat
     const walkers = (
       await c.query(
         `select p.id, p.first_name, p.last_name, p.status::text as status from public.profiles p join public.walker_profiles w on w.user_id = p.id
-          where p.role = 'walker' and w.approved_at is not null order by p.first_name, p.last_name`,
+          where public.is_walker_account(p.id) and w.approved_at is not null order by p.first_name, p.last_name`,
       )
     ).rows
     const to = localDate(now, cfg.timezone)

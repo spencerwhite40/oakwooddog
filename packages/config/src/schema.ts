@@ -51,6 +51,8 @@ export const configSchema = z
     incidents: z.object({ ackMinutes: z.number().int().positive() }),
     support: z.object({ replyBusinessDays: z.number().int().positive() }),
     training: z.object({ passPct: pct, version: z.number().int().positive() }),
+    /** One-person launch: the business owner (an admin with a walker profile) is the only walker and every new walk goes to them. */
+    solo: z.object({ enabled: z.boolean() }),
     deletion: z.object({
       eraseAfterDays: z.number().int().positive(),
       financialRetentionYears: z.number().int().positive(),

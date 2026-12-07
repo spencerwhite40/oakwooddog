@@ -44,7 +44,8 @@ export default async function DogProfilePage({ params }: { params: Promise<{ id:
           <h1 className="font-serif text-title">{dog.name}</h1>
           {meta ? <p className="text-body text-secondary">{meta}</p> : null}
         </div>
-        <ArchiveButton dogId={dog.id} dogName={dog.name} archived={dog.archived} />
+        {/* Restoring is the main thing to do on an archived profile; archiving lives at the foot of the page. */}
+        {dog.archived ? <ArchiveButton dogId={dog.id} dogName={dog.name} archived /> : null}
       </div>
 
       {dog.archived ? (
@@ -62,6 +63,15 @@ export default async function DogProfilePage({ params }: { params: Promise<{ id:
       )}
 
       <DogProfileTabs dog={dog} files={p.files} history={history} vaccinesOk={p.vaccinesOk} />
+
+      {!dog.archived ? (
+        <div className="flex flex-col gap-xs border-t border-default pt-lg">
+          <p className="text-small text-secondary">No longer with you? Archiving hides {dog.name} from booking and keeps their walk history.</p>
+          <div>
+            <ArchiveButton dogId={dog.id} dogName={dog.name} archived={false} />
+          </div>
+        </div>
+      ) : null}
     </>
   )
 }
