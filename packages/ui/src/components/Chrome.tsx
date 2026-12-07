@@ -78,6 +78,8 @@ export interface TopBarProps {
   nav?: ReactNode
   /** Right side: the guest's navy button, the bell, the credit chip, account. */
   actions?: ReactNode
+  /** Phones: the content of the Menu panel (links and the main button). Without it there is no menu. */
+  mobileMenu?: ReactNode
   /** The page has scrolled under the bar: adds the float shadow. */
   scrolled?: boolean
   /** Id of the main content, for the skip link. */
@@ -86,7 +88,7 @@ export interface TopBarProps {
 }
 
 /** Sticky navy top bar with the gold rule under it (G-01 shell). */
-export function TopBar({ brand, nav, actions, scrolled = false, mainId = 'main', className }: TopBarProps) {
+export function TopBar({ brand, nav, actions, mobileMenu, scrolled = false, mainId = 'main', className }: TopBarProps) {
   return (
     <header className={cx('sticky top-0 z-40 bg-inverse text-inverse', scrolled && 'shadow-float', className)} data-scrolled={scrolled || undefined}>
       <a
@@ -95,7 +97,7 @@ export function TopBar({ brand, nav, actions, scrolled = false, mainId = 'main',
       >
         Skip to content
       </a>
-      <div className="mx-auto flex max-w-content items-center gap-md px-md py-sm">
+      <div className="relative mx-auto flex max-w-content items-center gap-sm px-md py-sm md:gap-md">
         {brand ?? <Brand />}
         {nav ? (
           <nav aria-label="Main" className="hidden flex-1 items-center gap-md md:flex">
@@ -105,6 +107,24 @@ export function TopBar({ brand, nav, actions, scrolled = false, mainId = 'main',
           <span className="flex-1" />
         )}
         {actions ? <div className="flex items-center gap-sm">{actions}</div> : null}
+        {mobileMenu ? (
+          <details className="group md:hidden">
+            <summary
+              aria-label="Menu"
+              className={cx('flex size-tap min-h-tap cursor-pointer list-none items-center justify-center rounded-control text-inverse [&::-webkit-details-marker]:hidden', focusRingInverse)}
+            >
+              <svg viewBox="0 0 24 24" className="size-icon-bar group-open:hidden" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+              <svg viewBox="0 0 24 24" className="hidden size-icon-bar group-open:block" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </summary>
+            <nav aria-label="Menu" className="absolute inset-x-0 top-full z-40 flex max-h-[calc(100dvh-4.5rem)] flex-col gap-xs overflow-y-auto border-t border-accent bg-inverse px-md pb-lg pt-sm shadow-float">
+              {mobileMenu}
+            </nav>
+          </details>
+        ) : null}
       </div>
       <GoldRule />
     </header>
@@ -112,12 +132,12 @@ export function TopBar({ brand, nav, actions, scrolled = false, mainId = 'main',
 }
 
 /** Link styled for the navy top bar. */
-export function TopBarLink({ href, children, current = false }: { href: string; children: ReactNode; current?: boolean }) {
+export function TopBarLink({ href, children, current = false, className }: { href: string; children: ReactNode; current?: boolean; className?: string }) {
   return (
     <a
       href={href}
       aria-current={current ? 'page' : undefined}
-      className={cx('inline-flex min-h-tap items-center rounded-control px-sm text-button uppercase text-inverse hover:underline underline-offset-8 decoration-accent', current && 'underline', focusRingInverse)}
+      className={cx('inline-flex min-h-tap items-center rounded-control px-sm text-button uppercase text-inverse hover:underline underline-offset-8 decoration-accent', current && 'underline', focusRingInverse, className)}
     >
       {children}
     </a>

@@ -18,13 +18,13 @@ export default async function WalkerLayout({ children }: { children: ReactNode }
         Skip to content
       </a>
       <header className="sticky top-0 z-30 bg-inverse text-inverse">
-        <div className="mx-auto flex items-center gap-md px-md py-sm">
+        <div className="mx-auto flex items-center gap-sm px-md py-sm md:gap-md">
           <Brand href="/walker" />
           <span className="flex-1" />
           <span className="hidden text-small md:inline">{s.firstName ?? s.email}</span>
           <form action="/signout" method="post">
-            <button type="submit" className={buttonClasses('ghost')}>
-              <span className="text-inverse">Sign out</span>
+            <button type="submit" className={`${buttonClasses('ghost')} px-sm md:px-lg`}>
+              <span className="whitespace-nowrap text-inverse">Sign out</span>
             </button>
           </form>
         </div>

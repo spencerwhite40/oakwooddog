@@ -34,6 +34,22 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
   ]
   return (
     <TopBar
+      mobileMenu={
+        <>
+          {[{ href: '/how-it-works', label: 'How it works' }, { href: '/pricing', label: 'Pricing' }, { href: '/how-we-choose-walkers', label: 'How we choose walkers' }, { href: '/safety', label: 'Safety' }, { href: '/faq', label: 'Questions' }, { href: '/work-with-us', label: 'Become a walker' }].map((n) => (
+            <TopBarLink key={n.href} href={n.href} current={current === n.href}>
+              {n.label}
+            </TopBarLink>
+          ))}
+          <a
+            href={session ? homeFor(session.role) : '/meet'}
+            className={cx(buttonClasses('secondary', 'md', true), 'mt-sm')}
+            data-cta="menu"
+          >
+            {session ? (session.role === 'owner' ? 'Book a walk' : 'Open the app') : 'Book a free meet and greet'}
+          </a>
+        </>
+      }
       nav={nav.map((n) => (
         <TopBarLink key={n.href} href={n.href} current={current === n.href}>
           {n.label}
@@ -41,13 +57,13 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
       ))}
       actions={
         session ? (
-          <a href={homeFor(session.role)} className={cx(buttonClasses('secondary'), 'whitespace-nowrap')}>
+          <a href={homeFor(session.role)} className={cx(buttonClasses('secondary'), 'max-sm:hidden whitespace-nowrap')}>
             {session.role === 'owner' ? 'Book a walk' : 'Open the app'}
           </a>
         ) : (
           <>
-            <TopBarLink href="/signin">Sign in</TopBarLink>
-            <a href="/meet" className={cx(buttonClasses('secondary'), 'whitespace-nowrap')} data-cta="top-bar">
+            <TopBarLink href="/signin" className="whitespace-nowrap px-xs">Sign in</TopBarLink>
+            <a href="/meet" className={cx(buttonClasses('secondary'), 'max-sm:hidden whitespace-nowrap')} data-cta="top-bar">
               Meet and greet
             </a>
           </>

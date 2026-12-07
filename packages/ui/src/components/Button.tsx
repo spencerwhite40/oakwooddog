@@ -70,13 +70,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled}
       aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
-      onClick={(e) => {
-        if (loading) {
-          e.preventDefault()
-          return
-        }
-        onClick?.(e)
-      }}
+      // Only a loading button needs its own handler. Attaching one always would make every <Button> rendered
+      // by a server page throw ("Event handlers cannot be passed to Client Component props").
+      onClick={loading ? (e) => e.preventDefault() : onClick}
       className={cx(buttonClasses(variant, size, fullWidth), className)}
       {...rest}
     >

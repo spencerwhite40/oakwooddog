@@ -23,8 +23,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           </a>
           <span className="hidden text-small md:inline">{s.firstName ?? s.email}</span>
           <form action="/signout" method="post">
-            <button type="submit" className={buttonClasses('ghost')}>
-              <span className="text-inverse">Sign out</span>
+            <button type="submit" className={`${buttonClasses('ghost')} px-sm md:px-lg`}>
+              <span className="whitespace-nowrap text-inverse">Sign out</span>
             </button>
           </form>
         </div>

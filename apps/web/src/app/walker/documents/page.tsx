@@ -19,7 +19,9 @@ export default async function DocumentsPage() {
   const cfg = await getConfig()
   const st = await loadWalkerStatus(s.userId, cfg)
   if (!st) return <PageHead title="Documents" lead="We could not find your walker profile." />
-  const bg = st.backgroundCheckDate ? new Date(`${st.backgroundCheckDate}T12:00:00Z`) : null
+  // The database may hand back a plain date or a full timestamp; either way, an unreadable value counts as no date.
+  const bgRaw = st.backgroundCheckDate ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(String(st.backgroundCheckDate)) ? `${st.backgroundCheckDate}T12:00:00Z` : String(st.backgroundCheckDate)) : null
+  const bg = bgRaw && !Number.isNaN(bgRaw.getTime()) ? bgRaw : null
   const bgOld = bg ? Date.now() - bg.getTime() > 365 * 86_400_000 : false
   const rows: Row[] = [
     {
@@ -47,7 +49,7 @@ export default async function DocumentsPage() {
       title: 'ID and background check',
       ok: !!bg && !bgOld,
       status: bg ? (bgOld ? 'Due for renewal' : 'On file') : 'With the Oakwood team',
-      body: bg ? `Checked ${when(bg)}.` : 'We run this as part of your approval and will reach out if we need anything.',
+      body: bg ? `Checked ${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' }).format(bg)}.` : 'We run this as part of your approval and will reach out if we need anything.',
       flag: bgOld,
     },
     {

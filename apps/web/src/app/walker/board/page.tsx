@@ -22,7 +22,8 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   const favOnly = params.fav === '1'
   const now = new Date()
   const { status, rows } = await withUser(s.userId, async (c) => ({ status: await readStatus(c, s.userId, cfg), rows: await readBoard(c, cfg, now) }))
-  const block = status?.claimBlock ?? 'FORBIDDEN'
+  // null means the walker is cleared to claim; only a missing profile is refused outright.
+  const block = status ? status.claimBlock : 'FORBIDDEN'
   if (block)
     return (
       <>
@@ -45,7 +46,12 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
     <>
       <PageHead title="Open board" lead="Claim a walk and the pay locks in. Pay goes up as the walk gets closer, so it may be higher later." />
       {status?.paused ? <Banner tone="info">You are on a break, so auto-book skips you. You can still claim walks here.</Banner> : null}
-      <form method="get" className="grid grid-cols-2 gap-sm rounded-card border border-default bg-surface p-md md:grid-cols-5" aria-label="Filter and sort">
+      <details open={filtered} className="group rounded-card border border-default bg-surface">
+        <summary className="flex min-h-tap-lg cursor-pointer list-none items-center justify-between gap-sm px-md text-heading [&::-webkit-details-marker]:hidden">
+          <span>Filter and sort{filtered ? ' (on)' : ''}</span>
+          <span aria-hidden="true" className="text-secondary transition-transform group-open:rotate-180">⌄</span>
+        </summary>
+      <form method="get" className="grid grid-cols-2 gap-sm border-t border-default p-md md:grid-cols-5" aria-label="Filter and sort">
         <Select
           label="Day"
           name="day"
@@ -83,6 +89,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           ) : null}
         </div>
       </form>
+      </details>
       <p className="text-small text-secondary" aria-live="polite">
         {shown.length} of {rows.length} open {rows.length === 1 ? 'walk' : 'walks'}
       </p>
