@@ -1,6 +1,7 @@
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import type { Reading } from '@opc/core'
+import { getSetting, setSetting } from './storage'
 
 /**
  * WP-4.5 background location. Tracking runs only from arrival until drop-off: startTracking is called
@@ -33,8 +34,35 @@ function toReading(l: Location.LocationObject): Reading & { speedMps: number | n
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
   if (error || !data) return
+  // The phone may have closed the app mid-walk and woken it just for this reading: nothing is listening
+  // yet, so keep the readings on the phone. The walk replays them when it is opened again.
+  if (!listeners.size) {
+    await stashReadings(data.locations.map(toReading)).catch(() => {})
+    return
+  }
   for (const l of data.locations) for (const fn of listeners) fn(toReading(l))
 })
+
+const STASH = 'stashedReadings'
+/** At most a few hours of readings (one every 10 seconds), so a forgotten walk cannot fill the phone. */
+const STASH_MAX = 2000
+
+async function stashReadings(rs: (Reading & { speedMps: number | null })[]) {
+  const before = JSON.parse((await getSetting(STASH)) ?? '[]') as unknown[]
+  await setSetting(STASH, JSON.stringify([...before, ...rs].slice(-STASH_MAX)))
+}
+
+/** Readings taken while the app was closed, oldest first, and forgotten once read. */
+export async function takeStashedReadings(): Promise<(Reading & { speedMps: number | null })[]> {
+  const raw = await getSetting(STASH).catch(() => null)
+  if (!raw) return []
+  await setSetting(STASH, null).catch(() => {})
+  try {
+    return (JSON.parse(raw) as (Reading & { speedMps: number | null; at: string })[]).map((r) => ({ ...r, at: new Date(r.at) }))
+  } catch {
+    return []
+  }
+}
 
 export type PermissionState = 'granted' | 'foreground_only' | 'denied' | 'undetermined'
 

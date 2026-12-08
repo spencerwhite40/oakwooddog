@@ -4,17 +4,18 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "env": { "API_BASE_URL": "http://localhost:3000" }
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "http://localhost:3000" }
     },
     "preview": {
       "distribution": "internal",
       "channel": "preview",
-      "env": { "API_BASE_URL": "https://staging.oakwoodpetcare.example" }
+      "android": { "buildType": "apk" },
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://oakwood-test.onrender.com" }
     },
     "production": {
       "channel": "production",
       "autoIncrement": true,
-      "env": { "API_BASE_URL": "https://oakwoodpetcare.example" }
+      "env": { "EXPO_PUBLIC_API_BASE_URL": "https://oakwood-test.onrender.com" }
     }
   },
   "submit": { "production": {} }

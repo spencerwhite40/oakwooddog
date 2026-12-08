@@ -3,7 +3,7 @@ import { defaults as cfg } from '@opc/config'
 import type { MyShiftDetailView, ShiftState } from '@opc/core'
 import type { QueueRunner } from '@/lib/queue'
 import { flushPoints, halfwaySent, newSession, onButton, onReading, routeChosen, type Outgoing, type Prompt, type WalkSession } from '@/lib/walkSession'
-import { onLocation, startTracking, stopTracking, watchForeground, currentPosition } from '@/native/location'
+import { onLocation, startTracking, stopTracking, takeStashedReadings, watchForeground, currentPosition } from '@/native/location'
 import { setSetting } from '@/native/storage'
 
 /**
@@ -64,6 +64,14 @@ export async function beginWalk(d: MyShiftDetailView, q: QueueRunner, opts: { na
     prompts = []
     await setSetting('activeShift', d.id).catch(() => {})
   }
+  // Readings the phone took while the app was closed (phone locked, app swept away) go in first.
+  if (opts.native) {
+    for (const r of await takeStashedReadings()) {
+      const x = onReading(session, r, cfg)
+      session = x.session
+      void send(x.out)
+    }
+  }
   if (!nativeOn) {
     emit()
     return
@@ -116,6 +124,7 @@ export async function endWalk() {
   stopWatch?.()
   stopWatch = null
   await stopTracking().catch(() => {})
+  await takeStashedReadings().catch(() => [])
   session = null
   prompts = []
   await setSetting('activeShift', null).catch(() => {})
