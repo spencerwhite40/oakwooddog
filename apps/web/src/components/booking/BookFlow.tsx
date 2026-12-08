@@ -62,6 +62,8 @@ export type BookFlowProps = {
   cards: BookCard[]
   creditCents: number
   sameDayCents: number
+  /** Free cancellation window in hours (config cancellation.freeHours). */
+  freeCancelHours: number
   publishableKey: string | null
   startRecurring: boolean
   hasLivePlan: boolean
@@ -416,7 +418,7 @@ export function BookFlow(p: BookFlowProps) {
     <div ref={top} className="flex scroll-mt-lg flex-col gap-lg pb-3xl">
       {p.welcome && step === 'what' ? (
         <Banner tone="success" title="Your profile is done">
-          Now pick what you need. It takes about a minute, and you can cancel free up to 24 hours before.
+          Now pick what you need. It takes about a minute, and you can cancel free up to {p.freeCancelHours} hours before.
         </Banner>
       ) : null}
 
@@ -910,7 +912,7 @@ export function BookFlow(p: BookFlowProps) {
           </Card>
 
           <ul className="flex flex-col gap-xs text-small text-secondary">
-            <li>{!sitting && !isPlan && start && new Date(start).getTime() - Date.now() < 24 * 3_600_000 ? 'This walk is less than 24 hours away, so a fee applies if you cancel or move it.' : 'Free cancellation up to 24 hours before.'}</li>
+            <li>{!sitting && !isPlan && start && new Date(start).getTime() - Date.now() < p.freeCancelHours * 3_600_000 ? `This walk is less than ${p.freeCancelHours} hours away, so a fee applies if you cancel or move it.` : `Free cancellation up to ${p.freeCancelHours} hours before.`}</li>
             <li>A photo and a note from every visit, sent to your phone.</li>
             <li>A local Oakwood walker who knows your dog’s profile.</li>
           </ul>

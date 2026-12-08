@@ -95,6 +95,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         cards={cards}
         creditCents={r.credit}
         sameDayCents={cfg.surcharges.sameDayCents}
+        freeCancelHours={cfg.cancellation.freeHours}
         publishableKey={publishableKey()}
         startRecurring={sp.recurring === '1'}
         hasLivePlan={plans.some((p) => p.status !== 'ended')}
