@@ -535,10 +535,10 @@ export function BookFlow(p: BookFlowProps) {
           <TimePicker
             label={`Start time on ${longDay(date)}`}
             loading={slotsLoading}
-            slots={slots.map<TimeSlot>((s) => ({ value: s.value, label: s.label, available: s.available, reason: s.reason }))}
+            slots={slots.map<TimeSlot>((s) => ({ value: s.value, label: s.label, available: s.available, reason: s.reason, note: s.bestFit ? 'Best fit' : undefined }))}
             value={chosenSlot?.value}
             onChange={(v) => setStart(slots.find((s) => s.value === v)?.start ?? null)}
-            help="Grayed-out times are taken. Tap one to see why."
+            help={slots.some((s) => s.bestFit) ? 'Best fit times slot neatly into our route that day. Grayed-out times are taken; tap one to see why.' : 'Grayed-out times are taken. Tap one to see why.'}
           />
           {chosenSlot?.sameDay ? (
             <Banner tone="warning" title="Same-day booking">

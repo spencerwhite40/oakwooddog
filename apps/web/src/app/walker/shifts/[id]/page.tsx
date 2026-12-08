@@ -5,11 +5,12 @@ import { formatCents } from '@opc/core'
 import { requireRole } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { RELEASE_REASONS, loadShiftDetail } from '@/lib/walkerShift'
-import { SERVICE_WORDS, SIZE_WORDS, minutesWords, untilWords, when } from '@/lib/walkerFormat'
+import { SERVICE_WORDS, SIZE_WORDS, localDay, minutesWords, untilWords, when } from '@/lib/walkerFormat'
 import { ClaimButton } from '@/components/walker/ClaimButton'
 import { ReleaseButton } from '@/components/walker/ReleaseButton'
 import { WalkRunner } from '@/components/walker/WalkRunner'
 import { FavoriteButton, PageHead, PayBreakdownView } from '@/components/walker/WalkerParts'
+import { AddToCalendar } from '@/components/schedule/AddToCalendar'
 
 export const metadata = { title: 'Walk details' }
 
@@ -156,6 +157,20 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           </a>
         )}
         {m.ownerFirstName ? <p className="text-small text-secondary">Owner: {m.ownerFirstName}</p> : null}
+        {m.state === 'claimed' && m.start > now ? (
+          <AddToCalendar
+            shiftId={m.id}
+            start={m.start}
+            durationMin={m.durationMin}
+            summary={`${m.serviceName}${m.dogs.length ? ` with ${m.dogs.map((d) => d.name).join(' and ')}` : ''}`}
+            location={addressLine}
+            description="Oakwood Pet Care. Entry details are in the app."
+            subscribeHref="/walker/calendar"
+          />
+        ) : null}
+        <a href={`/walker/route?date=${localDay(m.start)}`} className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+          See this day's route and drive times
+        </a>
         <p className="text-body">
           <span className="font-bold">Getting in: </span>
           {ACCESS_WORDS[m.accessMethod ?? 'other'] ?? 'See the notes'}

@@ -6,6 +6,8 @@ import { getConfig } from '@/lib/config'
 import { freeWalkersByHour, loadSchedule, loadShiftDrawer, SCHEDULE_STATUSES, todayLocal, type ScheduleShift, type ScheduleView } from '@/server/adminSchedule'
 import { nyDateTime } from '@/components/admin/DataTable'
 import { BoostPayForm, SendOfferForm } from '@/components/admin/ops/ScheduleForms'
+import { RoutePlan } from '@/components/schedule/RoutePlan'
+import { loadDayRoute } from '@/server/dayRoute'
 
 export const metadata: Metadata = { title: 'Schedule', robots: { index: false } }
 
@@ -71,6 +73,10 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const drawer = isUuid(q.shift) ? await loadShiftDrawer(s.userId, q.shift!, cfg) : null
   const step = view === 'week' ? 7 : 1
   const attention = data.shifts.filter((x) => x.needsAttention)
+  // Day view: each walker's route through the day, with drive times and anything too tight to make.
+  const routeWalkers = view === 'day' ? [...new Map(data.shifts.filter((x) => x.walkerId && !['cancelled', 'no_show'].includes(x.state)).map((x) => [x.walkerId!, x.walker ?? 'Walker'])).entries()] : []
+  const routes = await Promise.all(routeWalkers.map(async ([id, name]) => ({ name, route: await loadDayRoute(id, date, cfg.timezone) })))
+  const tight = routes.reduce((n, r) => n + r.route.plan.lateCount, 0)
 
   const byDay = new Map<string, ScheduleShift[]>(data.days.map((d) => [d, []]))
   for (const sh of data.shifts) {
@@ -97,6 +103,9 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
           <a className={buttonClasses('ghost')} href={href(base, { date: addLocalDays(date, step), shift: undefined })}>
             Later
           </a>
+          <a className={buttonClasses('ghost')} href="/admin/calendar#sub-h">
+            Sync to my calendar
+          </a>
           <a className={buttonClasses(view === 'day' ? 'primary' : 'secondary')} href={href(base, { view: 'day', shift: undefined })} aria-current={view === 'day' ? 'page' : undefined}>
             Day
           </a>
@@ -122,6 +131,12 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
       {attention.length ? (
         <p className="rounded-control bg-warning-tint p-sm text-small" role="status">
           {attention.length} {attention.length === 1 ? 'open walk starts' : 'open walks start'} within {cfg.unclaimed.alertHours} hours with no walker. They are marked below.
+        </p>
+      ) : null}
+
+      {tight ? (
+        <p className="rounded-control bg-danger-tint p-sm text-small font-bold text-danger" role="status">
+          {tight === 1 ? 'One walk is' : `${tight} walks are`} too close to the walk before to make on time with the drive. See Routes below.
         </p>
       ) : null}
 
@@ -183,6 +198,16 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               )}
             </section>
           ))}
+          {routes.length ? (
+            <section aria-labelledby="routes-h" className="flex flex-col gap-sm">
+              <h2 id="routes-h" className="text-heading">
+                Routes
+              </h2>
+              {routes.map((r) => (
+                <RoutePlan key={r.route.walkerId} route={r.route} title={`${r.name}'s route`} visitHref={(id) => href(base, { shift: id })} />
+              ))}
+            </section>
+          ) : null}
         </div>
 
         {drawer ? (

@@ -7,6 +7,7 @@ import { getConfig } from '@/lib/config'
 import { dogList, shortDate, walkWhen } from '@/lib/format'
 import { loadConfirmation } from '@/server/booking'
 import { loadPlans } from '@/server/plans'
+import { AddToCalendar } from '@/components/schedule/AddToCalendar'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Booked' }
@@ -16,27 +17,6 @@ const clock = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number) as [number, number]
   return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
-const icsTime = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
-
-/** A one-event calendar file for the walk, as a data link, so nothing is stored or sent anywhere. */
-function calendarLink(a: { id: string; start: Date; minutes: number; title: string }) {
-  const end = new Date(a.start.getTime() + a.minutes * 60_000)
-  const ics = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Oakwood Pet Care//Booking//EN',
-    'BEGIN:VEVENT',
-    `UID:${a.id}@oakwoodpetcare`,
-    `DTSTAMP:${icsTime(new Date())}`,
-    `DTSTART:${icsTime(a.start)}`,
-    `DTEND:${icsTime(end)}`,
-    `SUMMARY:${a.title.replace(/[,;\\]/g, ' ')}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].join('\r\n')
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`
-}
-
 /** O-03 Booking confirmed: who and when, what was paid, what happens next, calendar, and home access. */
 export default async function BookedPage({ searchParams }: { searchParams: Promise<{ order?: string; plan?: string }> }) {
   const s = await requireRole('owner')
@@ -77,6 +57,9 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
             ))}
             {conf.visits.length > 12 ? <li className="text-small text-secondary">and {conf.visits.length - 12} more on your walks page</li> : null}
           </ul>
+          <Link href="/app/walks/calendar" className={buttonClasses('secondary')}>
+            Add them all to my calendar
+          </Link>
         </Card>
       ) : null}
 
@@ -86,10 +69,17 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
             {dogList(dogs)}, {walkWhen(conf.start)}
           </p>
           <p className="text-body text-secondary">{conf.serviceName}</p>
+          {conf.shiftId ? (
+            <AddToCalendar
+              shiftId={conf.shiftId}
+              start={new Date(conf.start)}
+              durationMin={minutes}
+              summary={`${conf.serviceName}: ${dogList(dogs)}`}
+              description="Oakwood Pet Care. Change or cancel in the app under Walks."
+              subscribeHref="/app/walks/calendar"
+            />
+          ) : null}
           <div className="flex flex-wrap gap-sm">
-            <a href={calendarLink({ id: conf.shiftId ?? conf.orderId, start: new Date(conf.start), minutes, title: `${conf.serviceName} for ${dogList(dogs)}` })} download="oakwood-walk.ics" className={buttonClasses('secondary')}>
-              Add to calendar
-            </a>
             {conf.shiftId ? (
               <Link href={`/app/walks/${conf.shiftId}`} className={buttonClasses('ghost')}>
                 See this walk
@@ -113,9 +103,14 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
             {formatCents(plan.weeklyCents)} a week. The 4-week minimum runs until {shortDate(plan.minEndOn)}.
             {plan.nextChargeOn ? ` We charge the next week on ${shortDate(plan.nextChargeOn)} at 6:00 PM.` : ''}
           </p>
-          <Link href="/app/plans" className={buttonClasses('ghost')}>
-            See your plan
-          </Link>
+          <div className="flex flex-wrap gap-sm">
+            <Link href="/app/walks/calendar" className={buttonClasses('secondary')}>
+              Add every walk to my calendar
+            </Link>
+            <Link href="/app/plans" className={buttonClasses('ghost')}>
+              See your plan
+            </Link>
+          </div>
         </Card>
       ) : null}
 

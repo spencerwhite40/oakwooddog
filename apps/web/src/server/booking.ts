@@ -1,9 +1,11 @@
 import 'server-only'
+import { readExternalBusy } from './calendar'
 import type { Config, ServiceCode, SizeClass } from '@opc/config'
 import {
   BOOKING_LEAD_HOURS,
   ErrorCode,
   addHours,
+  addedTravelMinutes,
   addLocalDays,
   checkoutPromotion,
   err,
@@ -93,6 +95,7 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
         )
       ).rows
     : []
+  const busy = await readExternalBusy(c, ids, lo, hi)
   const walkers: WalkerCandidate[] = rows.map((r) => ({
     id: r.id,
     status: 'active',
@@ -111,7 +114,9 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
         start: new Date(x.scheduled_start),
         end: new Date(new Date(x.scheduled_start).getTime() + x.duration_min * 60_000),
         home: x.lat == null || x.lng == null ? null : { lat: x.lat as number, lng: x.lng as number },
-      })),
+      }))
+      // Busy times from the walker's own calendar block booking like a held visit (with the flat buffer).
+      .concat((busy[r.id] ?? []).map((b) => ({ ...b, home: null }))),
     rule: r.rule_walker
       ? {
           enabled: r.enabled,
@@ -203,7 +208,7 @@ export async function holidayDates(c: Tx, from: string, to: string): Promise<str
 
 // ---------- offered times (G-10) ----------
 
-export type Slot = { value: string; label: string; start: string; available: boolean; sameDay: boolean; reason?: string }
+export type Slot = { value: string; label: string; start: string; available: boolean; sameDay: boolean; reason?: string; bestFit?: boolean }
 
 const timesInput = z.object({
   service: z.enum(['walk30', 'walk60', 'checkin15']),
@@ -228,7 +233,7 @@ export function earliestBookable(now: Date): Date {
 export function slotsFor(visitBase: Omit<Visit, 'start'> | null, date: string, ctx: GuardContext, now: Date, cfg: Config): Slot[] {
   const tz = cfg.timezone
   const minStart = earliestBookable(now)
-  return candidateStarts(date, tz)
+  const slots: Slot[] = candidateStarts(date, tz)
     .filter((s) => s.getTime() > now.getTime())
     .map((start) => {
       const value = localTime(start, tz)
@@ -242,6 +247,44 @@ export function slotsFor(visitBase: Omit<Visit, 'start'> | null, date: string, c
       }
       return { ...base, available: true }
     })
+  return markBestFit(slots, visitBase, ctx)
+}
+
+/** Most slots a day gets the "Best fit" tag. */
+const MAX_BEST_FIT = 3
+
+/**
+ * Times that sit right next to a visit a walker already has that day, nearby, so booking them adds little
+ * or no driving. Owners see them tagged "Best fit"; nothing about the walker or other homes is revealed.
+ */
+export function markBestFit(slots: Slot[], visitBase: Omit<Visit, 'start'> | null, ctx: GuardContext): Slot[] {
+  if (!visitBase?.home) return slots
+  const home = visitBase.home
+  const scored = slots
+    .map((s, i) => {
+      if (!s.available) return null
+      const start = new Date(s.start)
+      const visit = { id: 'new', start, durationMin: visitBase.durationMin, home, label: '' }
+      let best = Infinity
+      for (const w of ctx.walkers) {
+        const day = w.claimed.filter((c) => c.home && Math.abs(c.start.getTime() - start.getTime()) < 3 * 3_600_000)
+        // Only a visit that ends shortly before, or starts shortly after, makes a pair worth suggesting.
+        const adjacent = day.some((c) => {
+          const gapAfter = (start.getTime() - c.end.getTime()) / 60_000
+          const gapBefore = (c.start.getTime() - (start.getTime() + visitBase.durationMin * 60_000)) / 60_000
+          return (gapAfter >= 0 && gapAfter <= 45) || (gapBefore >= 0 && gapBefore <= 45)
+        })
+        if (!adjacent) continue
+        const stops = day.map((c, k) => ({ id: `c${k}`, start: c.start, durationMin: Math.round((c.end.getTime() - c.start.getTime()) / 60_000), home: c.home!, label: '' }))
+        best = Math.min(best, addedTravelMinutes(null, stops, visit))
+      }
+      return best <= 8 ? { i, best } : null
+    })
+    .filter((x): x is { i: number; best: number } => x != null)
+    .sort((a, b) => a.best - b.best || a.i - b.i)
+    .slice(0, MAX_BEST_FIT)
+  const pick = new Set(scored.map((x) => x.i))
+  return slots.map((s, i) => (pick.has(i) ? { ...s, bestFit: true } : s))
 }
 
 export type TimesResult = { slots: Slot[]; blocked: string | null }

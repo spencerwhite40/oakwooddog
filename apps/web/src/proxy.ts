@@ -7,6 +7,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 export function proxy(req: NextRequest) {
   const pw = process.env.SITE_PASSWORD
   if (!pw) return NextResponse.next()
+  // Calendar apps cannot type a password; feed URLs carry their own secret token.
+  if (req.nextUrl.pathname.startsWith('/api/cal/')) return NextResponse.next()
   const h = req.headers.get('authorization') ?? ''
   if (h.startsWith('Basic ')) {
     try {

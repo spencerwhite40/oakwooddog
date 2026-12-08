@@ -30,6 +30,10 @@
       "schedule": "*/15 * * * *"
     },
     {
+      "path": "/api/cron/calendars",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/billing",
       "schedule": "0 * * * *"
     },

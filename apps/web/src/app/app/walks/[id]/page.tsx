@@ -9,6 +9,7 @@ import { RateWalk } from '@/components/walks/RateWalk'
 import { RouteMap } from '@/components/walks/RouteMap'
 import { WalkActions } from '@/components/walks/WalkActions'
 import { WalkSteps } from '@/components/walks/WalkSteps'
+import { AddToCalendar } from '@/components/schedule/AddToCalendar'
 import { badgeFor, clock, distanceWords, durationWords, longDay } from '@/components/walks/words'
 import { currentStep } from '@/server/ownerWalks'
 
@@ -47,6 +48,16 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
             <Avatar name={walker} />
             <span className="text-body">Walked by {walker}</span>
           </div>
+        ) : null}
+        {(w.state === 'open' || w.state === 'claimed') && new Date(w.start) > new Date() ? (
+          <AddToCalendar
+            shiftId={w.id}
+            start={new Date(w.start)}
+            durationMin={w.durationMin}
+            summary={`${w.serviceName}: ${dogs}`}
+            description={`Oakwood Pet Care. Change or cancel in the app: /app/walks/${w.id}`}
+            subscribeHref="/app/walks/calendar"
+          />
         ) : null}
       </header>
 

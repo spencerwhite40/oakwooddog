@@ -6,6 +6,8 @@ import { describeSection } from '@/server/adminConfigForm'
 import { ConfigSectionForm } from '@/components/admin/ConfigSectionForm'
 import { HolidayEditor } from '@/components/admin/HolidayEditor'
 import { BlackoutEditor } from '@/components/admin/BlackoutEditor'
+import { SubscribePanel } from '@/components/schedule/CalendarSync'
+import { feedLinks, feedToken } from '@/server/calendar'
 
 export const metadata: Metadata = { title: 'Calendar and service area', robots: { index: false } }
 
@@ -23,12 +25,14 @@ export default async function CalendarAdmin() {
     const blackouts = (await c.query(`select date::text as date, reason from public.blackout_dates where date >= current_date - 30 order by date`)).rows as { date: string; reason: string }[]
     return { holidays, blackouts }
   })
+  const token = await feedToken(s.userId)
   return (
     <>
       <div className="flex flex-col gap-xs">
         <h1 className="font-serif text-title">Calendar and service area</h1>
         <p className="text-body text-secondary">Holidays add a surcharge. Closed days take no bookings. Both apply to new bookings only.</p>
       </div>
+      <SubscribePanel links={feedLinks(token)} who="walker" />
       <BlackoutEditor blackouts={blackouts.map((b) => ({ ...b, label: dayLabel(b.date) }))} />
       <HolidayEditor holidays={holidays.map((h) => ({ ...h, label: dayLabel(h.date) }))} />
       <ConfigSectionForm section={describeSection(cfg, 'service')} />

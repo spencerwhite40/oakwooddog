@@ -1,4 +1,5 @@
 import 'server-only'
+import { readExternalBusy } from '@/server/calendar'
 import type { Config, ServiceCode, SizeClass } from '@opc/config'
 import {
   autoBookContext,
@@ -208,6 +209,9 @@ export async function loadCandidates(c: Tx, now: Date, cfg: Config, opts: { only
     shiftsByWalker[h.walker_id]!.push(iv)
     if ((ACTIVE_STATES as readonly string[]).includes(h.state)) active[h.walker_id]!.push(iv)
   }
+  // Busy times from walkers' own calendars count as held time, so auto-book never books over them.
+  const busy = await readExternalBusy(c, ids, new Date(now.getTime() - 2 * 86_400_000), new Date(now.getTime() + 16 * 86_400_000))
+  for (const [wid, blocks] of Object.entries(busy)) active[wid]?.push(...blocks.map((b) => ({ ...b, home: null })))
   const walkers: WalkerCandidate[] = ws.map((w) => {
     const rule: AutoBookRule | null = w.has_rule
       ? {

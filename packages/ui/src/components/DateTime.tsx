@@ -36,6 +36,8 @@ export interface TimeSlot {
   available: boolean
   /** Why the time cannot be booked, shown when someone picks it (G-10). */
   reason?: string
+  /** A short tag under the time, for example "Best fit". */
+  note?: string
 }
 
 export interface TimePickerProps {
@@ -131,6 +133,7 @@ export function TimePicker({ label, slots, value, onChange, loading = false, hel
                 )}
               >
                 {s.label}
+                {s.note && s.available ? <span className="block text-small font-normal leading-tight text-success">{s.note}</span> : null}
                 {!s.available && <span className="sr-only"> (not available)</span>}
               </button>
             )

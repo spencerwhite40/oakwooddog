@@ -52,6 +52,8 @@ const MATRIX: Record<string, Entry> = {
   audit_log: { select: ADMIN_ONLY, ...NO_WRITES },
   auto_book_rules: { select: walkerOwn(), insert: walkerOwn(), update: walkerOwn(), delete: walkerOwn() },
   availability: { select: walkerOwn(), insert: walkerOwn(), update: walkerOwn(), delete: walkerOwn() },
+  // Feed tokens and imported calendars are read by their owner; the server writes them (0030).
+  calendar_feeds: { select: own(mine('user_id'), mine('user_id'), mine('user_id')), ...NO_WRITES },
   blackout_dates: { select: PUBLIC_READ, ...ADMIN_WRITES },
   chat_messages: {
     select: own(
@@ -82,6 +84,8 @@ const MATRIX: Record<string, Entry> = {
     update: ownerOwn(myHousehold()),
     delete: ownerOwn(myHousehold()),
   },
+  external_busy: { select: walkerOwn(), ...NO_WRITES },
+  external_calendars: { select: walkerOwn(), ...NO_WRITES },
   holidays: { select: PUBLIC_READ, ...ADMIN_WRITES },
   home_access: { select: ownerOwn(myHousehold()), ...NO_WRITES },
   household_walker_blocks: { select: own(myHousehold(), mine('walker_id')), ...NO_WRITES },
@@ -250,6 +254,8 @@ async function seed() {
     await q(`insert into public.walk_updates (shift_id, kind, photo_path, note) values ($1, 'halfway', $2, 'Good')`, [x.s, `${x.s}/${'a'.repeat(32)}.jpg`])
     await q(`insert into public.availability (walker_id, weekday, start_local_time, end_local_time) values ($1, 1, '08:00', '12:00')`, [x.w])
     await q(`insert into public.auto_book_rules (walker_id) values ($1)`, [x.w])
+    const extCal = (await q(`insert into public.external_calendars (walker_id, url) values ($1, 'https://calendar.example.com/a.ics') returning id`, [x.w])).rows[0].id
+    await q(`insert into public.external_busy (calendar_id, walker_id, starts_at, ends_at) values ($1, $2, now(), now() + interval '1 hour')`, [extCal, x.w])
     await q(`insert into public.dog_ratings (shift_id, dog_id, walker_id, stars, note) values ($1, $2, $3, 4, 'Calm')`, [x.s, x.dog, x.w])
     await q(`insert into public.walker_ratings (shift_id, owner_id, walker_id, stars) values ($1, $2, $3, 5)`, [x.s, x.o, x.w])
     await q(`insert into public.strikes (walker_id, kind) values ($1, 'late_cancel')`, [x.w])
@@ -262,6 +268,7 @@ async function seed() {
     await q(`insert into public.chat_messages (thread_id, sender_id, body, blocked) values ($1, $2, 'blocked text', true)`, [thread, x.w])
     await q(`insert into public.chat_reads (thread_id, user_id) values ($1, $2), ($1, $3)`, [thread, x.o, x.w])
     for (const u of [x.o, x.w]) {
+      await q(`insert into public.calendar_feeds (user_id, token) values ($1, $2)`, [u, randomUUID()])
       await q(`insert into public.notifications (user_id, kind, title, body) values ($1, 'test', 'T', 'B')`, [u])
       await q(`insert into public.push_tokens (user_id, token, platform) values ($1, $2, 'ios')`, [u, `tok-${randomUUID()}`])
       await q(`insert into public.notification_settings (user_id) values ($1) on conflict do nothing`, [u])

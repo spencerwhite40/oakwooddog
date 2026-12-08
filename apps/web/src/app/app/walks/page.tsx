@@ -36,9 +36,14 @@ export default async function WalksPage({ searchParams }: { searchParams: Promis
     <>
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h1 className="font-serif text-title">Walks</h1>
-        <a href="/app/book" className={buttonClasses('primary')}>
-          Book a walk
-        </a>
+        <div className="flex flex-wrap gap-sm">
+          <a href="/app/walks/calendar" className={buttonClasses('secondary')}>
+            <CalendarPlus aria-hidden="true" className="size-icon" /> Add to my calendar
+          </a>
+          <a href="/app/book" className={buttonClasses('primary')}>
+            Book a walk
+          </a>
+        </div>
       </div>
       <div role="tablist" aria-label="Walks" className="flex border-b border-default">
         {tabLink('upcoming')}

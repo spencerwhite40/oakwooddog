@@ -11,6 +11,8 @@ export const WALKER_TABS = [
 ] as const
 
 export const WALKER_MORE = [
+  { href: '/walker/route', label: 'Route and drive times', key: 'route', blurb: 'Your day in order, when to leave, and the drive between homes' },
+  { href: '/walker/calendar', label: 'Calendar sync', key: 'calendar', blurb: 'Put your walks in Google, Apple or Outlook, and block your busy times' },
   { href: '/walker/messages', label: 'Messages', key: 'messages', blurb: 'Chat with owners about walks you hold' },
   { href: '/walker/availability', label: 'Availability and auto-book', key: 'availability', blurb: 'Your weekly hours, limits and the walks we book for you' },
   { href: '/walker/profile', label: 'Profile', key: 'profile', blurb: 'What owners see about you' },

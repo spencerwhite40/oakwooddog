@@ -9,6 +9,8 @@ import { readBoard } from '@/lib/walkerBoard'
 import { readEarnings } from '@/lib/walkerEarnings'
 import { SERVICE_WORDS, clock, localDay, untilWords, when } from '@/lib/walkerFormat'
 import { Checklist, PageHead, ShiftCard, StatTile } from '@/components/walker/WalkerParts'
+import { routeSummary } from '@/components/schedule/RoutePlan'
+import { loadDayRoute } from '@/server/dayRoute'
 
 export const metadata = { title: 'Today' }
 
@@ -35,6 +37,8 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
   })
   if (!data) return <PageHead title="Welcome" lead="We could not find your walker profile. Contact the Oakwood team and we will sort it out." />
   const { status, list } = data
+  const route = data.kind === 'today' && data.upcoming.some((u) => localDay(u.start) === localDay(now)) ? await loadDayRoute(s.userId, localDay(now), cfg.timezone) : null
+  const nextLeg = route?.plan.legs.find((l) => l.leaveBy > now && route.visits.find((v) => v.id === l.toId)?.state === 'claimed')
   const hello = `Hi${status.firstName ? `, ${status.firstName}` : ''}`
 
   if (data.kind === 'onboarding')
@@ -104,6 +108,40 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
           />
         )}
       </section>
+
+      {route && route.visits.length ? (
+        <Card as="section" aria-labelledby="route-h" className="flex flex-col gap-sm">
+          <div className="flex flex-wrap items-center justify-between gap-sm">
+            <h2 id="route-h" className="text-heading">
+              Today on the road
+            </h2>
+            <a href="/walker/route" className="text-body underline underline-offset-4">
+              See the route
+            </a>
+          </div>
+          <p className="text-body">{routeSummary(route)}.</p>
+          {nextLeg ? (
+            <p className="text-body">
+              Leave {nextLeg.from === 'home' ? 'home ' : ''}by <span className="font-bold">{clock(nextLeg.leaveBy)}</span>
+              {nextLeg.mode === 'drive' ? ` (${nextLeg.minutes} min drive)` : ''}.
+            </p>
+          ) : null}
+          {route.plan.lateCount ? <p className="text-small font-semibold text-danger">Some visits are too close together to make on time. Open the route to see which.</p> : null}
+          {!route.base ? (
+            <p className="text-small text-secondary">
+              <a href="/walker/route#home-base" className="underline underline-offset-4">
+                Set your home base
+              </a>{' '}
+              to see when to leave home.
+            </p>
+          ) : null}
+          {route.mapsUrl ? (
+            <a href={route.mapsUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'md')}>
+              Open the day in Google Maps
+            </a>
+          ) : null}
+        </Card>
+      ) : null}
 
       {today.length > 1 ? (
         <section aria-labelledby="today-h" className="flex flex-col gap-sm">
