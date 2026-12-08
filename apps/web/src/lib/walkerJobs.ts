@@ -190,16 +190,21 @@ export async function loadCandidates(c: Tx, now: Date, cfg: Config, opts: { only
   const blocks = (await c.query(`select household_id, walker_id from public.household_walker_blocks where walker_id = any ($1::uuid[])`, [ids])).rows
   const held = (
     await c.query(
-      `select walker_id, scheduled_start, duration_min, state from public.shifts
-        where walker_id = any ($1::uuid[]) and state in ('claimed', 'arrived', 'walking', 'dropping_off', 'complete')
-          and scheduled_start > $2::timestamptz - interval '2 days' and scheduled_start < $2::timestamptz + interval '16 days'`,
+      `select s.walker_id, s.scheduled_start, s.duration_min, s.state, h.lat, h.lng from public.shifts s
+         left join public.households h on h.id = s.household_id
+        where s.walker_id = any ($1::uuid[]) and s.state in ('claimed', 'arrived', 'walking', 'dropping_off', 'complete')
+          and s.scheduled_start > $2::timestamptz - interval '2 days' and s.scheduled_start < $2::timestamptz + interval '16 days'`,
       [ids, now],
     )
   ).rows
   const shiftsByWalker: Record<string, Interval[]> = Object.fromEntries(ids.map((id) => [id, []]))
-  const active: Record<string, Interval[]> = Object.fromEntries(ids.map((id) => [id, []]))
+  const active: Record<string, (Interval & { home: { lat: number; lng: number } | null })[]> = Object.fromEntries(ids.map((id) => [id, []]))
   for (const h of held) {
-    const iv = { start: new Date(h.scheduled_start), end: new Date(new Date(h.scheduled_start).getTime() + h.duration_min * 60_000) }
+    const iv = {
+      start: new Date(h.scheduled_start),
+      end: new Date(new Date(h.scheduled_start).getTime() + h.duration_min * 60_000),
+      home: h.lat == null || h.lng == null ? null : { lat: h.lat as number, lng: h.lng as number },
+    }
     shiftsByWalker[h.walker_id]!.push(iv)
     if ((ACTIVE_STATES as readonly string[]).includes(h.state)) active[h.walker_id]!.push(iv)
   }

@@ -4,6 +4,7 @@
 import type { Config, ServiceCode, SizeClass } from '@opc/config'
 import { sizeClasses } from '@opc/config'
 import { milesBetween, type LatLng } from './geo'
+import { travelConflict } from './travel'
 import { addMinutes, hoursUntil, localDate, localParts, zonedToUtc, addLocalDays } from './time'
 
 export type Interval = { start: Date; end: Date }
@@ -34,8 +35,8 @@ export type WalkerCandidate = {
   maxSizeClass: SizeClass
   availability: AvailabilityWindow[]
   blockedHouseholdIds: string[]
-  /** Claimed (and active) shifts of this walker. */
-  claimed: Interval[]
+  /** Claimed (and active) shifts of this walker, with the home of each when known (for drive time). */
+  claimed: (Interval & { home?: LatLng | null })[]
   rule: AutoBookRule | null
 }
 
@@ -119,7 +120,8 @@ export function walkerIneligibility(
   const earliest = w.rule?.earliestHoursAhead ?? DEFAULT_EARLIEST_HOURS_AHEAD
   if (hoursUntil(visit.start, now) < earliest) return 'too_soon'
   const iv = visitInterval(visit)
-  if (w.claimed.some((c) => intervalsConflict(c, iv, buffer))) return 'overlap'
+  // Back-to-back visits need the drive between the two homes, not only the flat buffer.
+  if (w.claimed.some((c) => travelConflict(c, { ...iv, home: visit.home }, buffer))) return 'overlap'
   // An overnight stay runs past any day's window: the sitter only needs to be free to arrive.
   const needs = visit.durationMin > OVERNIGHT_MIN ? { start: iv.start, end: addMinutes(iv.start, 60) } : iv
   if ((opts.requireAvailability ?? true) && !availabilityCovers(w.availability, needs, buffer, cfg.timezone)) return 'availability'

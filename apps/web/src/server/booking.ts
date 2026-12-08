@@ -86,8 +86,9 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
   const claimed = ids.length
     ? (
         await c.query(
-          `select walker_id, scheduled_start, duration_min from public.shifts
-            where walker_id = any($1) and state in ('claimed', 'arrived', 'walking', 'dropping_off') and scheduled_start between $2 and $3`,
+          `select s.walker_id, s.scheduled_start, s.duration_min, h.lat, h.lng from public.shifts s
+             left join public.households h on h.id = s.household_id
+            where s.walker_id = any($1) and s.state in ('claimed', 'arrived', 'walking', 'dropping_off') and s.scheduled_start between $2 and $3`,
           [ids, lo, hi],
         )
       ).rows
@@ -106,7 +107,11 @@ export async function loadGuardContext(c: Tx, from: Date, to: Date): Promise<Gua
     blockedHouseholdIds: blocks.filter((b) => b.walker_id === r.id).map((b) => b.household_id),
     claimed: claimed
       .filter((x) => x.walker_id === r.id)
-      .map((x) => ({ start: new Date(x.scheduled_start), end: new Date(new Date(x.scheduled_start).getTime() + x.duration_min * 60_000) })),
+      .map((x) => ({
+        start: new Date(x.scheduled_start),
+        end: new Date(new Date(x.scheduled_start).getTime() + x.duration_min * 60_000),
+        home: x.lat == null || x.lng == null ? null : { lat: x.lat as number, lng: x.lng as number },
+      })),
     rule: r.rule_walker
       ? {
           enabled: r.enabled,
