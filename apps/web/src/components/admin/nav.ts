@@ -47,6 +47,7 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string }[
       { href: '/admin/content', label: 'Content and training' },
       { href: '/admin/team', label: 'Team and roles' },
       { href: '/admin/audit', label: 'Audit log' },
+      { href: '/admin/go-live', label: 'Go-live' },
     ],
   },
 ]

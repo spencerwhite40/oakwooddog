@@ -15,7 +15,8 @@
     "test": "vitest run",
     "gen:config": "tsx scripts/gen-config-sql.ts",
     "seed": "tsx scripts/seed.ts",
-    "seed:admin": "tsx scripts/seed-admin.ts"
+    "seed:admin": "tsx scripts/seed-admin.ts",
+    "migrate": "tsx scripts/migrate.ts"
   },
   "dependencies": {
     "@opc/config": "workspace:*",

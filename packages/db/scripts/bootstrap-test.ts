@@ -2,28 +2,54 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 import { keyringFromEnv } from '@opc/core/crypto'
+import { migrate } from '../src/migrate'
 import { seed } from '../src/seed'
 import { seedAdmin } from '../src/seedAdmin'
 
 // Builds a password-gated TEST copy on a plain hosted Postgres (Render), on the web service's first start:
 // the Supabase stand-in, every migration, demo data, and the walking admin. Later starts see the marker
-// table and do nothing. Never for production: it refuses when APP_ENV is production.
+// table and do nothing. Never builds a test copy for production: with APP_ENV=production it runs the
+// production migrator instead (scripts/migrate.ts: new migrations only, no demo data, Supabase only), so the
+// same Render start command works before and after launch.
 //
 // A hosted Postgres user is not a superuser, so it cannot make a role that bypasses row-level security.
 // Instead service_role owns every table and the security-definer functions afterwards: a table's owner
 // is not held to its policies, which gives service_role (and the definer functions) the same reach they
 // have on Supabase.
 const env = process.env
-if (env.APP_ENV === 'production') {
-  console.error('[bootstrap] Refusing: APP_ENV is production.')
-  process.exit(1)
-}
 if (!env.DATABASE_URL) {
   console.error('[bootstrap] Set DATABASE_URL first.')
   process.exit(1)
 }
 
 const root = fileURLToPath(new URL('../../../', import.meta.url))
+// A real Supabase database (its auth.users has password columns the local stand-in lacks) never gets the test
+// copy or demo data, whatever APP_ENV says: it only gets new migrations.
+const probe = new pg.Client({ connectionString: env.DATABASE_URL })
+await probe.connect()
+const realSupabase = (
+  await probe.query(`select exists (select 1 from information_schema.columns where table_schema = 'auth' and table_name = 'users' and column_name = 'encrypted_password') as yes`)
+).rows[0].yes as boolean
+await probe.end()
+if (env.APP_ENV === 'production' || realSupabase) {
+  console.log(
+    env.APP_ENV === 'production'
+      ? '[bootstrap] APP_ENV is production: applying new migrations only (no test copy, no demo data).'
+      : '[bootstrap] DATABASE_URL is a Supabase database: applying new migrations only (no test copy, no demo data).',
+  )
+  const pc = new pg.Client({ connectionString: env.DATABASE_URL })
+  try {
+    await pc.connect()
+    const r = await migrate(pc, `${root}supabase/migrations`, (m) => console.log(`[migrate] ${m}`))
+    console.log(r.applied.length ? `[migrate] Done: ${r.applied.length} applied.` : '[migrate] Database already up to date.')
+    await pc.end()
+    process.exit(0)
+  } catch (e) {
+    console.error(`[migrate] ${(e as Error).message}`)
+    await pc.end().catch(() => {})
+    process.exit(1)
+  }
+}
 const c = new pg.Client({ connectionString: env.DATABASE_URL })
 await c.connect()
 

@@ -1,5 +1,8 @@
-// One scheduled job that runs every 5 minutes and calls each app job when it is due, by the same
-// schedule as apps/web/vercel.json. Used where each extra cron service costs money (Render).
+// One scheduled job for hosts where each extra cron service costs money (Render). It calls the web app's
+// /api/cron/tick, which runs every job due in the last TICK_MINUTES minutes (default 5, matching a
+// "*/5 * * * *" schedule; set TICK_MINUTES=1 for an every-minute schedule) and records heartbeats the admin
+// Go-live page shows. If the web app is older and has no tick route yet, it falls back to calling each job's
+// own route by the schedules in apps/web/vercel.json.
 // Needs SITE_URL (the web app) and CRON_SECRET (the same value the web app has).
 import { readFileSync } from 'node:fs'
 
@@ -7,6 +10,25 @@ const site = (process.env.SITE_URL ?? '').replace(/\/$/, '')
 const secret = process.env.CRON_SECRET
 if (!site || !secret) {
   console.error('[cron-tick] Set SITE_URL and CRON_SECRET.')
+  process.exit(1)
+}
+
+const windowMinutes = Math.max(1, Math.min(60, Number(process.env.TICK_MINUTES ?? '5') || 5))
+try {
+  const started = Date.now()
+  const res = await fetch(`${site}/api/cron/tick?window=${windowMinutes}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${secret}` },
+    signal: AbortSignal.timeout(280_000),
+  })
+  if (res.status !== 404) {
+    const body = await res.text()
+    console.log(`[cron-tick] /api/cron/tick ${res.status} ${Date.now() - started}ms ${body.slice(0, 600)}`)
+    process.exit(res.ok ? 0 : 1)
+  }
+  console.log('[cron-tick] no tick route on the site yet; calling each job')
+} catch (e) {
+  console.error(`[cron-tick] tick failed: ${e.message}`)
   process.exit(1)
 }
 

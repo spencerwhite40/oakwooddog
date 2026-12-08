@@ -77,3 +77,25 @@ describe('Stripe webhook (WP-2.9)', () => {
     expect((await q(`select count(*)::int n from public.admin_tasks where kind = 'payment_review' and note like '%pi_fake_unknown%'`))[0].n).toBe(1)
   })
 })
+
+describe('Stripe webhook on current API versions', () => {
+  it('records a refund made in the Stripe dashboard when the charge carries no refunds list', async () => {
+    const o = await readyOwner()
+    await saveCard(o)
+    const day = addLocalDays(localDate(new Date(), 'America/New_York'), 8)
+    const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs.slice(0, 1), start: (await at(day, '18:30')).toISOString() })
+    if (!r.ok) throw new Error(r.message)
+    const pi = (await q(`select stripe_payment_intent_id from public.orders where id = $1`, [r.orderId]))[0]
+    await stripe().refund({ paymentIntentId: pi.stripe_payment_intent_id, amountCents: 500, idempotencyKey: 'dash1' })
+    const ev = stripe().events.at(-1)!
+    // Since API version 2022-11-15 Stripe leaves `refunds` off the charge object.
+    const { refunds: _dropped, ...charge } = ev.data.object as Record<string, unknown>
+    const bare = { ...ev, id: `${ev.id}_bare`, data: { object: charge } }
+    const s = stripe().signed(bare)
+    expect(await (await post(s.body, s.header)).json()).toMatchObject({ handled: 'refunded' })
+    const again = stripe().signed({ ...bare, id: `${ev.id}_bare2` })
+    await post(again.body, again.header)
+    expect(await q(`select amount_cents from public.refunds where order_id = $1`, [r.orderId])).toEqual([{ amount_cents: 500 }])
+    expect((await q(`select status from public.orders where id = $1`, [r.orderId]))[0].status).toBe('partially_refunded')
+  })
+})
