@@ -56,7 +56,7 @@ export default function Today() {
         ) : null}
 
         <Heading>Next walk</Heading>
-        {data.next ? <MyShiftCard s={data.next} /> : <Body muted>No walks booked yet. The board has open walks.</Body>}
+        {data.next ? <MyShiftCard s={data.next} /> : <Body muted>{data.solo ? 'No walks booked yet. New bookings show up here on their own.' : 'No walks booked yet. The board has open walks.'}</Body>}
 
         {data.today.length > 1 ? (
           <>
@@ -76,7 +76,7 @@ export default function Today() {
           <Button kind="secondary" label="See earnings" onPress={() => router.push('/earnings')} />
         </Card>
 
-        {data.boardLocked ? null : (
+        {data.boardLocked || data.solo ? null : (
           <>
             <Heading>Near you</Heading>
             {data.urgentOpen ? <Banner tone="info">{`${data.urgentOpen} walk${data.urgentOpen === 1 ? '' : 's'} near you start in the next six hours.`}</Banner> : null}

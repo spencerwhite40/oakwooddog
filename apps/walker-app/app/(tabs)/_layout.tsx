@@ -4,7 +4,8 @@ import { useApp } from '@/state/app'
 import { colors, sizes, typography } from '@/ui/theme'
 
 export default function TabsLayout() {
-  const { status } = useApp()
+  const { status, me } = useApp()
+  const solo = me?.solo ?? false
   if (status === 'signedOut') return <Redirect href="/sign-in" />
   return (
     <Tabs
@@ -20,8 +21,9 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="today" options={{ title: 'Today' }} />
-      <Tabs.Screen name="board" options={{ title: 'Board' }} />
-      <Tabs.Screen name="shifts" options={{ title: 'My shifts' }} />
+      {/* Solo mode: every walk is assigned to you, so there is no board to browse. */}
+      <Tabs.Screen name="board" options={{ title: 'Board', href: solo ? null : undefined }} />
+      <Tabs.Screen name="shifts" options={{ title: solo ? 'My walks' : 'My shifts' }} />
       <Tabs.Screen name="earnings" options={{ title: 'Earnings' }} />
       <Tabs.Screen name="more" options={{ title: 'More' }} />
     </Tabs>

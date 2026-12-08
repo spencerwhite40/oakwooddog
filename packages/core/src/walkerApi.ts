@@ -102,6 +102,8 @@ export type MeView = {
   approved: boolean
   demo: boolean
   boardLocked: boolean
+  /** Solo mode: the owner is the only walker and new walks are assigned to them, so there is no board. */
+  solo: boolean
   lockedReason: string | null
   checklist: { items: ChecklistItemView[]; done: number; total: number; complete: boolean }
 }
@@ -222,6 +224,8 @@ export type TodayView = {
   /** Open shifts starting within six hours (G-16 alert strip). */
   urgentOpen: number
   boardLocked: boolean
+  /** Solo mode: no board and no open walks near you. */
+  solo: boolean
 }
 
 export type EarningsView = {

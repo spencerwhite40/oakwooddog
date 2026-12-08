@@ -146,7 +146,7 @@ export class DemoApi implements WalkerApi {
       { key: 'training', title: 'Training', body: 'Finished.', done: true, required: true },
       { key: 'availability', title: 'Your availability', body: 'Set.', done: true, required: false },
     ]
-    return ok({ userId: 'demo', firstName: 'Sam', status: 'active', approved: true, demo: true, boardLocked: false, lockedReason: null, checklist: { items, done: 4, total: 4, complete: true } })
+    return ok({ userId: 'demo', firstName: 'Sam', status: 'active', approved: true, demo: true, boardLocked: false, solo: false, lockedReason: null, checklist: { items, done: 4, total: 4, complete: true } })
   }
 
   async today(): Promise<Res<TodayView>> {
@@ -165,6 +165,7 @@ export class DemoApi implements WalkerApi {
       holds: [],
       urgentOpen: this.openWalks.filter((b) => new Date(b.start).getTime() - now.getTime() < 6 * 3600_000).length,
       boardLocked: false,
+      solo: false,
     })
   }
 

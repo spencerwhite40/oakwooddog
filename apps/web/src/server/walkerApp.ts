@@ -92,6 +92,7 @@ export async function meView(s: AppSession, cfg: Config): Promise<MeView | null>
     approved: st.approved,
     demo: s.demo,
     boardLocked: st.claimBlock != null,
+    solo: cfg.solo.enabled,
     lockedReason: lockedReason(st.claimBlock),
     checklist: {
       items: list.items.map((i) => ({ key: i.key, title: i.title, body: i.body, done: i.done, required: i.required, webPath: WEB_PATHS[i.key], action: i.action })),
@@ -127,6 +128,7 @@ export async function todayView(s: AppSession, cfg: Config, now = new Date()): P
       holds: holds.map((h) => ({ id: h.id, startsAt: h.startsAt.toISOString(), endsAt: h.endsAt.toISOString(), reason: h.reason })),
       urgentOpen: board.filter((b) => b.start.getTime() - now.getTime() < 6 * 3600_000).length,
       boardLocked: st?.claimBlock != null,
+      solo: cfg.solo.enabled,
     }
   })
 }
