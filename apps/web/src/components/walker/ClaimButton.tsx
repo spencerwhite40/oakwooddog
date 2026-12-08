@@ -11,12 +11,12 @@ const empty: ClaimState = {}
  * P-12 claim and P-30 lost race. One tap claims through claim_shift; the server decides the one winner.
  * On a loss the card shows the next best open walks instead of a dead end.
  */
-export function ClaimButton({ shiftId, pay }: { shiftId: string; pay: string }) {
+export function ClaimButton({ shiftId, pay, owner = false }: { shiftId: string; pay: string; owner?: boolean }) {
   const [state, action, pending] = useActionState(claimShiftAction, empty)
   if (state.ok)
     return (
       <div className="flex w-full flex-col gap-sm" aria-live="polite">
-        <Banner tone="success" title="Claimed">
+        <Banner tone="success" title={owner ? 'It is yours' : 'Claimed'}>
           {state.message}
         </Banner>
         <a href={`/walker/shifts/${shiftId}`} className={buttonClasses('primary', 'lg')}>
@@ -41,7 +41,7 @@ export function ClaimButton({ shiftId, pay }: { shiftId: string; pay: string }) 
                         {n.when}, {n.area}
                       </span>
                     </span>
-                    <span className="text-body tabular-nums">{n.pay}</span>
+                    {owner ? null : <span className="text-body tabular-nums">{n.pay}</span>}
                   </a>
                 </li>
               ))}
@@ -50,8 +50,8 @@ export function ClaimButton({ shiftId, pay }: { shiftId: string; pay: string }) 
         </div>
       ) : null}
       {state.code === 'ALREADY_CLAIMED' ? null : (
-        <Button type="submit" size="lg" loading={pending} loadingLabel="Claiming">
-          Claim for {pay}
+        <Button type="submit" size="lg" loading={pending} loadingLabel={owner ? 'Taking it' : 'Claiming'}>
+          {owner ? 'Take this walk' : `Claim for ${pay}`}
         </Button>
       )}
     </form>

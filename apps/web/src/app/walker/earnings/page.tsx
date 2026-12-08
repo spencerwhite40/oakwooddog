@@ -45,16 +45,16 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
         </Banner>
       ) : null}
       <nav aria-label="Weeks" className="flex items-center justify-between gap-sm">
-        <a href={`/walker/earnings?week=${e.prevWeek}`} className={buttonClasses('ghost')}>
+        <a href={`/walker/earnings?week=${e.prevWeek}`} className={buttonClasses('ghost')} aria-label="Earlier week">
           <Icon icon={ChevronLeft} />
-          Earlier week
+          <span className="hidden sm:inline">Earlier week</span>
         </a>
-        <p className="text-body font-bold">
+        <p className="text-center text-body font-bold">
           {dayLabel(e.weekStart)} to {dayLabel(e.weekEnd)}
         </p>
         {e.nextWeek ? (
-          <a href={`/walker/earnings?week=${e.nextWeek}`} className={buttonClasses('ghost')}>
-            Later week
+          <a href={`/walker/earnings?week=${e.nextWeek}`} className={buttonClasses('ghost')} aria-label="Later week">
+            <span className="hidden sm:inline">Later week</span>
             <Icon icon={ChevronRight} />
           </a>
         ) : (
@@ -108,14 +108,14 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
       ) : (
         <EmptyState icon={Wallet} title="Nothing earned this week" body="Finished walks show up here with their pay." />
       )}
-      <div className="flex flex-wrap gap-sm">
+      <div className="flex flex-col gap-sm sm:flex-row sm:flex-wrap">
         <a href="/walker/earnings/payouts" className={buttonClasses('secondary')}>
           <Icon icon={Landmark} />
           Payouts and statements
         </a>
         <a href={`/walker/earnings/export?year=${year}`} className={buttonClasses('secondary')} download>
           <Icon icon={Download} />
-          Download {year} as a spreadsheet
+          Download {year} spreadsheet
         </a>
       </div>
     </>

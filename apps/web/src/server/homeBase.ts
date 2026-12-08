@@ -4,6 +4,7 @@ import type { Config } from '@opc/config'
 import { serviceCenter } from '@/lib/config'
 import { withService } from '@/lib/db'
 import { geocode } from '@/lib/geocode'
+import { matchAddress } from '@/lib/oakwoodAddresses'
 
 /** Farther than this from Oakwood is almost certainly a typo or a bad location fix. */
 export const HOME_BASE_MAX_MILES = 40
@@ -27,7 +28,9 @@ export async function setHomeBase(walkerId: string, input: { address: string } |
   let point: LatLng
   let label: string
   if ('address' in input) {
-    const g = await geocode(input.address, cfg, fetcher)
+    // An Oakwood address comes straight from the city's list, no map service needed.
+    const m = matchAddress(input.address)
+    const g = m ? { lat: m.lat, lng: m.lng, label: `${m.label}, Oakwood` } : await geocode(input.address, cfg, fetcher)
     if (!g) return { ok: false, message: 'We could not find that address. Check the street and number, or use your current location.' }
     point = { lat: g.lat, lng: g.lng }
     label = g.label

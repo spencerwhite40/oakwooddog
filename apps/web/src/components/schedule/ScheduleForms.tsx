@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, useTransition } from 'react'
 import { Check, Copy, LocateFixed } from 'lucide-react'
 import { Banner, Button, Icon, TextField, cx, focusRing } from '@opc/ui'
+import { AddressPicker } from '@/components/AddressPicker'
 import { addCalendarAction, rotateFeedAction, setHomeBaseAction, type SimpleState } from '@/server/scheduleActions'
 
 function Message({ state }: { state: SimpleState }) {
@@ -15,6 +16,7 @@ export function HomeBaseForm({ current }: { current: string | null }) {
   const [state, action, pending] = useActionState(setHomeBaseAction, null)
   const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState<string | null>(null)
+  const [address, setAddress] = useState('')
   const form = useRef<HTMLFormElement>(null)
   const lat = useRef<HTMLInputElement>(null)
   const lng = useRef<HTMLInputElement>(null)
@@ -46,12 +48,12 @@ export function HomeBaseForm({ current }: { current: string | null }) {
       {geoError ? <Banner tone="error">{geoError}</Banner> : null}
       <input ref={lat} type="hidden" name="lat" />
       <input ref={lng} type="hidden" name="lng" />
-      <TextField
+      <AddressPicker
         label="Home base address"
         name="address"
-        autoComplete="street-address"
-        placeholder="123 Far Hills Ave, Oakwood"
-        help={current ? `Now: ${current}` : 'Where your day starts and ends. Used for drive times and when to leave. Owners never see it.'}
+        value={address}
+        onChange={setAddress}
+        help={current ? `Now: ${current}. Oakwood addresses appear as you type.` : 'Where your day starts and ends, for drive times and when to leave. Oakwood addresses appear as you type. Owners never see it.'}
       />
       <div className="flex flex-wrap gap-sm">
         <Button type="submit" loading={pending && !locating}>

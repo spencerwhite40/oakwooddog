@@ -60,14 +60,17 @@ export function FavoriteButton({ shiftId, on }: { shiftId: string; on: boolean }
   )
 }
 
-/** G-11 shift card for the open board. Shows the area and distance, never the address. */
-export function ShiftCard({ shift, now, canClaim }: { shift: BoardShift; now: Date; canClaim: boolean }) {
+/**
+ * G-11 shift card for the open board. Shows the area and distance, never the address. For the business
+ * owner who walks (`owner`), walker pay and pay alerts mean nothing, so the card leads with the walk itself.
+ */
+export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: BoardShift; now: Date; canClaim: boolean; owner?: boolean }) {
   const s = shift
   const rose = s.firstRateCentsPerHr != null && s.rateCentsPerHr > s.firstRateCentsPerHr ? s.rateCentsPerHr - s.firstRateCentsPerHr : 0
   return (
     <Card as="li" className="flex flex-col gap-md">
-      <div className="flex flex-wrap items-start justify-between gap-sm">
-        <div className="flex min-w-0 flex-col gap-xs">
+      <div className="flex items-start justify-between gap-sm">
+        <div className="flex min-w-0 flex-1 flex-col gap-xs">
           <h2 className="text-heading">
             <a href={`/walker/shifts/${s.id}`} className="underline-offset-4 hover:underline">
               {SERVICE_WORDS[s.serviceCode] ?? s.serviceName}
@@ -82,12 +85,14 @@ export function ShiftCard({ shift, now, canClaim }: { shift: BoardShift; now: Da
             {s.distanceMiles != null ? `, ${s.distanceMiles.toFixed(1)} miles from you` : ''}
           </p>
         </div>
-        <div className="flex flex-col items-end">
-          <Money cents={s.payCents} variant="price" />
-          <span className="text-small text-secondary">
-            {formatRate(s.rateCentsPerHr)}, {minutesWords(s.walkerMinutes)}
-          </span>
-        </div>
+        {owner ? null : (
+          <div className="flex shrink-0 flex-col items-end text-right">
+            <Money cents={s.payCents} variant="price" />
+            <span className="text-small text-secondary">
+              {formatRate(s.rateCentsPerHr)}, {minutesWords(s.walkerMinutes)}
+            </span>
+          </div>
+        )}
       </div>
       <div className="flex flex-wrap gap-xs">
         <Badge>
@@ -100,7 +105,7 @@ export function ShiftCard({ shift, now, canClaim }: { shift: BoardShift; now: Da
         ) : (
           <Badge>New dog</Badge>
         )}
-        {s.rising ? (
+        {s.rising && !owner ? (
           <Badge tone="accent" icon={TrendingUp}>
             Pay rising{rose ? `, up ${formatCents(rose)}/hr` : ''}
           </Badge>
@@ -116,13 +121,13 @@ export function ShiftCard({ shift, now, canClaim }: { shift: BoardShift; now: Da
           </Badge>
         ) : null}
       </div>
-      {s.recentNotes.length ? <p className="text-small text-secondary">Walkers said: {s.recentNotes.slice(0, 2).join(' / ')}</p> : null}
+      {s.recentNotes.length ? <p className="text-small text-secondary">{owner ? 'Notes from past walks' : 'Walkers said'}: {s.recentNotes.slice(0, 2).join(' / ')}</p> : null}
       <div className="flex flex-wrap items-center gap-sm">
-        {canClaim ? <ClaimButton shiftId={s.id} pay={formatCents(s.payCents)} /> : null}
+        {canClaim ? <ClaimButton shiftId={s.id} pay={formatCents(s.payCents)} owner={owner} /> : null}
         <a href={`/walker/shifts/${s.id}`} className={buttonClasses('secondary', 'lg')}>
           Details
         </a>
-        <FavoriteButton shiftId={s.id} on={s.favorite} />
+        {owner ? null : <FavoriteButton shiftId={s.id} on={s.favorite} />}
       </div>
     </Card>
   )

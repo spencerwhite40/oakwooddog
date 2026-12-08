@@ -12,10 +12,17 @@ export default async function AvailabilityPage() {
   const s = await requireRole('walker')
   const cfg = await getConfig()
   const a = await loadAvailability(s.userId, cfg)
+  // The business owner walking their own clients: no auto-book rules or pay band to set.
+  const owner = s.role === 'admin'
   return (
     <>
-      <PageHead title="Availability and auto-book" lead="When you can walk, what you will take, and the walks we may claim for you." />
+      {owner ? (
+        <PageHead title="Your hours" lead="When clients can book you, and the dogs you take." />
+      ) : (
+        <PageHead title="Availability and auto-book" lead="When you can walk, what you will take, and the walks we may claim for you." />
+      )}
       <AvailabilityForm
+        owner={owner}
         d={{
           windows: a.windows,
           maxDogs: a.maxDogs,

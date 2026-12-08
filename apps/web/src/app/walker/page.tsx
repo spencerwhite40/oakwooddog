@@ -52,6 +52,8 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
     )
 
   const { upcoming, board, week, standing, holds } = data
+  // The business owner walking their own clients: no walker pay, strikes or board to claim from.
+  const owner = s.role === 'admin'
   const today = upcoming.filter((u) => localDay(u.start) === localDay(now))
   const next = upcoming[0]
   return (
@@ -89,7 +91,7 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
             </p>
             <p className="text-small text-secondary">
               {next.dogNames.join(' and ') || `${next.dogCount} ${next.dogCount === 1 ? 'dog' : 'dogs'}`}
-              {next.payCents != null ? `, ${formatCents(next.payCents)}` : ''}
+              {next.payCents != null && !owner ? `, ${formatCents(next.payCents)}` : ''}
             </p>
             <a href={`/walker/shifts/${next.id}`} className={buttonClasses('primary', 'lg')}>
               Open walk details
@@ -99,11 +101,23 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
           <EmptyState
             icon={ClipboardList}
             title="Nothing booked yet"
-            body={board.length ? `${board.length} open ${board.length === 1 ? 'walk is' : 'walks are'} on the board.` : 'The board is quiet right now. We will let you know when walks open up.'}
+            body={
+              owner
+                ? 'When a client books, the walk lands here and on your route, and we send you a text.'
+                : board.length
+                  ? `${board.length} open ${board.length === 1 ? 'walk is' : 'walks are'} on the board.`
+                  : 'The board is quiet right now. We will let you know when walks open up.'
+            }
             action={
-              <a href="/walker/board" className={buttonClasses('primary', 'lg')}>
-                See the open board
-              </a>
+              owner ? (
+                <a href="/walker/availability" className={buttonClasses('secondary', 'lg')}>
+                  Check your hours
+                </a>
+              ) : (
+                <a href="/walker/board" className={buttonClasses('primary', 'lg')}>
+                  See the open board
+                </a>
+              )
             }
           />
         )}
@@ -174,37 +188,40 @@ export default async function WalkerToday({ searchParams }: { searchParams: Prom
         <section aria-labelledby="near-h" className="flex flex-col gap-sm">
           <div className="flex items-center justify-between gap-sm">
             <h2 id="near-h" className="text-heading">
-              Open walks near you
+              {owner ? 'Walks with no one on them' : 'Open walks near you'}
             </h2>
             <a href="/walker/board?sort=distance" className="text-body underline underline-offset-4">
               See all {board.length}
             </a>
           </div>
+          {owner ? <p className="text-small text-secondary">Booked by clients but not on your list. Take them so they happen.</p> : null}
           <ul className="flex flex-col gap-md">
             {[...board]
               .sort((a, b) => (a.distanceMiles ?? 99) - (b.distanceMiles ?? 99) || a.start.getTime() - b.start.getTime())
               .slice(0, 3)
               .map((r) => (
-                <ShiftCard key={r.id} shift={r} now={now} canClaim />
+                <ShiftCard key={r.id} shift={r} now={now} canClaim owner={owner} />
               ))}
           </ul>
         </section>
       ) : null}
 
-      <section aria-label="This week" className="grid grid-cols-2 gap-sm md:grid-cols-3">
-        {/* The business owner walking their own clients earns no walker pay and has no strikes; those tiles are for hired walkers. */}
-        {s.role === 'admin' ? null : (
+      {owner ? (
+        <section aria-label="This week" className="grid grid-cols-2 gap-sm md:grid-cols-3">
+          <StatTile label="Walked this week" value={week.walks} note={week.walks === 1 ? 'walk' : 'walks'} />
+          <StatTile label="Booked ahead" value={upcoming.length >= 20 ? "20+" : upcoming.length} note={<a href="/walker/shifts" className="underline underline-offset-4">See your walks</a>} />
+        </section>
+      ) : (
+        <section aria-label="This week" className="grid grid-cols-2 gap-sm md:grid-cols-3">
           <StatTile label="This week so far" value={formatCents(week.netCents)} note={`${week.walks} ${week.walks === 1 ? 'walk' : 'walks'}`} />
-        )}
-        <StatTile label="Open walks" value={board.length} note={<a href="/walker/board" className="underline underline-offset-4">Open the board</a>} />
-        {s.role === 'admin' ? null : (
+          <StatTile label="Open walks" value={board.length} note={<a href="/walker/board" className="underline underline-offset-4">Open the board</a>} />
           <StatTile
             label="Strikes"
             value={`${standing.summary.active} of ${standing.summary.threshold}`}
             note={<a href="/walker/standing" className="underline underline-offset-4">See your standing</a>}
           />
-        )}
-      </section>
+        </section>
+      )}
       {!status.availabilityCount ? (
         <EmptyState
           icon={CalendarDays}
