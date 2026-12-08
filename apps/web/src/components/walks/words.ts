@@ -23,11 +23,11 @@ export function badgeFor(state: string, onHold = false): { status: WalkStatus; l
   if (onHold) return { status: 'hold', label: 'Weather hold' }
   switch (state) {
     case 'open':
-      return { status: 'booked', label: 'Finding your walker' }
+      return { status: 'booked', label: 'Booked' }
     case 'claimed':
-      return { status: 'assigned', label: 'Walker confirmed' }
+      return { status: 'assigned', label: 'Confirmed' }
     case 'arrived':
-      return { status: 'on-the-way', label: 'Walker arrived' }
+      return { status: 'on-the-way', label: 'Arrived' }
     case 'walking':
       return { status: 'walking', label: 'On the walk' }
     case 'dropping_off':

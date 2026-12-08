@@ -43,10 +43,10 @@ export default async function CreditPage({ searchParams }: { searchParams: Promi
           How credit works
         </h2>
         <ul className="flex list-disc flex-col gap-xs pl-lg text-body">
-          <li>We add credit when we miss a visit, when nobody claims a walk, or for the part of a cancellation we do not charge.</li>
+          <li>We add credit if we ever miss a walk you booked, and for any part of a cancellation we do not charge.</li>
           <li>Credit never expires. It applies on its own to your next charge.</li>
           <li>If a card payment fails, any credit we used for it comes back right away.</li>
-          <li>You can take a refund to your card instead. For a missed walk, use the button below. For anything else, ask us from Help.</li>
+          <li>You can take a refund to your card instead. For a missed walk, a refund button appears here. For anything else, ask us from Help.</li>
         </ul>
       </section>
 
@@ -60,7 +60,7 @@ export default async function CreditPage({ searchParams }: { searchParams: Promi
             {missed.map((m) => (
               <li key={m.shiftId} className="flex flex-wrap items-center gap-md p-md">
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="text-body">{m.reason === 'walker_no_show' ? 'Walker did not arrive' : 'No walker was found'}</span>
+                  <span className="text-body">{m.reason === 'walker_no_show' ? 'We missed this walk' : 'We could not make this walk'}</span>
                   <span className="text-small text-secondary">
                     {date(m.scheduledStart)}. {formatCents(m.refundableCents)} can go back to your card.
                   </span>

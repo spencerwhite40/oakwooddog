@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import { formatCents } from '@opc/core'
-import { Card, buttonClasses } from '@opc/ui'
+import { Banner, Card, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
 import { shortDate } from '@/lib/format'
 import { payments, publishableKey } from '@/lib/stripe'
 import { loadBilling } from '@/server/billing'
+import { CARDS_NOT_OPEN, cardPaymentsOpen } from '@/server/payments'
 import { PaymentMethods } from '@/components/billing/PaymentMethods'
 import { PaymentFailedPanel } from '@/components/billing/PaymentFailedPanel'
 import { ReceiptList } from '@/components/billing/ReceiptList'
@@ -31,7 +32,7 @@ export default async function BillingPage() {
         <h2 id="cards" className="text-heading">
           Payment method
         </h2>
-        <PaymentMethods cards={b.cards} publishableKey={publishableKey()} />
+        {cardPaymentsOpen() ? <PaymentMethods cards={b.cards} publishableKey={publishableKey()} /> : <Banner tone="info">{CARDS_NOT_OPEN}</Banner>}
       </section>
 
       <section aria-labelledby="upcoming" className="flex flex-col gap-sm">
@@ -81,7 +82,7 @@ export default async function BillingPage() {
         <h2 id="receipts" className="text-heading">
           Receipts
         </h2>
-        <ReceiptList orders={b.orders} stripeReceipts={payments().mode === 'stripe'} />
+        <ReceiptList orders={b.orders} stripeReceipts={cardPaymentsOpen() && payments().mode === 'stripe'} />
       </section>
     </>
   )

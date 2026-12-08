@@ -74,11 +74,11 @@ export function CancelDialog({ walk, preview: initial, open, onClose }: { walk: 
       <div className="flex flex-col gap-md">
         {error ? <Banner tone="error">{error}</Banner> : null}
         <p className="text-body">
-          <span className="font-bold">{TIER_LABEL[preview.band]}.</span> {preview.tierWords}
+          <span className="font-bold">{preview.band === 'never_charged' ? TIER_LABEL[preview.band] : preview.tierWords}.</span>
         </p>
         <Receipt label="What happens to your money">
           <PriceLine label="Walk price" cents={preview.priceCents} />
-          <PriceLine label={preview.feeCents ? `Cancellation fee (${preview.pct}%)` : 'Cancellation fee'} cents={preview.feeCents} alwaysCents />
+          <PriceLine label={preview.feeCents ? `Cancellation fee (${preview.pct}%)` : 'Cancellation fee'} cents={preview.feeCents} />
           <PriceLine label="Comes back to you" cents={preview.remainderCents} variant="total" />
         </Receipt>
         {preview.remainderCents > 0 ? (

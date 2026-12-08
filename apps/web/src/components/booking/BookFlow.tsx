@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { formatCents } from '@opc/core'
+import { clockFromHHMM, dayAndClock } from '@/lib/format'
 import { ACCESS_METHOD_WORDS, SECRET_ACCESS_FIELDS, SECRET_ACCESS_LABELS } from '@opc/core/schemas'
 import {
   Banner,
@@ -37,7 +38,18 @@ import type { WaitlistEntry } from '@/server/waitlist'
 export type WalkCode = 'walk30' | 'walk60' | 'checkin15'
 export type SitCode = 'dropin30' | 'overnight'
 export type BookDog = { id: string; name: string; ready: boolean; missing: string[] }
-export type BookService = { code: WalkCode | SitCode; category: 'walk' | 'sitting'; name: string; blurb: string; minutes: number; oneOffCents: number; planCents: number }
+export type BookService = {
+  code: WalkCode | SitCode
+  category: 'walk' | 'sitting'
+  name: string
+  blurb: string
+  minutes: number
+  oneOffCents: number
+  planCents: number
+  /** What a second dog adds to each visit, one-off and on a weekly plan. */
+  extraDogOneOffCents?: number
+  extraDogPlanCents?: number
+}
 export type BookCard = { id: string; label: string; isDefault: boolean }
 export type BookAccess = (AccessView & { setAt: string | null }) | null
 
@@ -80,16 +92,13 @@ const STEPS: { key: Step; label: string }[] = [
 const TZ = 'America/New_York'
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const PLAN_DAYS = [1, 2, 3, 4, 5, 6, 0].map((d) => ({ value: String(d), label: DAYS[d]! }))
-const clock = (t: string) => {
-  const [h, m] = t.split(':').map(Number) as [number, number]
-  return `${((h + 11) % 12) + 1}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'AM' : 'PM'}`
-}
+const clock = clockFromHHMM
 const TIMES = Array.from({ length: 27 }, (_, i) => {
   const m = 7 * 60 + i * 30
   const value = `${String(Math.floor(m / 60)).padStart(2, '0')}:${m % 60 ? '30' : '00'}`
   return { value, label: clock(value) }
 })
-const when = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+const when = dayAndClock
 const asDate = (d: string) => new Date(`${d}T12:00:00Z`)
 const longDay = (d: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric' }).format(asDate(d))
 const shortDay = (d: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' }).format(asDate(d))
@@ -511,7 +520,14 @@ export function BookFlow(p: BookFlowProps) {
                 </Link>
               </p>
             ) : null}
-            {dogIds.length > 1 ? <p className="text-small text-secondary">A second dog adds a small fee, shown at checkout.</p> : null}
+            {dogIds.length > 1 ? (
+              <p className="text-small text-secondary">
+                {(() => {
+                  const extra = recurring && !sitting ? svc.extraDogPlanCents : svc.extraDogOneOffCents
+                  return extra ? `A second dog adds ${formatCents(extra)} ${service === 'overnight' ? 'a night' : 'a visit'}. You see the full price before you confirm.` : 'A second dog adds a small fee. You see the full price before you confirm.'
+                })()}
+              </p>
+            ) : null}
           </Section>
         </>
       ) : null}
@@ -894,7 +910,7 @@ export function BookFlow(p: BookFlowProps) {
           </Card>
 
           <ul className="flex flex-col gap-xs text-small text-secondary">
-            <li>Free cancellation up to 24 hours before.</li>
+            <li>{!sitting && !isPlan && start && new Date(start).getTime() - Date.now() < 24 * 3_600_000 ? 'This walk is less than 24 hours away, so a fee applies if you cancel or move it.' : 'Free cancellation up to 24 hours before.'}</li>
             <li>A photo and a note from every visit, sent to your phone.</li>
             <li>A local Oakwood walker who knows your dog’s profile.</li>
           </ul>

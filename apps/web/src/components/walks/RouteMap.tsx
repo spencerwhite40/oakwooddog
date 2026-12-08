@@ -35,6 +35,52 @@ export function projectRoute(points: readonly LatLng[], extra: readonly (LatLng 
   return { line, at }
 }
 
+/** Google's encoded polyline (precision 5), which the Mapbox Static Images API takes for a path overlay. */
+export function encodePolyline(points: readonly LatLng[]): string {
+  let out = ''
+  let pLat = 0
+  let pLng = 0
+  const enc = (n: number) => {
+    let v = n < 0 ? ~(n << 1) : n << 1
+    let s = ''
+    while (v >= 0x20) {
+      s += String.fromCharCode((0x20 | (v & 0x1f)) + 63)
+      v >>= 5
+    }
+    return s + String.fromCharCode(v + 63)
+  }
+  for (const p of points) {
+    const lat = Math.round(p.lat * 1e5)
+    const lng = Math.round(p.lng * 1e5)
+    out += enc(lat - pLat) + enc(lng - pLng)
+    pLat = lat
+    pLng = lng
+  }
+  return out
+}
+
+/** At most `max` points, evenly spaced, always keeping the first and the last. */
+export function thinRoute(points: readonly LatLng[], max = 120): LatLng[] {
+  if (points.length <= max) return [...points]
+  const step = (points.length - 1) / (max - 1)
+  return Array.from({ length: max }, (_, i) => points[Math.round(i * step)]!)
+}
+
+/**
+ * A street map image of the route from Mapbox's Static Images API, used once MAPBOX_PUBLIC_TOKEN is set.
+ * Mapbox draws the line and the pins itself, so nothing has to line up with our own projection.
+ */
+export function staticMapUrl(token: string, points: readonly LatLng[], home?: LatLng | null, walker?: LatLng | null): string {
+  const f = (n: number) => n.toFixed(5)
+  const overlays: string[] = []
+  const route = thinRoute(points)
+  if (route.length > 1) overlays.push(`path-4+1b2a4a-0.9(${encodeURIComponent(encodePolyline(route))})`)
+  if (home) overlays.push(`pin-s-home+1b2a4a(${f(home.lng)},${f(home.lat)})`)
+  if (route[0]) overlays.push(`pin-s+ffffff(${f(route[0].lng)},${f(route[0].lat)})`)
+  if (walker) overlays.push(`pin-l-dog-park+c9a14a(${f(walker.lng)},${f(walker.lat)})`)
+  return `https://api.mapbox.com/styles/v1/mapbox/light-v11/static/${overlays.join(',')}/auto/800x600@2x?padding=48&logo=false&access_token=${encodeURIComponent(token)}`
+}
+
 export function RouteMap({
   points,
   home,
@@ -42,6 +88,7 @@ export function RouteMap({
   label,
   className,
   emptyText = 'No route was recorded for this walk.',
+  mapToken,
 }: {
   points: readonly LatLng[]
   home?: LatLng | null
@@ -49,6 +96,8 @@ export function RouteMap({
   label: string
   className?: string
   emptyText?: string
+  /** MAPBOX_PUBLIC_TOKEN. With it the route sits on a real street map; without it, the plain drawing below. */
+  mapToken?: string | null
 }) {
   if (!points.length && !walker) {
     return (
@@ -56,6 +105,16 @@ export function RouteMap({
         <Icon icon={MapPinned} size="bar" />
         <span className="text-small">{emptyText}</span>
       </div>
+    )
+  }
+  if (mapToken) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a remote static map, sized by the frame
+      <img
+        src={staticMapUrl(mapToken, points, home, walker)}
+        alt={label}
+        className={cx('aspect-photo w-full rounded-card border border-default bg-page object-cover', className)}
+      />
     )
   }
   const { line, at } = projectRoute(points, [home, walker])

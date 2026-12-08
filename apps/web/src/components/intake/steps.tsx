@@ -166,9 +166,9 @@ export function HouseholdStep(p: StepProps) {
 }
 
 /** What the address check found, in owner words. */
-export function areaNotice(area: StepOk['area']): { tone: 'success' | 'info' | 'warning'; text: string } | null {
+export function areaNotice(area: StepOk['area']): { tone: 'success' | 'info' | 'warning'; title?: string; text: string } | null {
   if (!area) return null
-  if (area.kind === 'inside') return { tone: 'success', text: 'Good news: your home is in Oakwood, right in our neighborhood.' }
+  if (area.kind === 'inside') return { tone: 'success', title: 'Saved', text: 'Good news: your home is in Oakwood, right in our neighborhood.' }
   if (area.kind === 'outside')
     return { tone: 'info', text: `Your home is just outside our service area. You can still book, with a ${formatCents(area.feeCents)} fee on each visit.` }
   return { tone: 'info', text: "We couldn't place your address on the map yet. We'll check it by hand before your meet and greet." }

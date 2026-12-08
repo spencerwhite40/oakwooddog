@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { formatCents } from '@opc/core'
+import { dayAndClock } from '@/lib/format'
 import { Button, Card, RadioGroup, buttonClasses, useToast } from '@opc/ui'
 import { chooseWeatherOption } from '@/server/weatherChoiceActions'
 
@@ -62,7 +63,7 @@ export function WeatherHoldChoice({ shiftId, priceCents, refundableCents, times 
           } else {
             setError(r.message)
             if (r.times?.length) {
-              const next = r.times.map((s) => ({ start: s, label: new Date(s).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) }))
+              const next = r.times.map((s) => ({ start: s, label: dayAndClock(s) }))
               setOffered(next)
               setStart(next[0]!.start)
             }

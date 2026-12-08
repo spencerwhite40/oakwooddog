@@ -4,7 +4,7 @@ import { formatCents } from '@opc/core'
 import { Banner, Card, PriceLine, Receipt, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
-import { dogList, shortDate, walkWhen } from '@/lib/format'
+import { clockFromHHMM, dogList, shortDate, walkWhen } from '@/lib/format'
 import { loadConfirmation } from '@/server/booking'
 import { loadPlans } from '@/server/plans'
 import { AddToCalendar } from '@/components/schedule/AddToCalendar'
@@ -13,10 +13,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Booked' }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const clock = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number]
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
-}
+const clock = clockFromHHMM
 /** O-03 Booking confirmed: who and when, what was paid, what happens next, calendar, and home access. */
 export default async function BookedPage({ searchParams }: { searchParams: Promise<{ order?: string; plan?: string }> }) {
   const s = await requireRole('owner')
@@ -101,7 +98,7 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
           </ul>
           <p className="text-body">
             {formatCents(plan.weeklyCents)} a week. The 4-week minimum runs until {shortDate(plan.minEndOn)}.
-            {plan.nextChargeOn ? ` We charge the next week on ${shortDate(plan.nextChargeOn)} at 6:00 PM.` : ''}
+            {plan.nextChargeOn ? ` We charge the next week on ${shortDate(plan.nextChargeOn)} at 6 p.m.` : ''}
           </p>
           <div className="flex flex-wrap gap-sm">
             <Link href="/app/walks/calendar" className={buttonClasses('secondary')}>
@@ -135,8 +132,12 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
           What happens next
         </h2>
         <ol className="flex list-decimal flex-col gap-xs pl-lg text-body">
-          <li>We confirm your {stay ? 'sitter' : 'walker'} and tell you who it is.</li>
-          <li>The day before, we send a reminder.</li>
+          <li>
+            {cfg.solo.enabled
+              ? 'You get a confirmation by email with everything on this page.'
+              : `We confirm your ${stay ? 'sitter' : 'walker'} and tell you who it is.`}
+          </li>
+          <li>Plans change: move or cancel from Walks, free up to {cfg.cancellation.freeHours} hours before.</li>
           <li>{stay ? 'After each visit you get a photo and a note.' : 'When the walk starts, you can follow along and get photos.'}</li>
           <li>If we cannot make it, we tell you early and credit you in full.</li>
         </ol>

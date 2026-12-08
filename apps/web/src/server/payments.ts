@@ -2,7 +2,7 @@ import 'server-only'
 import { ErrorCode, err, ok, type Result } from '@opc/core'
 import type { Session } from '@/lib/auth'
 import { withService, withUser, type Tx } from '@/lib/db'
-import { FakeStripe, payments, type CardSummary, type ChargeResult, type SetupResult, type StripeEvent } from '@/lib/stripe'
+import { FakeStripe, fakePaymentsAllowed, payments, stripeKey, type CardSummary, type ChargeResult, type SetupResult, type StripeEvent } from '@/lib/stripe'
 
 /**
  * WP-2.6 payment methods and the one charging routine every checkout uses (E7, E9 step 5).
@@ -52,6 +52,7 @@ export async function customerIdFor(ownerId: string): Promise<string | null> {
 
 /** Saved cards with the default first. An owner with no customer yet has no cards. */
 export async function listCards(ownerId: string): Promise<CardSummary[]> {
+  if (!cardPaymentsOpen()) return []
   const customerId = await customerIdFor(ownerId)
   if (!customerId) return []
   const cards = await payments().listCards(customerId)
@@ -64,12 +65,25 @@ export async function chargeableCard(customerId: string): Promise<CardSummary | 
   return cards.find((c) => c.isDefault) ?? (cards.length === 1 ? cards[0]! : null)
 }
 
+/** False only in production before Stripe keys are set: then card forms explain instead of failing. */
+export function cardPaymentsOpen(): boolean {
+  return Boolean(stripeKey()) || fakePaymentsAllowed()
+}
+
+export const CARDS_NOT_OPEN = 'Card payments are not switched on yet. There is nothing to do for now: we will let you know as soon as you can add a card.'
+
 /** P-05 step one: a SetupIntent for the card form. */
 export async function beginCardSetup(s: Session): Promise<Result<{ setupIntentId: string; clientSecret: string }>> {
-  const cust = await ensureCustomer(s.userId)
-  if (!cust.ok) return cust
-  const si = await payments().createSetupIntent(cust.data.customerId)
-  return ok({ setupIntentId: si.id, clientSecret: si.clientSecret })
+  if (!cardPaymentsOpen()) return err(ErrorCode.PAYMENT_FAILED, CARDS_NOT_OPEN)
+  try {
+    const cust = await ensureCustomer(s.userId)
+    if (!cust.ok) return cust
+    const si = await payments().createSetupIntent(cust.data.customerId)
+    return ok({ setupIntentId: si.id, clientSecret: si.clientSecret })
+  } catch (e) {
+    console.error('[payments] setup intent failed', (e as Error).message)
+    return err(ErrorCode.PAYMENT_FAILED, 'We could not reach our card processor just now. Nothing was saved or charged. Try again in a minute.')
+  }
 }
 
 export type CardSetupState =

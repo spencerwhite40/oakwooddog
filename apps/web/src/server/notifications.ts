@@ -109,8 +109,8 @@ export async function markAllRead(s: Session): Promise<Result<number>> {
 
 /** Kinds an owner may mute, in the order the settings page lists them. Urgent walk-day kinds are left out. */
 export const OWNER_MUTABLE: { kind: string; label: string }[] = [
-  { kind: 'walker_confirmed', label: 'Walker confirmed' },
-  { kind: 'walker_arrived', label: 'Walker arrived' },
+  { kind: 'walker_confirmed', label: 'Walk confirmed' },
+  { kind: 'walker_arrived', label: 'Arrived at your home' },
   { kind: 'walk_started', label: 'Walk started' },
   { kind: 'halfway_update', label: 'Halfway photo' },
   { kind: 'walk_complete', label: 'Walk done' },

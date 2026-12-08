@@ -33,7 +33,8 @@ export function AddressPicker({
   const [items, setItems] = useState<AddressSuggestion[]>([])
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
-  const [picked, setPicked] = useState<string | null>(null)
+  // A value already there when the form opens (a saved address) counts as picked, so the list only opens once someone types.
+  const [picked, setPicked] = useState<string | null>(value || null)
   const list = useId()
   const box = useRef<HTMLDivElement>(null)
 
@@ -46,6 +47,8 @@ export function AddressPicker({
     const t = setTimeout(() => {
       suggestAddresses(value).then((r) => {
         if (!live) return
+        // Nothing to offer when the only match is exactly what is already typed.
+        if (r.length === 1 && (r[0]!.line === value || r[0]!.label === value)) r = []
         setItems(r)
         setActive(-1)
         setOpen(true)

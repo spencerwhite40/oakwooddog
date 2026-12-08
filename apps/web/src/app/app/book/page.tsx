@@ -73,6 +73,8 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     minutes: cfg.prices[code].minutes,
     oneOffCents: cfg.prices[code].oneOff,
     planCents: cfg.prices[code].recurring,
+    extraDogOneOffCents: cfg.prices[code].extraDogOneOff,
+    extraDogPlanCents: cfg.prices[code].extraDogRecurring,
   }))
   const access = await loadHomeAccess(s.userId)
   const waitlist = await myWaitlist(s.userId)

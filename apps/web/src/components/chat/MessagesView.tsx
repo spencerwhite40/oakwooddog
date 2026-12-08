@@ -1,5 +1,5 @@
 import { MessageCircle } from 'lucide-react'
-import { EmptyState } from '@opc/ui'
+import { EmptyState, buttonClasses } from '@opc/ui'
 import { takesWalks, type Session } from '@/lib/auth'
 import { listThreads, loadThread } from '@/server/chat'
 import { ChatThread, ThreadList } from './Chat'
@@ -13,7 +13,18 @@ export async function MessagesView({ s, base, threadId }: { s: Session; base: st
       <EmptyState
         icon={MessageCircle}
         title="No conversations yet"
-        body={takesWalks(s) ? 'A conversation opens when you claim a walk.' : 'A conversation opens when a walker takes your walk, and closes 24 hours after it.'}
+        body={
+          takesWalks(s)
+            ? 'A conversation opens when you claim a walk.'
+            : 'Each booked walk gets its own conversation once it is confirmed, open until 24 hours after the walk. For anything else, reach us from Help.'
+        }
+        action={
+          takesWalks(s) ? undefined : (
+            <a href="/app/help" className={buttonClasses('secondary')}>
+              Get help
+            </a>
+          )
+        }
       />
     )
   }
