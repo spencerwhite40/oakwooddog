@@ -57,7 +57,10 @@ const dir = `${root}supabase/migrations`
 const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
 const superuser = (await c.query(`select rolsuper from pg_roles where rolname = current_user`)).rows[0].rolsuper as boolean
 
-/** service_role owns every table and definer function, so it is not held to row-level security (see above). */
+/**
+ * service_role owns every table and function, so it is not held to row-level security (see above), and later
+ * migrations (run as service_role) can replace any function, trigger guards included.
+ */
 async function handToServiceRole() {
   if (superuser) return
   await c.query(`grant create on schema public, auth, storage to service_role`)
@@ -71,7 +74,8 @@ async function handToServiceRole() {
           case r.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end, r.nspname, r.relname);
       end loop;
       for r in select p.oid::regprocedure as sig, p.prokind from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-               where n.nspname in ('public', 'auth', 'storage') and p.prosecdef loop
+               where n.nspname in ('public', 'auth', 'storage') and pg_get_userbyid(p.proowner) = current_user
+                 and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e') loop
         execute format('alter %s %s owner to service_role', case r.prokind when 'p' then 'procedure' else 'function' end, r.sig);
       end loop;
     end $$`)
@@ -89,7 +93,11 @@ if (done) {
     const fresh = files.filter((f) => !applied.has(f))
     // Without superuser, run as service_role: it owns every table after the hand-off, and the guards on
     // server-set fields (walker homes, approvals) let only it change them, as on Supabase.
-    if (!superuser && fresh.length) await c.query(`set local role service_role`)
+    if (!superuser && fresh.length) {
+      // Copies built before every function was handed over still have guards owned by the connecting user.
+      await handToServiceRole()
+      await c.query(`set local role service_role`)
+    }
     for (const f of fresh) {
       try {
         await c.query(readFileSync(`${dir}/${f}`, 'utf8'))
@@ -98,7 +106,10 @@ if (done) {
       }
       await c.query(`insert into public.opc_migrations (name) values ($1)`, [f])
     }
-    if (fresh.length) await handToServiceRole()
+    if (fresh.length) {
+      await c.query(`reset role`)
+      await handToServiceRole()
+    }
     // A test copy behaves like the real solo launch: the demo walkers stay in the data (their past walks,
     // payouts) but are paused, so only the walking admin's hours and drive times decide what is bookable.
     await c.query(`update public.walker_profiles w set paused = true from public.profiles p
