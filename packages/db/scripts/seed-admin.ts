@@ -37,7 +37,7 @@ try {
           return ((await res.json()) as { id: string }).id
         }
       : undefined,
-    { firstName: env.ADMIN_FIRST_NAME, lastName: env.ADMIN_LAST_NAME, walks: env.ADMIN_WALKS !== '0' },
+    { firstName: env.ADMIN_FIRST_NAME, lastName: env.ADMIN_LAST_NAME, walks: env.ADMIN_WALKS !== '0', home: env.ADMIN_HOME_LAT && env.ADMIN_HOME_LNG ? { lat: Number(env.ADMIN_HOME_LAT), lng: Number(env.ADMIN_HOME_LNG) } : undefined },
   )
   await client.query('commit')
   console.log(r.created ? 'Admin created.' : 'Existing account promoted to admin.')

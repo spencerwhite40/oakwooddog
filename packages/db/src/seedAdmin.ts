@@ -16,7 +16,13 @@ export interface SeedAdminOptions {
    * and turns on config solo.enabled, so every new walk is claimed for them as it is booked.
    */
   walks?: boolean
+  /** Where the walking admin starts from (drive times, distance limits). Defaults to the middle of Oakwood. */
+  home?: { lat: number; lng: number }
 }
+
+/** Default working hours for a walking admin who has set none: 6:00 AM to 10:00 PM, every day. */
+export const DEFAULT_HOURS = { start: '06:00', end: '22:00' }
+export const OAKWOOD_MIDDLE = { lat: 39.7253, lng: -84.1741 }
 
 export async function seedAdmin(
   db: ClientBase,
@@ -56,6 +62,16 @@ export async function seedAdmin(
       [id],
     )
     await db.query(`update public.config set value = jsonb_set(value, '{enabled}', 'true') where key = 'solo'`)
+    // Without hours and a home the booking guard cannot use this walker, so nothing would be bookable.
+    // Fill only what is missing; hours or a home set in the walker app are kept.
+    const home = opts.home ?? OAKWOOD_MIDDLE
+    await db.query(`update public.walker_profiles set home_lat = coalesce(home_lat, $2), home_lng = coalesce(home_lng, $3) where user_id = $1`, [id, home.lat, home.lng])
+    await db.query(
+      `insert into public.availability (walker_id, weekday, start_local_time, end_local_time)
+       select $1, d, $2::time, $3::time from generate_series(0, 6) d
+        where not exists (select 1 from public.availability a where a.walker_id = $1)`,
+      [id, DEFAULT_HOURS.start, DEFAULT_HOURS.end],
+    )
   }
   await db.query(
     `delete from public.households h where h.owner_id = $1

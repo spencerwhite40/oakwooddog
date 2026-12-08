@@ -70,6 +70,10 @@ if (done) {
       await c.query(`insert into public.opc_migrations (name) values ($1)`, [f])
     }
     if (fresh.length) await handToServiceRole()
+    // A test copy behaves like the real solo launch: the demo walkers stay in the data (their past walks,
+    // payouts) but are paused, so only the walking admin's hours and drive times decide what is bookable.
+    await c.query(`update public.walker_profiles w set paused = true from public.profiles p
+                    where p.id = w.user_id and p.role = 'walker' and p.email like '%@seed.oakwoodpetcare.test' and not w.paused`)
     await c.query('commit')
     console.log(fresh.length ? `[bootstrap] Applied ${fresh.join(', ')}.` : '[bootstrap] Database already up to date.')
   } catch (e) {
@@ -111,7 +115,12 @@ try {
     firstName: env.ADMIN_FIRST_NAME,
     lastName: env.ADMIN_LAST_NAME,
     walks: true,
+    home: env.ADMIN_HOME_LAT && env.ADMIN_HOME_LNG ? { lat: Number(env.ADMIN_HOME_LAT), lng: Number(env.ADMIN_HOME_LNG) } : undefined,
   })
+  // A test copy behaves like the real solo launch: the demo walkers stay in the data (their past walks,
+    // payouts) but are paused, so only the walking admin's hours and drive times decide what is bookable.
+    await c.query(`update public.walker_profiles w set paused = true from public.profiles p
+                    where p.id = w.user_id and p.role = 'walker' and p.email like '%@seed.oakwoodpetcare.test' and not w.paused`)
   await c.query(`create table public.opc_test_bootstrap (done_at timestamptz not null default now())`)
   await c.query(`insert into public.opc_test_bootstrap default values`)
   await c.query('commit')

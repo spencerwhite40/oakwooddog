@@ -5,6 +5,7 @@ import { requireAdmin } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { incidentLabel, SEVERITY_LABELS } from '@/lib/incidentTypes'
 import { loadDashboard, type DashboardAlert } from '@/server/adminDashboard'
+import { bookingHealth } from '@/server/bookingHealth'
 import { taskKindLabel } from '@/server/adminTasks'
 import { DataTable, nyDateTime } from '@/components/admin/DataTable'
 import { shortAge } from '@/components/admin/sla'
@@ -77,6 +78,7 @@ export default async function AdminDashboard() {
   const s = await requireAdmin()
   const cfg = await getConfig()
   const d = await loadDashboard(s.userId, cfg)
+  const health = await bookingHealth()
   const now = new Date()
   const today = localDate(now, cfg.timezone)
   const figures = [
@@ -89,6 +91,24 @@ export default async function AdminDashboard() {
   return (
     <>
       <h1 className="font-serif text-title">Dashboard</h1>
+
+      {health.missing.length || health.usableWalkers === 0 ? (
+        <Banner
+          tone="error"
+          title="Customers cannot book anything right now"
+          action={
+            <a href={health.missing.includes('home') && !health.missing.includes('hours') ? '/walker/profile' : '/walker/availability'} className="min-h-tap font-bold underline underline-offset-4">
+              Fix it
+            </a>
+          }
+        >
+          {health.missing.includes('walker_profile')
+            ? 'Solo mode is on but your account has no walker profile. Run the admin setup with walking turned on.'
+            : health.missing.length
+              ? `Every open time comes from your ${health.missing.map((m) => (m === 'hours' ? 'working hours' : 'home location')).join(' and ')}, and ${health.missing.length > 1 ? 'they are' : 'it is'} not set. Add ${health.missing.length > 1 ? 'them' : 'it'} in the walker app.`
+              : 'No walker has working hours and a home location set, so no time can be offered.'}
+        </Banner>
+      ) : null}
 
       {d.alerts.length ? (
         <section aria-label="Alerts" className="flex flex-col gap-sm">
