@@ -17,7 +17,7 @@ const STALE_S = 120
  * points are added to the line, the latest position shows as a gold dot with its age when stale, and photo
  * cards appear as updates arrive. Nothing about the position shows before the walker arrives.
  */
-export function LiveWalk({ initial }: { initial: LiveData }) {
+export function LiveWalk({ initial, mapToken = null }: { initial: LiveData; mapToken?: string | null }) {
   const [d, setD] = useState(initial)
   const [failed, setFailed] = useState(false)
   const received = useRef(Date.now())
@@ -47,6 +47,14 @@ export function LiveWalk({ initial }: { initial: LiveData }) {
     }
   }, [d.done, d.id, d.points])
 
+  // A street map image is redrawn at most every 30 seconds, not on every 5-second poll.
+  const [mapView, setMapView] = useState({ points: d.points, latest: d.latest, at: Date.now() })
+  useEffect(() => {
+    if (!mapToken) return
+    if (d.done || Date.now() - mapView.at >= 30_000) setMapView({ points: d.points, latest: d.latest, at: Date.now() })
+  }, [mapToken, d.done, d.points, d.latest, mapView.at])
+  const shown = mapToken ? mapView : { points: d.points, latest: d.latest }
+
   const name = d.walker?.firstName ?? 'Your walker'
   const dogs = d.dogNames.join(' and ') || 'your dog'
   const arrived = d.steps[0]?.at != null
@@ -58,9 +66,10 @@ export function LiveWalk({ initial }: { initial: LiveData }) {
       {arrived ? (
         <MapFrame state={stale || d.done ? 'offline' : 'live'} label={`${dogs}'s walk route`} updatedText={age != null ? ageWords(age) : undefined} fit="photo">
             <RouteMap
-              points={d.points}
+              points={shown.points}
               home={d.home}
-              walker={d.done ? null : d.latest}
+              walker={d.done ? null : shown.latest}
+              mapToken={mapToken}
               label={`Route so far, with ${name}'s position`}
               className="h-full rounded-none border-0"
               emptyText="Waiting for the first position."
@@ -68,7 +77,7 @@ export function LiveWalk({ initial }: { initial: LiveData }) {
         </MapFrame>
       ) : (
         <Card className="flex flex-col gap-xs">
-          <p className="text-heading">{d.walker ? `${name} hasn't arrived yet` : 'We are finding your walker'}</p>
+          <p className="text-heading">{d.walker ? `${name} hasn't arrived yet` : 'Your walk is booked'}</p>
           <p className="text-body text-secondary">The map appears once your walker is at your door. Your walk starts at {clock(d.start)}.</p>
         </Card>
       )}

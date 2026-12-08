@@ -1,12 +1,13 @@
 import { CalendarPlus, CircleAlert, Trash2 } from 'lucide-react'
+import { formatClock } from '@opc/core'
 import { Button, Card, Icon, buttonClasses } from '@opc/ui'
 import type { ExternalCalendarView, FeedLinks } from '@/server/calendar'
 import { removeCalendarAction } from '@/server/scheduleActions'
 import { ConnectCalendarForm, CopyField, RotateFeedButton } from './ScheduleForms'
 
 const TZ = 'America/New_York'
-const when = (d: Date) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(d)
-const clock = (d: Date) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(d)
+const when = (d: Date) => `${new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(d)}, ${formatClock(d, TZ)}`
+const clock = (d: Date) => formatClock(d, TZ)
 
 /** Subscribe links for every popular calendar app, plus the raw link for anything else. */
 export function SubscribePanel({ links, who }: { links: FeedLinks; who: 'owner' | 'walker' }) {

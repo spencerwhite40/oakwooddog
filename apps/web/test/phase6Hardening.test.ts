@@ -100,7 +100,7 @@ describe('security headers', () => {
     const d = Object.fromEntries(csp.split('; ').map((x) => [x.split(' ')[0], x.split(' ').slice(1)]))
     expect(d['default-src']).toEqual(["'self'"])
     expect(d['script-src']).toEqual(["'self'", "'unsafe-inline'", 'https://js.stripe.com', 'https://plausible.io'])
-    expect(d['frame-src']).toEqual(['https://js.stripe.com', 'https://hooks.stripe.com'])
+    expect(d['frame-src']).toEqual(['https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com'])
     expect(d['connect-src']).toContain('https://api.stripe.com')
     expect(d['img-src']).toContain('https://abc.supabase.co')
     expect(d['object-src']).toEqual(["'none'"])

@@ -28,7 +28,7 @@ const end = (s = '') => (s.endsWith('.') ? s : `${s}.`)
 const hourly = (c?: number) => formatCents(c ?? 0).replace(/^\$/, '')
 
 export const notifications = {
-  walker_confirmed: { to: ['owner'], channels: ['push', 'sms', 'email'], title: 'Walker confirmed', text: (v) => `${v.firstName} will walk ${v.dog} on ${v.day} at ${end(v.time)}` },
+  walker_confirmed: { to: ['owner'], channels: ['push', 'sms', 'email'], title: 'Walk confirmed', text: (v) => `${v.firstName} will walk ${v.dog} on ${v.day} at ${end(v.time)}` },
   walker_arrived: { to: ['owner'], channels: ['push', 'sms'], title: 'Walker arrived', text: (v) => `Your walker has arrived for ${v.dog}.` },
   walk_started: { to: ['owner'], channels: ['push'], title: 'Walk started', text: (v) => `${cap(v.dog)}'s walk has started. Follow along.` },
   halfway_update: { to: ['owner'], channels: ['push'], title: 'Halfway update', text: (v) => `Halfway update for ${v.dog}: see the photo.` },
@@ -81,7 +81,7 @@ export const notifications = {
     text: (v) => `You have a ${money(v.amountCents)} credit. It applies to your next charge, or you can refund it to your card.`,
   },
   cancel_fee_charged: { to: ['owner'], channels: ['email'], title: 'Cancellation receipt', text: (v) => `A cancellation fee of ${money(v.amountCents)} was charged.` },
-  unclaimed_notice: { to: ['owner'], channels: ['push', 'sms'], title: 'Finding your walker', text: () => 'We are still finding your walker. We will tell you early if we cannot.' },
+  unclaimed_notice: { to: ['owner'], channels: ['push', 'sms'], title: 'Confirming your walk', text: () => 'We are still confirming your walk. If we cannot make it, we will tell you early.' },
   unclaimed_cancelled: {
     to: ['owner'],
     channels: ['push', 'sms', 'email'],

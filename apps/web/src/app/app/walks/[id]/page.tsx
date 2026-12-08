@@ -7,6 +7,7 @@ import { loadWalk } from '@/server/ownerWalks'
 import { PhotoStrip } from '@/components/walks/PhotoStrip'
 import { RateWalk } from '@/components/walks/RateWalk'
 import { RouteMap } from '@/components/walks/RouteMap'
+import { env } from '@/lib/env'
 import { WalkActions } from '@/components/walks/WalkActions'
 import { WalkSteps } from '@/components/walks/WalkSteps'
 import { AddToCalendar } from '@/components/schedule/AddToCalendar'
@@ -42,7 +43,7 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
             {w.serviceName} at {clock(w.start)}
           </span>
         </div>
-        {walker ? (
+        {walker && w.state !== 'no_show' && w.state !== 'cancelled' ? (
           <div className="flex items-center gap-sm">
             <Avatar name={walker} />
             <span className="text-body">{w.state === 'complete' ? `Walked by ${walker}` : `Your walker: ${walker}`}</span>
@@ -76,7 +77,7 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
           <h2 id="route" className="text-heading">
             Route
           </h2>
-          <RouteMap points={points} home={w.home} label={`Route of ${dogs}'s walk`} />
+          <RouteMap points={points} home={w.home} label={`Route of ${dogs}'s walk`} mapToken={env().MAPBOX_PUBLIC_TOKEN ?? null} />
           <dl className="grid grid-cols-2 gap-sm md:grid-cols-4">
             <Stat label="Duration" value={w.summary ? durationWords(w.summary.durationS) : 'Not recorded'} />
             <Stat label="Distance" value={w.summary ? distanceWords(w.summary.distanceM) : 'Not recorded'} />
@@ -87,7 +88,13 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
         </section>
       ) : null}
 
-      {w.state !== 'open' && w.state !== 'cancelled' ? (
+      {w.state === 'no_show' ? (
+        <Banner tone="warning" title="We missed this walk" action={<a href="/app/credit" className={buttonClasses('secondary')}>See your credit</a>}>
+          We are sorry. The full price went to your credit, and you can send it back to your card from Credit.
+        </Banner>
+      ) : null}
+
+      {w.state !== 'open' && w.state !== 'cancelled' && w.state !== 'no_show' ? (
         <Card>
           <WalkSteps steps={w.steps} current={currentStep(w.steps, w.state)} state={w.state} />
         </Card>
@@ -145,7 +152,7 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
         <Card className="flex flex-col gap-xs">
           <h2 className="text-heading">Your rating</h2>
           <RatingStars value={w.rating.stars} label="Your rating" />
-          {w.rating.tags.length ? <p className="text-small text-secondary">{w.rating.tags.join(', ')}</p> : null}
+          {w.rating.tags.length ? <p className="text-small text-secondary">{w.rating.tags.map((t) => t.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase())).join(', ')}</p> : null}
         </Card>
       ) : w.canRate && !w.ratingSkipped ? (
         <RateWalk shiftId={w.id} walkerName={walker ?? 'your walker'} showSkip />

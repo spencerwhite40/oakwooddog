@@ -132,7 +132,7 @@ export function HealthFields({ value: v, onChange, errors: e = {}, idPrefix }: P
         value={v.vaccinesCurrent}
         onChange={(x) => onChange({ vaccinesCurrent: x as HealthForm['vaccinesCurrent'] })}
         options={YES_NO}
-        help="We need a vaccine record before the first walk."
+        help="Rabies and the usual shots. You can add a copy of the record later from your dog's page."
         error={e.vaccinesCurrent}
       />
       {v.vaccinesCurrent === 'yes' ? (
@@ -191,7 +191,7 @@ export function BehaviorFields({ value: v, onChange, errors: e = {}, idPrefix }:
         value={v.biteHistory}
         onChange={(x) => onChange({ biteHistory: x as BehaviorForm['biteHistory'] })}
         options={YES_NO}
-        help="An honest answer helps us match the right walker."
+        help="An honest answer helps us plan safe, calm walks."
         error={e.biteHistory}
       />
       {v.biteHistory === 'yes' ? (

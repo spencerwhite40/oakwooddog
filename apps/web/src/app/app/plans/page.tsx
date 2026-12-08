@@ -3,7 +3,7 @@ import { Repeat } from 'lucide-react'
 import { formatCents } from '@opc/core'
 import { Badge, Card, EmptyState, buttonClasses, cx, focusRing, type BadgeTone } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
-import { WALK_STATE_WORDS, dogList, shortDate, walkWhen } from '@/lib/format'
+import { WALK_STATE_WORDS, clockFromHHMM, dogList, shortDate, walkWhen } from '@/lib/format'
 import { cardLabel } from '@/lib/stripe'
 import { chargeableCard, customerIdFor } from '@/server/payments'
 import { loadPlans, type PlanSummary } from '@/server/plans'
@@ -13,10 +13,7 @@ export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Walk plans' }
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const clock = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number) as [number, number]
-  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
-}
+const clock = clockFromHHMM
 
 function status(p: PlanSummary): { label: string; tone: BadgeTone; line: string } {
   if (p.status === 'ended') return { label: 'Ended', tone: 'neutral', line: p.endsOn ? `Ended ${shortDate(p.endsOn)}.` : 'This plan has ended.' }
@@ -81,7 +78,7 @@ export default async function PlansPage() {
                 </div>
                 <div>
                   <dt className="text-small text-secondary">Next charge</dt>
-                  <dd className="text-body">{p.nextChargeOn ? `${shortDate(p.nextChargeOn)}, 6:00 PM` : 'None'}</dd>
+                  <dd className="text-body">{p.nextChargeOn ? `${shortDate(p.nextChargeOn)}, 6 p.m.` : 'None'}</dd>
                 </div>
                 <div>
                   <dt className="text-small text-secondary">Card</dt>

@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Button, Chip, cx } from '@opc/ui'
+import { formatClock } from '@opc/core'
+import { Bell } from 'lucide-react'
+import { Button, Chip, EmptyState, cx } from '@opc/ui'
 import { markAllReadAction, markReadAction } from '@/app/app/notifications/actions'
 import type { NotificationItem } from '@/server/notifications'
 
-const time = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+const time = (iso: string) => formatClock(new Date(iso), 'America/New_York')
 
 /** O-19 list, grouped by day, with unread markers, an unread filter and mark all read. Each item deep-links. */
 export function NotificationList({ groups, unread }: { groups: { label: string; items: NotificationItem[] }[]; unread: number }) {
@@ -14,6 +16,15 @@ export function NotificationList({ groups, unread }: { groups: { label: string; 
   const [onlyUnread, setOnlyUnread] = useState(false)
   const [busy, setBusy] = useState(false)
   const shown = groups.map((g) => ({ ...g, items: g.items.filter((i) => !onlyUnread || !i.read) })).filter((g) => g.items.length)
+  if (!groups.length) {
+    return (
+      <EmptyState
+        icon={Bell}
+        title="No updates yet"
+        body="When a walk is confirmed, your walker arrives, or a photo comes in, it shows here and reaches you the way you chose."
+      />
+    )
+  }
   return (
     <div className="flex flex-col gap-md">
       <div className="flex flex-wrap items-center justify-between gap-sm">

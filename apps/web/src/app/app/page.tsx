@@ -1,4 +1,4 @@
-import { CalendarPlus, ClipboardList } from 'lucide-react'
+import { CalendarPlus, Camera } from 'lucide-react'
 import { formatCents } from '@opc/core'
 import { Badge, Card, EmptyState, ProgressBar, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
@@ -60,7 +60,7 @@ export default async function OwnerHome() {
           <Card className="flex flex-col gap-sm">
             <div className="flex flex-wrap items-center gap-sm">
               <span className="text-body font-bold">{dogList(h.nextWalk.dogNames)}</span>
-              <Badge tone={h.nextWalk.state === 'open' ? 'warning' : 'success'}>
+              <Badge tone={h.nextWalk.state === 'open' ? 'neutral' : 'success'}>
                 {WALK_STATE_WORDS[h.nextWalk.state] ?? h.nextWalk.state}
               </Badge>
             </div>
@@ -80,7 +80,7 @@ export default async function OwnerHome() {
             title="No walks booked"
             body={
               done
-                ? 'Book a walk or a visit and it will appear here, with your walker confirmed.'
+                ? 'Book a walk or a visit and it shows up here, with every detail and live updates on the day.'
                 : 'You can book once your profile is finished.'
             }
             action={
@@ -119,36 +119,38 @@ export default async function OwnerHome() {
         </section>
       ) : null}
 
-      <section aria-labelledby="gallery" className="flex flex-col gap-sm">
-        <h2 id="gallery" className="text-heading">
-          Gallery
-        </h2>
-        {h?.gallery.length ? (
-          <ul className="grid grid-cols-2 gap-sm sm:grid-cols-3">
-            {h.gallery.map((g) => (
-              <li key={g.url}>
-                <a href={`/app/walks/${g.shiftId}`} className="group flex flex-col gap-xs">
-                  {/* Signed, short-lived URLs from our own route: next/image cannot cache them. */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={g.url}
-                    alt={`${dogList(g.dogNames) || 'Your dog'} on the ${g.kind === 'halfway' ? 'walk' : 'way home'}, ${walkWhen(g.at)}`}
-                    loading="lazy"
-                    className="aspect-square w-full rounded-card border border-default bg-accent-tint object-cover text-transparent transition-opacity group-hover:opacity-90"
-                  />
-                  <span className="text-small text-secondary">{shortDate(g.at.slice(0, 10))}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <EmptyState
-            icon={ClipboardList}
-            title="No photos yet"
-            body="Photos of your dog from every walk and visit collect here."
-          />
-        )}
-      </section>
+      {done || h?.gallery.length ? (
+        <section aria-labelledby="gallery" className="flex flex-col gap-sm">
+          <h2 id="gallery" className="text-heading">
+            Gallery
+          </h2>
+          {h?.gallery.length ? (
+            <ul className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+              {h.gallery.map((g) => (
+                <li key={g.url}>
+                  <a href={`/app/walks/${g.shiftId}`} className="group flex flex-col gap-xs">
+                    {/* Signed, short-lived URLs from our own route: next/image cannot cache them. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={g.url}
+                      alt={`${dogList(g.dogNames) || 'Your dog'} on the ${g.kind === 'halfway' ? 'walk' : 'way home'}, ${walkWhen(g.at)}`}
+                      loading="lazy"
+                      className="aspect-square w-full rounded-card border border-default bg-accent-tint object-cover text-transparent transition-opacity group-hover:opacity-90"
+                    />
+                    <span className="text-small text-secondary">{shortDate(g.at)}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState
+              icon={Camera}
+              title="No photos yet"
+              body="Photos of your dog from every walk and visit collect here."
+            />
+          )}
+        </section>
+      ) : null}
     </>
   )
 }

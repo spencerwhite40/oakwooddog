@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { requireRole } from '@/lib/auth'
+import { env } from '@/lib/env'
 import { dogList } from '@/lib/format'
 import { liveData } from '@/server/ownerWalks'
 import { LiveWalk } from '@/components/walks/LiveWalk'
@@ -21,7 +22,7 @@ export default async function LivePage({ params }: { params: Promise<{ id: strin
         </a>
         <h1 className="font-serif text-title">{dogList(d.dogNames)}&apos;s walk</h1>
       </div>
-      <LiveWalk initial={d} />
+      <LiveWalk initial={d} mapToken={env().MAPBOX_PUBLIC_TOKEN ?? null} />
     </>
   )
 }

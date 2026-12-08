@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { formatCents } from '@opc/core'
+import { formatCents, formatClock } from '@opc/core'
 import { Banner, Button, Modal, useToast } from '@opc/ui'
 import { retryPaymentAction } from '@/app/app/billing/actions'
 import { AddCardDialog } from './PaymentMethods'
@@ -10,7 +10,7 @@ import { AddCardDialog } from './PaymentMethods'
 export type FailedPayment = { id: string; description: string; amountCents: number; failureMessage: string | null; nextRetryAt: string | null }
 
 const when = (iso: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+  `${new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'long' }).format(new Date(iso))} at ${formatClock(new Date(iso), 'America/New_York')}`
 
 /** P-29 Payment failed: what failed, Stripe's reason, and a way to fix it now. */
 export function PaymentFailedPanel({ failed, paused, publishableKey }: { failed: FailedPayment[]; paused: boolean; publishableKey: string | null }) {

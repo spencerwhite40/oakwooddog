@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Banner, Button, Card, ProgressBar, Stepper } from '@opc/ui'
 import { INTAKE_FLOW, INTAKE_STEPS, INTAKE_STEP_COUNT } from '@opc/core/schemas'
@@ -46,7 +46,8 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
   const [current, setCurrent] = useState(data.progress.completedAt || !flow.includes(data.progress.step) ? 1 : data.progress.step)
   const pos = flow.indexOf(current)
   const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'warning'; text: string } | null>(null)
+  const [advancing, startTransition] = useTransition()
+  const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'warning'; title?: string; text: string } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
   const completed = data.progress.completed.filter((n) => flow.includes(n))
@@ -70,9 +71,14 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
         return
       }
       setNotice({ tone: 'warning', text: 'A few steps still need answers. Go to each step without a check mark.' })
-      setCurrent(flow.includes(r.progress.step) ? r.progress.step : flow[0]!)
-    } else setCurrent(flow[pos + 1]!)
-    router.refresh()
+    }
+    const next = pos === flow.length - 1 ? (flow.includes(r.progress.step) ? r.progress.step : flow[0]!) : flow[pos + 1]!
+    // Move on only together with the fresh data: the next step reads what this one just saved (the dogs added on
+    // step 2 are the ones step 3 asks about), so showing it before the refresh lands would show it empty.
+    startTransition(() => {
+      router.refresh()
+      setCurrent(next)
+    })
   }
 
   const formId = `intake-step-${current}`
@@ -90,7 +96,7 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
         <div className="md:hidden">
           <ProgressBar value={completed.length} max={INTAKE_STEP_COUNT} label="Your profile" valueText={`${completed.length} of ${INTAKE_STEP_COUNT} done`} />
         </div>
-        {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
+        {notice ? <Banner tone={notice.tone} title={notice.title}>{notice.text}</Banner> : null}
         <Card as="section" padding="lg" aria-labelledby="step-title" className="flex flex-col gap-md">
           <div className="flex flex-col gap-xs">
             <p className="text-label text-secondary">
@@ -102,13 +108,13 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
             </h2>
             <p className="text-body text-secondary">{INTROS[current]}</p>
           </div>
-          <View key={`${current}`} data={data} formId={formId} onDone={onDone} setBusy={setBusy} revealHours={revealHours} />
+          <View key={`${current}:${data.dogs.map((d) => d.id).join(',')}`} data={data} formId={formId} onDone={onDone} setBusy={setBusy} revealHours={revealHours} />
         </Card>
         <div className="sticky bottom-0 z-20 -mx-md flex items-center justify-between gap-md border-t border-default bg-surface px-md py-sm md:mx-0 md:rounded-card md:border">
-          <Button variant="secondary" disabled={pos === 0 || busy} onClick={() => setCurrent(flow[pos - 1]!)}>
+          <Button variant="secondary" disabled={pos === 0 || busy || advancing} onClick={() => setCurrent(flow[pos - 1]!)}>
             Back
           </Button>
-          <Button type="submit" form={formId} loading={busy} loadingLabel="Saving">
+          <Button type="submit" form={formId} loading={busy || advancing} loadingLabel="Saving">
             {pos === flow.length - 1 ? 'Finish and book' : 'Save and continue'}
           </Button>
         </div>

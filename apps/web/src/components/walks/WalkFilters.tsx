@@ -25,8 +25,8 @@ export function WalkFilters({
   const statuses =
     tab === 'upcoming'
       ? [
-          { value: 'open', label: 'Finding a walker' },
-          { value: 'claimed', label: 'Walker confirmed' },
+          { value: 'open', label: 'Booked' },
+          { value: 'claimed', label: 'Confirmed' },
           { value: 'active', label: 'Under way' },
         ]
       : [

@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Banner, Button, Card, TextArea, cx, useToast } from '@opc/ui'
 import { refreshThreadAction, sendChatAction } from '@/server/chatActions'
 import type { ChatMessage, ThreadSummary } from '@/server/chat'
+import { dayAndClock, stampClock } from '@/lib/format'
 
 export const CHAT_POLL_MS = 5000
-const TZ = 'America/New_York'
-const stamp = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+const stamp = stampClock
 const walkWords = (t: ThreadSummary) =>
-  `${t.dogNames.join(' and ') || 'Walk'}, ${new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t.walkStart))}`
+  `${t.dogNames.join(' and ') || 'Walk'}, ${dayAndClock(t.walkStart)}`
 
 /** Thread list for O-11 and W-15: who, which walk, the last message and an unread badge. */
 export function ThreadList({ threads, base, current }: { threads: ThreadSummary[]; base: string; current?: string }) {

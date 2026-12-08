@@ -88,10 +88,10 @@ function TestCardForm({ onSaved, askDefault }: { onSaved: (card: CardSummary) =>
       </Banner>
       {error && !error.field ? <Banner tone="error">{error.message}</Banner> : null}
       <TextField label="Card number" inputMode="numeric" autoComplete="cc-number" value={f.number} onChange={set('number')} error={err('number')} required />
-      <div className="grid grid-cols-3 gap-sm">
+      <div className="grid grid-cols-3 items-end gap-sm">
         <TextField label="Month" inputMode="numeric" autoComplete="cc-exp-month" placeholder="MM" value={f.expMonth} onChange={set('expMonth')} error={err('expMonth')} required />
         <TextField label="Year" inputMode="numeric" autoComplete="cc-exp-year" placeholder="YY" value={f.expYear} onChange={set('expYear')} error={err('expYear')} required />
-        <TextField label="Security code" inputMode="numeric" autoComplete="cc-csc" value={f.cvc} onChange={set('cvc')} error={err('cvc')} required />
+        <TextField label="CVC" placeholder="123" inputMode="numeric" autoComplete="cc-csc" value={f.cvc} onChange={set('cvc')} error={err('cvc')} required />
       </div>
       {askDefault ? <Checkbox label="Use this card for future payments" checked={makeDefault} onChange={(e) => setMakeDefault(e.target.checked)} /> : null}
       <Button type="submit" loading={pending} fullWidth>
