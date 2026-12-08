@@ -33,7 +33,7 @@ beforeAll(async () => {
 
 describe('anon', () => {
   it('reads the catalog and nothing private', async () => {
-    expect(await count(null, 'services')).toBe(3)
+    expect(await count(null, 'services')).toBe(5)
     for (const t of ['profiles', 'households', 'dogs', 'shifts', 'home_access', 'config', 'credit_ledger', 'orders']) {
       expect(await count(null, t), t).toBe(0)
     }
