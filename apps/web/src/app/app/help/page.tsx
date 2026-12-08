@@ -5,6 +5,8 @@ import { getConfig } from '@/lib/config'
 import { FAQ_GROUPS, faqs } from '@/content/faq'
 import { FaqAccordion } from '@/components/site/FaqAccordion'
 import { HELP_ARTICLES, HELP_TOPICS } from './articles'
+import { HelpChat } from '@/components/help/HelpChat'
+import { supportAgentReady } from '@/server/supportAgent'
 
 export const metadata: Metadata = { title: 'Help', robots: { index: false } }
 
@@ -12,7 +14,7 @@ const matches = (q: string, ...text: string[]) => text.join(' ').toLowerCase().i
 
 /** O-16 help center (WP-2.13): search, topics, account articles, the FAQ, and a way to reach us. */
 export default async function HelpPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  await requireRole('owner')
+  const s = await requireRole('owner')
   const q = ((await searchParams).q ?? '').trim().slice(0, 100)
   const needle = q.toLowerCase()
   const cfg = await getConfig()
@@ -24,6 +26,7 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
   return (
     <>
       <h1 className="font-serif text-title">Help</h1>
+      {supportAgentReady() && !needle ? <HelpChat firstName={s.firstName} /> : null}
       <form method="get" role="search" className="flex flex-col gap-sm md:flex-row md:items-end">
         <TextField id="help-q" name="q" type="search" label="Search help" defaultValue={q} />
         <div>
