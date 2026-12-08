@@ -90,6 +90,7 @@ const MATRIX: Record<string, Entry> = {
   site_photos: { select: NONE, ...NO_WRITES },
   site_testimonials: { select: NONE, ...NO_WRITES },
   slot_waitlist: { select: ownerOwn(mine('owner_id')), ...NO_WRITES },
+  cron_runs: { select: NONE, ...NO_WRITES },
   home_access: { select: ownerOwn(myHousehold()), ...NO_WRITES },
   household_walker_blocks: { select: own(myHousehold(), mine('walker_id')), ...NO_WRITES },
   households: { select: ownerOwn(mine('owner_id')), insert: NONE, update: ownerOwn(mine('owner_id')), delete: NONE },
@@ -233,6 +234,7 @@ async function seed() {
   await sql(`insert into public.invites (email, role, token_hash, expires_at) values ('i@example.test', 'walker', $1, now() + interval '1 day')`, [randomUUID()])
   await sql(`insert into public.admin_alerts (rule, dedupe_key, title, body) values ('test', $1, 'T', 'B')`, [randomUUID()])
   await sql(`insert into public.retention_runs (ran_at, counts) values (now(), '{}')`)
+  await sql(`insert into public.cron_runs (job, last_started_at, last_ok) values ('test', now(), true)`)
   const hold = (await sql(`insert into public.weather_holds (starts_at, ends_at, reason) values (now() + interval '30 days', now() + interval '31 days', 'Ice') returning id`)).rows[0].id
   for (const x of sides) {
     const q = (text: string, params: unknown[] = []) => sql(text, params)

@@ -1,0 +1,93 @@
+# Render blueprint for Oakwood Pet Care: the web app and one scheduled job.
+#
+# This file only describes the setup; nothing is created until someone applies it in Render
+# (New, Blueprint). The test copy that runs today (oakwood-test and oakwood-test-jobs) was made by hand
+# and matches this. See docs/go-live-render.md for the full launch steps.
+#
+# Settings marked `sync: false` are secrets: Render asks for each value when the blueprint is applied,
+# and they never live in this repository.
+services:
+  - type: web
+    name: oakwood-web
+    runtime: node
+    # Starter or above: the free plan sleeps after 15 idle minutes, so the first visitor waits ~30 seconds.
+    plan: starter
+    # Closest to Supabase's US East region.
+    region: virginia
+    branch: main
+    buildCommand: npx -y pnpm@10.28.0 install --frozen-lockfile && npx -y pnpm@10.28.0 --filter @opc/web build
+    # With APP_ENV=production the first step only applies new migrations to the Supabase database (no demo
+    # data); before launch it builds the password-gated test copy. Then the site starts.
+    startCommand: npx -y pnpm@10.28.0 --filter @opc/db exec tsx scripts/bootstrap-test.ts && cd apps/web && npx next start -p $PORT
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_ENV
+        value: production
+      - key: SITE_URL
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_PUBLISHABLE_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_CONNECT_CLIENT_ID
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM
+        sync: false
+      - key: MAPBOX_TOKEN
+        sync: false
+      - key: MAPBOX_PUBLIC_TOKEN
+        sync: false
+      - key: ADMIN_ALERT_EMAIL
+        sync: false
+      - key: ADMIN_ONCALL_PHONE
+        sync: false
+      - key: ACCESS_KEY
+        sync: false
+      - key: ACCESS_KEY_ID
+        value: k1
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+
+  # One cron job calls the web app's /api/cron/tick, which runs every job due in the last 5 minutes and
+  # records a heartbeat the admin Go-live page shows. Render bills cron jobs by the minute they run.
+  - type: cron
+    name: oakwood-jobs
+    runtime: node
+    plan: starter
+    region: virginia
+    branch: main
+    schedule: "*/5 * * * *"
+    buildCommand: echo no build needed
+    startCommand: node scripts/cron-tick.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SITE_URL
+        sync: false
+      - key: CRON_SECRET
+        fromService:
+          type: web
+          name: oakwood-web
+          envVarKey: CRON_SECRET

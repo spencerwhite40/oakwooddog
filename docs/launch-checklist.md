@@ -4,6 +4,8 @@ The code is built so that launch is you opening accounts and pasting keys. Nothi
 
 Work top to bottom. Each line says what to do, what it gives the app, and where to paste it.
 
+**Hosting on Render (today's setup): follow [go-live-render.md](go-live-render.md)** for the exact clicks, Render setting names, the Stripe webhook, Supabase redirect URLs, Resend DNS and the launch-day test list. The admin **Go-live** page (`/admin/go-live`) shows what is connected and has a test button for each service. The list below is the general version (it assumes Vercel).
+
 ## 1. Run it locally (no accounts needed)
 
 1. Install Node 22 and pnpm 10, then `pnpm install`.
@@ -44,7 +46,7 @@ Work top to bottom. Each line says what to do, what it gives the app, and where 
 
 ## 5. Scheduled jobs
 
-`apps/web/vercel.json` lists every job with its schedule. Each route answers only with `Authorization: Bearer CRON_SECRET`, which Vercel sends when `CRON_SECRET` is set in the project. On another host, call the same routes from its scheduler with that header.
+`apps/web/vercel.json` lists every job with its schedule. Each route answers only with `Authorization: Bearer CRON_SECRET`, which Vercel sends when `CRON_SECRET` is set in the project. On another host, call the same routes from its scheduler with that header, or call the single `/api/cron/tick` route, which runs every job that is due (`?window=5` for a 5-minute scheduler) and records heartbeats for the Go-live page. On Render, the `oakwood-test-jobs` cron service does this through `scripts/cron-tick.mjs`.
 
 | Job | Schedule (UTC) | What it does |
 | --- | --- | --- |

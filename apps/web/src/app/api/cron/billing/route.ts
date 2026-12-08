@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto'
+import { recordRun } from '@/lib/cronJobs'
 import { runBilling } from '@/server/billing'
 
 /**
@@ -20,7 +21,7 @@ function authorized(req: Request): boolean {
 
 async function handle(req: Request): Promise<Response> {
   if (!authorized(req)) return Response.json({ error: 'unauthorized' }, { status: 401 })
-  const run = await runBilling(new Date())
+  const run = await recordRun('billing', () => runBilling(new Date()))
   return Response.json({ ok: run.errors === 0, ...run })
 }
 

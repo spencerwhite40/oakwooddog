@@ -47,12 +47,49 @@ export function env(): Env {
   const e = schema.parse(process.env)
   if (e.APP_ENV === 'production') {
     if (e.DEV_AUTH === '1') throw new Error('DEV_AUTH must be off in production')
-    if (e.STRIPE_SECRET_KEY?.startsWith('sk_test_') === false && process.env.ALLOW_LIVE_STRIPE !== '1') {
+    const testKey = e.STRIPE_SECRET_KEY ? /^(sk|rk)_test_/.test(e.STRIPE_SECRET_KEY) : true
+    if (!testKey && process.env.ALLOW_LIVE_STRIPE !== '1') {
       throw new Error('Live Stripe keys need ALLOW_LIVE_STRIPE=1 (launch checklist step)')
     }
   }
   cached = e
   return e
+}
+
+/**
+ * Settings production cannot run without, checked once when the server starts (src/instrumentation.ts) so a
+ * missing one stops the deploy with its name in the log instead of failing one request at a time.
+ * Everything else is optional and degrades on its own: texts fall back to email, maps to straight lines,
+ * push to nothing. The admin Go-live page shows both lists.
+ */
+export const REQUIRED_IN_PRODUCTION: readonly { keys: readonly string[]; why: string }[] = [
+  { keys: ['DATABASE_URL'], why: 'the database' },
+  { keys: ['SITE_URL'], why: 'links in emails and the Stripe return pages' },
+  { keys: ['SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY'], why: 'sign-in and file storage' },
+  { keys: ['STRIPE_SECRET_KEY', 'STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET'], why: 'card payments' },
+  { keys: ['RESEND_API_KEY', 'MAIL_FROM'], why: 'booking emails and receipts' },
+  { keys: ['ACCESS_KEY'], why: 'encrypting door codes and key instructions' },
+  { keys: ['CRON_SECRET'], why: 'scheduled jobs' },
+]
+
+/** Problems that keep production from starting, in plain words naming each setting. Empty when ready. */
+export function productionProblems(src: Record<string, string | undefined> = process.env): string[] {
+  if (src.APP_ENV !== 'production') return []
+  const out: string[] = []
+  for (const r of REQUIRED_IN_PRODUCTION) {
+    const missing = r.keys.filter((k) => !src[k]?.trim())
+    if (missing.length) out.push(`${missing.join(', ')} (needed for ${r.why})`)
+  }
+  if (src.DEV_AUTH === '1') out.push('DEV_AUTH must be removed (test sign-in without a password)')
+  if (src.SITE_URL && !/^https:\/\//.test(src.SITE_URL)) out.push('SITE_URL must start with https://')
+  if (src.MAIL_FROM && /example\.(com|test)/i.test(src.MAIL_FROM)) out.push('MAIL_FROM still uses the example address')
+  if (src.SESSION_SECRET !== undefined && src.SESSION_SECRET.length < 32) out.push('SESSION_SECRET must be at least 32 characters')
+  if (src.CRON_SECRET !== undefined && src.CRON_SECRET.length > 0 && src.CRON_SECRET.length < 24) out.push('CRON_SECRET must be at least 24 characters')
+  const sk = src.STRIPE_SECRET_KEY ?? ''
+  if (sk && !/^(sk|rk)_(test|live)_/.test(sk)) out.push('STRIPE_SECRET_KEY does not look like a Stripe secret key (sk_test_... or sk_live_...)')
+  if (sk && /_live_/.test(sk) && src.ALLOW_LIVE_STRIPE !== '1') out.push('STRIPE_SECRET_KEY is a live key: also set ALLOW_LIVE_STRIPE=1 on launch day')
+  if (src.STRIPE_WEBHOOK_SECRET && !src.STRIPE_WEBHOOK_SECRET.startsWith('whsec_')) out.push('STRIPE_WEBHOOK_SECRET should start with whsec_')
+  return out
 }
 
 /** For tests. */

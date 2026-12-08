@@ -4,8 +4,9 @@ import { env } from './env'
 
 /**
  * Push to the walker app (WP-4.2) through an adapter with a fake, like mail and payments.
- * - Expo's push service when EXPO_ACCESS_TOKEN is set (OG-A-03).
- * - Otherwise the fake: messages are kept in memory (tests read them) and logged without their text,
+ * - Expo's push service when EXPO_ACCESS_TOKEN is set (OG-A-03), and on staging and production even without
+ *   one: Expo only needs the token when "enhanced push security" is turned on for the project.
+ * - Otherwise (local work and tests) the fake: messages are kept in memory (tests read them) and logged without their text,
  *   so the app and every test run with no Expo account.
  * A token Expo reports as no longer registered is removed.
  */
@@ -35,7 +36,7 @@ type ExpoTicket = { status: string; id?: string; message?: string; details?: { e
 export class ExpoPush implements PushSender {
   mode = 'expo' as const
   constructor(
-    private token: string,
+    private token: string | null,
     private fetcher: typeof fetch = fetch,
   ) {}
   async send(messages: PushMessage[]): Promise<PushTicket[]> {
@@ -46,7 +47,7 @@ export class ExpoPush implements PushSender {
       try {
         const res = await this.fetcher(EXPO_URL, {
           method: 'POST',
-          headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${this.token}` },
+          headers: { 'content-type': 'application/json', accept: 'application/json', ...(this.token ? { authorization: `Bearer ${this.token}` } : {}) },
           body: JSON.stringify(chunk),
           signal: AbortSignal.timeout(8000),
         })
@@ -66,8 +67,9 @@ export class ExpoPush implements PushSender {
 }
 
 export function pushSender(fetcher?: typeof fetch): PushSender {
-  const token = env().EXPO_ACCESS_TOKEN
-  return token ? new ExpoPush(token, fetcher) : new FakePush()
+  const e = env()
+  if (e.EXPO_ACCESS_TOKEN) return new ExpoPush(e.EXPO_ACCESS_TOKEN, fetcher)
+  return e.APP_ENV === 'production' || e.APP_ENV === 'staging' ? new ExpoPush(null, fetcher) : new FakePush()
 }
 
 /** Send one notification to every device the user registered. */

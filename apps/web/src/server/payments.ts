@@ -338,6 +338,18 @@ async function handleEvent(c: Tx, ev: StripeEvent): Promise<string> {
         )
       }
       const refunded = Number(o.amount_refunded ?? 0)
+      // Stripe API versions from 2022-11-15 leave `refunds` off the charge. Then record what is missing as
+      // one row, keyed to the charge and its refunded total so a retry of this event cannot add it twice.
+      if (refunds.length === 0 && refunded > 0) {
+        const have = Number((await c.query(`select coalesce(sum(amount_cents), 0)::int as n from public.refunds where order_id = $1`, [order.id])).rows[0]?.n ?? 0)
+        if (refunded > have) {
+          await c.query(
+            `insert into public.refunds (order_id, amount_cents, reason, stripe_refund_id) values ($1, $2, 'Refunded in Stripe', $3)
+             on conflict (stripe_refund_id) where stripe_refund_id is not null do nothing`,
+            [order.id, refunded - have, `${str(o.id) ?? pi}:${refunded}`],
+          )
+        }
+      }
       await c.query(`update public.orders set status = case when $2::int >= card_cents then 'refunded'::public.order_status else 'partially_refunded'::public.order_status end where id = $1`, [
         order.id,
         refunded,

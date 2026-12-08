@@ -1,5 +1,6 @@
 import 'server-only'
 import { createHash, timingSafeEqual } from 'node:crypto'
+import { recordRun } from './cronJobs'
 import { env } from './env'
 
 /**
@@ -17,11 +18,14 @@ export function cronAuthorized(req: Request): boolean {
   return timingSafeEqual(a, b)
 }
 
-/** Shared handler: check the token, run the job, answer JSON. Errors are logged without detail to the caller. */
+/**
+ * Shared handler: check the token, run the job (recording its heartbeat for the admin Go-live page), answer
+ * JSON. Errors are logged without detail to the caller.
+ */
 export async function cronResponse(req: Request, name: string, job: () => Promise<unknown>): Promise<Response> {
   if (!cronAuthorized(req)) return Response.json({ ok: false, code: 'UNAUTHENTICATED' }, { status: 401 })
   try {
-    const result = await job()
+    const result = await recordRun(name, job)
     return Response.json({ ok: true, job: name, result })
   } catch (e) {
     console.error(`[cron:${name}] failed`, (e as Error).message)
