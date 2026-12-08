@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
 import { PageTitle, Section } from '@/components/site/Chrome'
 import { ContactForm } from '@/components/site/ContactForm'
+import { areaCopy } from '@/content/area'
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -20,7 +21,7 @@ export default async function ContactPage() {
       <Section>
         <PageTitle title="Contact us" lead={`Send us a message and we reply by email within ${days} business day${days === 1 ? '' : 's'}.`} />
       </Section>
-      <Section label="Contact form" className="pt-0">
+      <Section label="Contact form" className="pt-0 md:pt-0">
         <div className="grid gap-lg md:grid-cols-3">
           <Card padding="lg" className="md:col-span-2">
             <ContactForm name={session?.firstName ?? ''} email={session?.email ?? ''} />
@@ -32,7 +33,7 @@ export default async function ContactPage() {
             <Card className="flex flex-col gap-xs">
               <h2 className="text-heading">Where we work</h2>
               <p className="text-body text-secondary">
-                Oakwood, Ohio and up to {cfg.surcharges.serviceAreaMiles} miles beyond.{' '}
+                {areaCopy(cfg).sentence}{' '}
                 <a href="/service-area" className="underline underline-offset-4">
                   Check your address
                 </a>

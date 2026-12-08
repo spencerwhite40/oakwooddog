@@ -1,6 +1,8 @@
 'use client'
 
+import { useState } from 'react'
 import { Button, Select, TextField } from '@opc/ui'
+import { AddressPicker } from '@/components/AddressPicker'
 import { meetGreetAction } from '@/server/actions'
 import { FormProblem, FormResult, Honeypot, usePublicForm } from './FormKit'
 
@@ -12,6 +14,12 @@ export const MEET_TIMES = ['Weekday mornings', 'Weekday afternoons', 'Weekday ev
  * G-21 allows (name, email, phone, dog, preferred time) plus the address for the service-area answer.
  * The dog count is confirmed at the visit, so the form does not ask for it.
  */
+/** Uncontrolled forms keep their values on the server's reply; this keeps the typed address the same way. */
+function AddressField({ initial, error }: { initial?: string; error?: string }) {
+  const [v, setV] = useState(initial ?? '')
+  return <AddressPicker label="Street address" name="address" required value={v} onChange={setV} help="Your home in Oakwood. Start typing and pick it from the list." error={error} />
+}
+
 export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
   const f = usePublicForm(meetGreetAction)
   if (f.state.status === 'done') {
@@ -41,15 +49,7 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
           defaultValue={f.value('phone')}
           error={f.error('phone')}
         />
-        <TextField
-          label="Street address"
-          name="address"
-          autoComplete="street-address"
-          required
-          help="Where your dog lives."
-          defaultValue={f.value('address')}
-          error={f.error('address')}
-        />
+        <AddressField initial={f.value('address')} error={f.error('address')} />
         <TextField
           label="Your dog's name and breed"
           name="dogsText"

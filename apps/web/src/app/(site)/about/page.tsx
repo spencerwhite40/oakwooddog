@@ -29,7 +29,7 @@ export default async function AboutPage() {
         <PageTitle eyebrow="About us" title="Exceptional care, close to home" lead={cfg.solo.enabled ? 'Private dog care, by someone who knows your dog by name.' : 'A small, devoted team of Oakwood residents.'} />
       </Section>
 
-      <Section label="Our story" className="pt-0">
+      <Section label="Our story" className="pt-0 md:pt-0">
         <div className="grid items-center gap-2xl md:grid-cols-2">
           <SitePhoto photo={photos.founder[0]} shape="arch" className="mx-auto w-4/5 md:w-full" label="about you" />
           <div className="flex flex-col gap-md">

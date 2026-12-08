@@ -3,6 +3,7 @@ import type { Config } from '@opc/config'
 import { Footer, FooterColumn, Monogram, TopBar, TopBarLink, buttonClasses, cx } from '@opc/ui'
 import type { Session } from '@/lib/auth'
 import { homeFor } from '@/lib/auth'
+import { areaCopy } from '@/content/area'
 
 /** Marketing pages, in the order the footer lists them (wireframe skeleton, Marketing site). */
 export const PUBLIC_PAGES = [
@@ -81,7 +82,7 @@ export function SiteFooter({ cfg }: { cfg: Config }) {
       legal={
         <>
           <p>
-            Serving Oakwood, Ohio and up to {cfg.surcharges.serviceAreaMiles} miles beyond. Contact us through the{' '}
+            Serving {areaCopy(cfg).where}. Contact us through the{' '}
             <a className="underline underline-offset-4" href="/contact">
               contact form
             </a>

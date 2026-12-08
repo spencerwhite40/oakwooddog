@@ -4,7 +4,7 @@ import { formatCents } from '@opc/core'
 import { clearDevOutbox, devOutbox } from '@/lib/mail'
 import { db } from '@/lib/db'
 import { resetEnv } from '@/lib/env'
-import { getConfig } from '@/lib/config'
+import { clearConfigCache, getConfig } from '@/lib/config'
 import { contactAction, meetGreetAction } from '@/server/actions'
 import { FormResult } from '@/components/site/FormKit'
 
@@ -42,26 +42,46 @@ afterEach(() => {
 })
 
 describe('meet-and-greet form result (WP-1.4)', () => {
-  it('an address outside the area gets the out-of-area fee stated, never a rejection', async () => {
-    geocodeTo(-84.1594, 39.6284) // Centerville, several miles out
-    const cfg = await getConfig()
+  it('a home outside Oakwood gets a polite no, with the answers kept', async () => {
     const r = await meetGreetAction(idle, form(meet('far@example.test', '100 Far Away Rd, Centerville OH')))
-    expect(r.status).toBe('done')
-    if (r.status !== 'done') return
-    const fee = formatCents(cfg.surcharges.outOfAreaCents)
-    expect(r.body).toContain(`${fee} out-of-area fee`)
-    expect(r.body).not.toMatch(/can't|cannot|sorry|not served/i)
-    const html = renderToStaticMarkup(<FormResult state={r} />)
-    expect(html).toContain(fee)
-    expect(html).toContain('outside our')
-    const row = (await db().query(`select in_service_area from public.meet_greet_requests where email = 'far@example.test'`)).rows[0]
-    expect(row.in_service_area).toBe(false)
+    expect(r.status).toBe('error')
+    if (r.status !== 'error') return
+    expect(r.message).toMatch(/City of Oakwood only/)
+    expect(r.fields.address).toBeTruthy()
+    expect(r.values.address).toBe('100 Far Away Rd, Centerville OH')
+    expect((await db().query(`select count(*)::int n from public.meet_greet_requests where email = 'far@example.test'`)).rows[0].n).toBe(0)
   })
 
-  it('an address inside the area says so', async () => {
-    geocodeTo(-84.1741, 39.7253) // the Oakwood center
-    const r = await meetGreetAction(idle, form(meet('near@example.test', '1 Oakwood Ave, Oakwood OH')))
-    expect(r.status === 'done' && r.body).toContain('inside our service area')
+  it('an Oakwood home says so, and is saved in the city list spelling', async () => {
+    const r = await meetGreetAction(idle, form(meet('near@example.test', '112 far hills avenue, dayton oh')))
+    expect(r.status === 'done' && r.body).toContain('in Oakwood')
+    const row = (await db().query(`select address, in_service_area, lat from public.meet_greet_requests where email = 'near@example.test'`)).rows[0]
+    expect(row).toEqual({ address: '112 Far Hills Ave, Oakwood, OH 45409', in_service_area: true, lat: 39.731423 })
+  })
+
+  it('with Oakwood-only off, a far address gets the out-of-area fee stated, never a rejection', async () => {
+    await db().query(
+      `insert into public.config (key, value) values ('service', '{"centerLat":null,"centerLng":null,"oakwoodRadiusMiles":1.5,"oakwoodOnly":false}')
+       on conflict (key) do update set value = excluded.value`,
+    )
+    clearConfigCache()
+    try {
+      geocodeTo(-84.1594, 39.6284) // Centerville, several miles out
+      const cfg = await getConfig()
+      const r = await meetGreetAction(idle, form(meet('far2@example.test', '100 Far Away Rd, Centerville OH')))
+      expect(r.status).toBe('done')
+      if (r.status !== 'done') return
+      const fee = formatCents(cfg.surcharges.outOfAreaCents)
+      expect(r.body).toContain(`${fee} out-of-area fee`)
+      expect(r.body).not.toMatch(/can't|cannot|sorry|not served/i)
+      const html = renderToStaticMarkup(<FormResult state={r} />)
+      expect(html).toContain(fee)
+      const row = (await db().query(`select in_service_area from public.meet_greet_requests where email = 'far2@example.test'`)).rows[0]
+      expect(row.in_service_area).toBe(false)
+    } finally {
+      await db().query(`delete from public.config where key = 'service'`)
+      clearConfigCache()
+    }
   })
 
   it('keeps every answer on a validation error', async () => {

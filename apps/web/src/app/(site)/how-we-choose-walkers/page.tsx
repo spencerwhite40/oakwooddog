@@ -32,7 +32,7 @@ export default async function HowWeChoosePage() {
         />
       </Section>
 
-      <Section tone="tint" label="Our promise" className="pt-0">
+      <Section tone="tint" label="Our promise" className="pt-0 md:pt-0">
         <SectionTitle>{cfg.solo.enabled ? 'Who cares for your dog' : 'Walkers who live here'}</SectionTitle>
         <p className="max-w-prose text-body">
           {cfg.solo.enabled

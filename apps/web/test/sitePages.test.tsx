@@ -149,16 +149,16 @@ describe('pricing page (WP-1.3)', () => {
     const after = await render('/pricing', changed)
     const t = text(after)
     for (const d of dollars(after)) expect(allowedAmounts(changed), d).toContain(d)
-    for (const old of ['$28', '$45', '$20', '$10 more', '$15 more', '$5 more']) {
+    for (const old of ['$28', '$45', '$20', '$10 more', '$15 more']) {
       expect(before).toContain(old)
       expect(t).not.toContain(old)
     }
-    for (const now of ['$31.50', '$29.50', '+$9.75', '$51.50', '$22.50', '$12.50 more', '$17.50 more', '$6.50 more']) expect(t).toContain(now)
+    for (const now of ['$31.50', '$29.50', '+$9.75', '$51.50', '$22.50', '$12.50 more', '$17.50 more']) expect(t).toContain(now)
     expect(t).toContain('Under 36 hours before 40% of the visit price')
     expect(t).toContain('Under 8 hours before 70% of the visit price')
     expect(t).toContain('No one home at the door 90% of the visit price')
     expect(t).toContain('Booked under 10 hours ahead')
-    expect(t).toContain('up to 3 miles beyond')
+    expect(t).not.toContain('miles beyond') // Oakwood homes only: no distance fee to explain
     expect(t).toContain('A 6-week minimum')
     expect(t).toContain('3 or more visits a week')
   })

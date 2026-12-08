@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react'
 import type { Config } from '@opc/config'
 import { formatCents } from '@opc/core'
-import { Button, TextField } from '@opc/ui'
+import { Button } from '@opc/ui'
+import { AddressPicker } from '@/components/AddressPicker'
 import { checkAddress, type AreaAnswer } from '@/server/areaCheck'
 
 /** G-20: service-area checker. Inline in the hero (compact) and on /service-area. */
@@ -21,13 +22,16 @@ export function AreaChecker({ cfg, compact = false }: { cfg: Config; compact?: b
       }}
     >
       <div className={compact ? 'flex flex-col gap-sm sm:flex-row sm:items-end' : 'flex flex-col gap-sm'}>
-        <TextField
+        <AddressPicker
           label="Check your address"
           name="address"
-          autoComplete="street-address"
           value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          help={compact ? undefined : `We serve Oakwood and up to ${cfg.surcharges.serviceAreaMiles} miles beyond.`}
+          onChange={(v) => {
+            setAddress(v)
+            setAnswer(null)
+          }}
+          onPick={(a) => start(async () => setAnswer(await checkAddress(a.label)))}
+          help={compact ? undefined : cfg.service.oakwoodOnly ? 'Start typing and pick your home from the list.' : `We serve Oakwood and up to ${cfg.surcharges.serviceAreaMiles} miles beyond.`}
           className="flex-1"
         />
         <Button type="submit" variant="secondary" loading={pending}>
@@ -35,7 +39,10 @@ export function AreaChecker({ cfg, compact = false }: { cfg: Config; compact?: b
         </Button>
       </div>
       <p aria-live="polite" className="text-body" data-testid="area-answer">
-        {answer?.kind === 'inside' ? "Good news: you're in our service area." : null}
+        {answer?.kind === 'inside' ? (answer.label ? `Good news: we serve ${answer.label}.` : "Good news: you're in our service area.") : null}
+        {answer?.kind === 'notOakwood'
+          ? "We serve homes in the City of Oakwood only for now, so we can give every client our full attention. If you're in Oakwood, start typing your street and pick your home from the list."
+          : null}
         {answer?.kind === 'outside'
           ? `You're outside our usual area. We can still walk your dog for ${formatCents(answer.feeCents)} more per visit.`
           : null}

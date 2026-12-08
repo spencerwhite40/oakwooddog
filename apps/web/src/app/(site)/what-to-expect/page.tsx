@@ -32,7 +32,7 @@ export default async function WhatToExpectPage() {
         />
       </Section>
 
-      <Section label="A walk, step by step" className="pt-0">
+      <Section label="A walk, step by step" className="pt-0 md:pt-0">
         <SectionTitle>A walk, step by step</SectionTitle>
         <ol className="flex flex-col gap-md border-l border-accent pl-md">
           {TIMELINE.map((t) => (

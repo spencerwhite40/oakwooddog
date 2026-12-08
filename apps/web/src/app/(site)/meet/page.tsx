@@ -5,6 +5,7 @@ import { getConfig } from '@/lib/config'
 import { PageTitle, Section } from '@/components/site/Chrome'
 import { MeetGreetForm } from '@/components/site/MeetGreetForm'
 import { SERVICES } from '@/content/services'
+import { areaCopy } from '@/content/area'
 
 export const metadata: Metadata = {
   title: 'Meet and greet',
@@ -31,7 +32,7 @@ export default async function MeetPage() {
           lead="Before anyone walks your dog, we come and meet you both. One short form, nothing to pay."
         />
       </Section>
-      <Section label="Request form" className="pt-0">
+      <Section label="Request form" className="pt-0 md:pt-0">
         <div className="grid gap-lg md:grid-cols-3">
           <Card padding="lg" className="md:col-span-2">
             <MeetGreetForm maxDogs={maxDogs} />
@@ -56,8 +57,7 @@ export default async function MeetPage() {
             <Card className="flex flex-col gap-xs">
               <h2 className="text-heading">Where we work</h2>
               <p className="text-body text-secondary">
-                Oakwood and up to {cfg.surcharges.serviceAreaMiles} miles beyond, at no extra fee. Farther out, we are still glad to come for{' '}
-                {formatCents(cfg.surcharges.outOfAreaCents)} more per visit.
+                {areaCopy(cfg).sentence}
               </p>
             </Card>
             <Card className="flex flex-col gap-xs">

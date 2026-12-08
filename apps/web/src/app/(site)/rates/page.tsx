@@ -97,7 +97,7 @@ export default async function RatesPage() {
               </li>
               <li>Holidays: +{formatCents(s.holidayCents)} per visit.</li>
               <li>
-                Service area: Oakwood plus {s.serviceAreaMiles} miles, then +{formatCents(s.outOfAreaCents)} per visit.
+                {cfg.service.oakwoodOnly ? 'Service area: homes in the City of Oakwood.' : `Service area: Oakwood plus ${s.serviceAreaMiles} miles, then +${formatCents(s.outOfAreaCents)} per visit.`}
               </li>
               <li>Up to {maxDogs} dogs per household per visit.</li>
               <li>Cancellation and the full terms are on the next page.</li>
@@ -133,8 +133,8 @@ export default async function RatesPage() {
               <strong>Credit.</strong> {cfg.credits.expires ? 'Credit can expire as the terms state.' : 'Never expires.'} Applies automatically to your next charge.
             </li>
             <li>
-              <strong>Surcharges.</strong> Same-day booking under {s.sameDayHours} hours: +{formatCents(s.sameDayCents)}. Holidays: +{formatCents(s.holidayCents)}. Addresses
-              beyond Oakwood plus {s.serviceAreaMiles} miles: +{formatCents(s.outOfAreaCents)} per visit.
+              <strong>Surcharges.</strong> Same-day booking under {s.sameDayHours} hours: +{formatCents(s.sameDayCents)}. Holidays: +{formatCents(s.holidayCents)}.
+              {cfg.service.oakwoodOnly ? '' : ` Addresses beyond Oakwood plus ${s.serviceAreaMiles} miles: +${formatCents(s.outOfAreaCents)} per visit.`}
             </li>
             <li>
               <strong>Dogs.</strong> Up to {maxDogs} dogs per household per visit, with the extra-dog price for each dog after the first.

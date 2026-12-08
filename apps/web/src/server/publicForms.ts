@@ -3,7 +3,7 @@ import { formatCents } from '@opc/core'
 import { contactForm, meetGreetRequest, walkerInterest } from '@opc/core/schemas'
 import { getConfig } from '@/lib/config'
 import { withService } from '@/lib/db'
-import { classify, geocode } from '@/lib/geocode'
+import { placeAddress } from '@/lib/geocode'
 import { adminAlertAddress, sendMail } from '@/lib/mail'
 import { underLimit } from '@/lib/rateLimit'
 import { CONTACT_TOPICS } from '@/content/contact'
@@ -59,11 +59,20 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
     if (!(dogCount >= 1 && dogCount <= 2)) fields.dogCount = 'We walk one or two dogs per household visit'
     return { status: 'error', message: 'Almost there. Check the highlighted fields and send it again.', fields, values: values(fd, MEET_KEYS) }
   }
+  const v = parsed.data
+  const area = await placeAddress(v.address, cfg)
+  if (cfg.service.oakwoodOnly && !area.oakwood) {
+    return {
+      status: 'error',
+      message: 'We serve homes in the City of Oakwood only for now.',
+      fields: { address: 'Start typing your street and pick your Oakwood home from the list.' },
+      values: values(fd, MEET_KEYS),
+    }
+  }
+  if (area.label) v.address = `${area.label}, Oakwood, OH ${area.zip}`
   if (!(await underLimit('meet', ip, 5, 3600))) {
     return { status: 'error', message: 'Too many requests from this connection. Try again in an hour, or use the contact form.', fields: {}, values: values(fd, MEET_KEYS) }
   }
-  const v = parsed.data
-  const area = classify(await geocode(v.address, cfg), cfg)
   await withService((c) =>
     c.query(
       `insert into public.meet_greet_requests (name, email, phone, address, in_service_area, dogs_text, preferred_times, lat, lng, distance_miles, dog_count)
@@ -77,7 +86,9 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
     area.inServiceArea === false
       ? `Your address is outside our ${miles}-mile service area, so each visit adds a ${fee} out-of-area fee. We are still glad to come.`
       : area.inServiceArea
-        ? 'Your address is inside our service area.'
+        ? area.oakwood
+          ? 'Your home is in Oakwood, right in our neighborhood.'
+          : 'Your address is inside our service area.'
         : 'We will confirm your address is in our service area when we reply.'
   await sendMail({
     to: v.email,
@@ -114,7 +125,8 @@ export async function submitWalkerInterest(fd: FormData, ip: string): Promise<Fo
   }
   const cfg = await getConfig()
   const v = parsed.data
-  const area = classify(await geocode(v.address, cfg), cfg)
+  // Walkers can live anywhere; living in Oakwood (on the city's address list) is only noted.
+  const area = await placeAddress(v.address, cfg)
   await withService((c) =>
     c.query(
       `insert into public.walker_interest (name, email, phone, address, is_oakwood_resident, notes, lat, lng, distance_miles)

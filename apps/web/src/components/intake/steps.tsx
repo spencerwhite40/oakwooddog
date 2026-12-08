@@ -8,6 +8,7 @@ import type { IntakeData, StepResult } from '@/server/intake'
 import { archiveDogAction, saveIntakeStepAction } from '@/server/intakeActions'
 import { BasicsFields, BehaviorFields, CareFields, HealthFields } from '@/components/dogs/DogFields'
 import { DogFiles } from '@/components/dogs/DogFiles'
+import { AddressPicker } from '@/components/AddressPicker'
 import {
   basicsFrom,
   basicsInput,
@@ -124,14 +125,22 @@ export function HouseholdFields({ value: v, onChange, errors: e }: { value: Hous
       <TextField label="Mobile phone" type="tel" autoComplete="tel" required help="For walk updates and anything urgent." value={v.phone} onChange={set('phone')} error={e.phone} />
       <fieldset className="flex flex-col gap-md">
         <legend className="mb-xs text-heading">Home address</legend>
-        <TextField label="Street address" autoComplete="address-line1" required value={v.address1} onChange={set('address1')} error={e.address1} />
+        <AddressPicker
+          label="Street address"
+          required
+          value={v.address1}
+          onChange={(x) => onChange({ ...v, address1: x })}
+          onPick={(a) => onChange({ ...v, address1: a.line, address2: a.unit || v.address2, city: 'Oakwood', state: 'OH', zip: a.zip })}
+          help="Start typing and pick your home from the list."
+          error={e.address1}
+        />
         <TextField label="Apartment or unit" autoComplete="address-line2" help="Optional." value={v.address2} onChange={set('address2')} error={e.address2} />
         <div className="grid gap-md sm:grid-cols-3">
           <TextField label="City" autoComplete="address-level2" required value={v.city} onChange={set('city')} error={e.city} />
           <TextField label="State" autoComplete="address-level1" required maxLength={2} value={v.state} onChange={set('state')} error={e.state} />
           <TextField label="ZIP code" autoComplete="postal-code" inputMode="numeric" required value={v.zip} onChange={set('zip')} error={e.zip} />
         </div>
-        <p className="text-small text-secondary">We check the address against our service area when you save. Homes a little outside it can still book, with an added fee.</p>
+        <p className="text-small text-secondary">We serve homes in the City of Oakwood. Picking your home from the list fills in the rest.</p>
       </fieldset>
       <fieldset className="flex flex-col gap-md">
         <legend className="mb-xs text-heading">Emergency contact</legend>
@@ -159,7 +168,7 @@ export function HouseholdStep(p: StepProps) {
 /** What the address check found, in owner words. */
 export function areaNotice(area: StepOk['area']): { tone: 'success' | 'info' | 'warning'; text: string } | null {
   if (!area) return null
-  if (area.kind === 'inside') return { tone: 'success', text: 'Good news: your home is inside our service area.' }
+  if (area.kind === 'inside') return { tone: 'success', text: 'Good news: your home is in Oakwood, right in our neighborhood.' }
   if (area.kind === 'outside')
     return { tone: 'info', text: `Your home is just outside our service area. You can still book, with a ${formatCents(area.feeCents)} fee on each visit.` }
   return { tone: 'info', text: "We couldn't place your address on the map yet. We'll check it by hand before your meet and greet." }

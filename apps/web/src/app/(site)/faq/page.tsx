@@ -23,7 +23,7 @@ export default async function FaqPage({ searchParams }: { searchParams?: Promise
           lead="Short answers on booking, prices, walkers and safety."
         />
       </Section>
-      <Section label="All questions" className="pt-0">
+      <Section label="All questions" className="pt-0 md:pt-0">
         <FaqSearch items={faqs(cfg)} groups={FAQ_GROUPS} initialQuery={q} />
       </Section>
       <Section tone="surface" label="Still have a question">

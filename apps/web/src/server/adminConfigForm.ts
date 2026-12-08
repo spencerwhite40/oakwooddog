@@ -23,7 +23,7 @@ export const SECTIONS: { key: ConfigKey; title: string; help: string }[] = [
   { key: 'support', title: 'Support', help: 'Reply target in business days.' },
   { key: 'incidents', title: 'Incidents', help: 'Minutes before an unacknowledged incident escalates.' },
   { key: 'training', title: 'Walker training', help: 'Raising the version sends every walker back through training.' },
-  { key: 'service', title: 'Service area', help: 'Leave the center blank to use the middle of Oakwood.' },
+  { key: 'service', title: 'Service area', help: 'Oakwood homes only uses the official list of every City of Oakwood address. Turn it off to accept nearby homes again, with the out-of-area fee. Leave the center blank to use the middle of Oakwood.' },
   { key: 'access', title: 'Home access', help: 'How long after a walk the walker can still see access details.' },
   { key: 'chat', title: 'Chat', help: 'How long after a walk the chat stays open.' },
   { key: 'geo', title: 'Walk tracking', help: 'Arrival and tracking thresholds.' },
@@ -53,6 +53,7 @@ const LABELS: Record<string, string> = {
   holidayCents: 'Holiday surcharge',
   outOfAreaCents: 'Out-of-area fee',
   serviceAreaMiles: 'Included service radius in miles',
+  oakwoodOnly: 'Oakwood homes only (addresses must be on the City of Oakwood list)',
   adminGrantConfirmAboveCents: 'Typed confirmation for grants above',
 }
 

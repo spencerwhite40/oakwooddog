@@ -125,6 +125,8 @@ export const configSchema = z
       centerLat: z.number().nullable(),
       centerLng: z.number().nullable(),
       oakwoodRadiusMiles: z.number().positive(),
+      /** Accept only homes on the City of Oakwood address list (sign-up, meet and greet, the area checker). */
+      oakwoodOnly: z.boolean().default(true),
     }),
     timezone: z.literal('America/New_York'),
   })

@@ -3,6 +3,7 @@ import { milesBetween } from '@opc/core'
 import type { Config } from '@opc/config'
 import { env, has } from './env'
 import { serviceCenter } from './config'
+import { matchAddress } from './oakwoodAddresses'
 
 export type GeoResult = { lat: number; lng: number; label: string } | null
 
@@ -50,4 +51,37 @@ export function classify(geo: GeoResult, cfg: Config): AreaCheck {
     inServiceArea: d <= cfg.surcharges.serviceAreaMiles,
     oakwoodResident: d <= cfg.service.oakwoodRadiusMiles,
   }
+}
+
+export type Placed = AreaCheck & {
+  /** On the City of Oakwood address list. */
+  oakwood: boolean
+  /** The list's own spelling of the address, when it matched. */
+  label: string | null
+  zip: string | null
+}
+
+/**
+ * Where an address is. A City of Oakwood address comes straight from the official list, with its own map
+ * point. Anything else is looked up with the geocoder, unless the business takes Oakwood homes only, in which
+ * case it is simply not placed and `oakwood` is false.
+ */
+export async function placeAddress(address: string, cfg: Config, unit = ''): Promise<Placed> {
+  const m = matchAddress(address, unit)
+  if (m) {
+    const d = milesBetween(serviceCenter(cfg), m)
+    return {
+      located: true,
+      lat: m.lat,
+      lng: m.lng,
+      distanceMiles: Math.round(d * 100) / 100,
+      inServiceArea: true,
+      oakwoodResident: true,
+      oakwood: true,
+      label: m.label,
+      zip: m.zip,
+    }
+  }
+  if (cfg.service.oakwoodOnly) return { ...classify(null, cfg), oakwood: false, label: null, zip: null }
+  return { ...classify(await geocode(address, cfg), cfg), oakwood: false, label: null, zip: null }
 }

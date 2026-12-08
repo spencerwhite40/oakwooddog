@@ -110,7 +110,7 @@ describe('other account forms', () => {
 describe('public forms', () => {
   it('meet-and-greet, walker interest and contact: five an hour from one address', async () => {
     await fill('meet', '10.9.2.1', 5, 3600)
-    const meet = { name: 'Test Person', email: 'person@example.test', phone: '937-555-0100', address: '100 Far Hills Ave, Oakwood, OH 45419', dogCount: '1', dogsText: 'One beagle', preferredTimes: 'Mornings' }
+    const meet = { name: 'Test Person', email: 'person@example.test', phone: '937-555-0100', address: '112 Far Hills Ave, Oakwood, OH 45419', dogCount: '1', dogsText: 'One beagle', preferredTimes: 'Mornings' }
     expect(await submitMeetGreet(form(meet), '10.9.2.1')).toMatchObject({ status: 'error', message: expect.stringMatching(TOO_MANY) })
 
     await fill('walker_interest', '10.9.2.1', 5, 3600)
@@ -124,7 +124,7 @@ describe('public forms', () => {
 
   it('area checker: thirty an hour', async () => {
     await fill('area_check', net.ip, 30, 3600)
-    expect(await checkAddress('100 Far Hills Ave, Oakwood, OH')).toMatchObject({ kind: 'unknown', message: expect.stringMatching(TOO_MANY) })
+    expect(await checkAddress('112 Far Hills Ave, Oakwood, OH')).toMatchObject({ kind: 'unknown', message: expect.stringMatching(TOO_MANY) })
   })
 
   it('support ticket: ten an hour per person', async () => {

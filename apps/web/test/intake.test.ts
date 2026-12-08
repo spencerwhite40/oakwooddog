@@ -52,10 +52,10 @@ const household = {
   firstName: 'Ann',
   lastName: 'Lee',
   phone: '(937) 555-0101',
-  address1: '100 Far Hills Ave',
+  address1: '112 Far Hills Ave',
   city: 'Oakwood',
   state: 'oh',
-  zip: '45419',
+  zip: '45409',
   emergencyContactName: 'Sam Lee',
   emergencyContactPhone: '937-555-0102',
 }
@@ -88,14 +88,14 @@ describe('intake wizard (WP-2.3)', () => {
   it('completes the six steps for two dogs, with a resume in the middle', async () => {
     const o = await owner()
     const s1 = await saveIntakeStep(o.id, 1, household)
-    expect(s1).toMatchObject({ ok: true, progress: { completed: [1], step: 2 }, area: { kind: 'unknown' } })
+    expect(s1).toMatchObject({ ok: true, progress: { completed: [1], step: 2 }, area: { kind: 'inside' } })
     const s2 = await saveIntakeStep(o.id, 2, { dogs: [pet('Biscuit', 18), pet('Moose', 95)] })
     expect(s2.ok).toBe(true)
 
     // Leave and come back: the wizard resumes at the first open step with what was saved.
     const resumed = await loadIntake(o.id)
     expect(resumed?.progress).toMatchObject({ step: 4, completed: [1, 2], completedAt: null })
-    expect(resumed?.household).toMatchObject({ firstName: 'Ann', state: 'OH', phone: '9375550101', area: { kind: 'unknown' } })
+    expect(resumed?.household).toMatchObject({ firstName: 'Ann', state: 'OH', phone: '9375550101', area: { kind: 'inside' } })
     const dogs = resumed!.dogs
     expect(dogs.map((d) => [d.name, d.sizeClass])).toEqual([
       ['Biscuit', 'small'],
@@ -130,7 +130,7 @@ describe('intake wizard (WP-2.3)', () => {
     expect(row.agreement_versions.photo_location.doc).toBe('privacy')
 
     const h = (await q(`select * from public.households where id = $1`, [o.hh]))[0]
-    expect(h).toMatchObject({ emergency_vet_authorized: true, emergency_vet_limit_cents: 50000, preferred_service: 'walk30', zip: '45419' })
+    expect(h).toMatchObject({ emergency_vet_authorized: true, emergency_vet_limit_cents: 50000, preferred_service: 'walk30', zip: '45409' })
     const d0 = (await q(`select * from public.dogs where id = $1`, [dogs[0]!.id]))[0]
     expect(d0).toMatchObject({ vet_name: 'Oakwood Vet', leash_behavior: 'pulls', reactive_to: ['squirrels'], potty_notes: 'Goes fast', good_with_kids: 'unsure' })
     expect((await q(`select other_pets_notes from public.home_access where household_id = $1`, [o.hh]))[0].other_pets_notes).toBe('One cat, stays upstairs')
@@ -216,18 +216,38 @@ describe('intake wizard (WP-2.3)', () => {
     expect(await saveIntakeStep(b.id, 5, { dogs: [behavior(d!.id)] })).toMatchObject({ ok: false })
   })
 
-  it('checks the address against the service area when a geocoder is set', async () => {
+  it('Oakwood homes only: an address on the city list is placed from it, anything else is refused', async () => {
+    const o = await owner()
+    const r = await saveIntakeStep(o.id, 1, { ...household, address1: '112 far hills avenue', city: 'Dayton', zip: '45419' })
+    expect(r).toMatchObject({ ok: true, area: { kind: 'inside' } })
+    // Saved in the list's own spelling, with its ZIP and map point.
+    expect((await q(`select address1, city, zip, lat, lng, in_service_area from public.households where id = $1`, [o.hh]))[0]).toEqual({
+      address1: '112 Far Hills Ave',
+      city: 'Oakwood',
+      zip: '45409',
+      lat: 39.731423,
+      lng: -84.182457,
+      in_service_area: true,
+    })
+    const away = await saveHouseholdDetails(o.id, { ...household, address1: '9 Faraway Rd', city: 'Dayton' })
+    expect(away).toMatchObject({ ok: false, errors: { address1: expect.stringMatching(/City of Oakwood only/) } })
+    expect((await q(`select address1 from public.households where id = $1`, [o.hh]))[0].address1).toBe('112 Far Hills Ave')
+  })
+
+  it('with Oakwood-only off, a far address gets the out-of-area fee, never a refusal', async () => {
     process.env.MAPBOX_TOKEN = 'test-token'
     resetEnv()
+    await q(
+      `insert into public.config (key, value) values ('service', '{"centerLat":null,"centerLng":null,"oakwoodRadiusMiles":1.5,"oakwoodOnly":false}')
+       on conflict (key) do update set value = excluded.value`,
+    )
     clearConfigCache()
-    let at: [number, number] = [-84.1741, 39.7253]
+    const at: [number, number] = [-84.5, 39.9]
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ features: [{ geometry: { coordinates: at } }] }), { status: 200 }))
     try {
       const o = await owner()
       expect(await saveIntakeStep(o.id, 1, household)).toMatchObject({ ok: true, area: { kind: 'inside' } })
-      expect((await q(`select in_service_area, lat from public.households where id = $1`, [o.hh]))[0]).toMatchObject({ in_service_area: true, lat: 39.7253 })
-
-      // A move far away: outside the area means the out-of-area fee, never a refusal. Upcoming walks go to admin.
+      // Upcoming walks go to admin when the address changes.
       const svc = (await q(`select id from public.services where code = 'walk30'`))[0].id
       const dog = (await q(`insert into public.dogs (household_id, name) values ($1, 'Biscuit') returning id`, [o.hh]))[0].id
       await q(
@@ -235,7 +255,6 @@ describe('intake wizard (WP-2.3)', () => {
          values ($1, $2, 'one_off', now() + interval '3 days', 30, 40, array[$3::uuid], 1, 'small', 2800)`,
         [o.hh, svc, dog],
       )
-      at = [-84.5, 39.9]
       const moved = await saveHouseholdDetails(o.id, { ...household, address1: '9 Faraway Rd', city: 'Dayton' })
       expect(moved).toMatchObject({ ok: true, area: { kind: 'outside', feeCents: expect.any(Number) }, addressChanged: true })
       expect((await loadHousehold(o.id))?.household.area.kind).toBe('outside')
@@ -245,6 +264,9 @@ describe('intake wizard (WP-2.3)', () => {
       expect(await saveHouseholdDetails(o.id, { ...household, address1: '9 Faraway Rd', city: 'Dayton' })).toMatchObject({ ok: true, addressChanged: false })
       expect((await q(`select count(*)::int n from public.admin_tasks where household_id = $1`, [o.hh]))[0].n).toBe(1)
     } finally {
+      vi.unstubAllGlobals()
+      await q(`delete from public.config where key = 'service'`)
+      clearConfigCache()
       delete process.env.MAPBOX_TOKEN
       resetEnv()
     }

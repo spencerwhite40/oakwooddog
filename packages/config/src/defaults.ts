@@ -75,6 +75,6 @@ export const defaults: Config = configSchema.parse({
   chat: { closeHoursAfterWalk: 24 },
   retention: { routeMonths: 12, chatMonths: 12 },
   payouts: { weekday: 1 },
-  service: { centerLat: null, centerLng: null, oakwoodRadiusMiles: 1.5 },
+  service: { centerLat: null, centerLng: null, oakwoodRadiusMiles: 1.5, oakwoodOnly: true },
   timezone: 'America/New_York',
 })

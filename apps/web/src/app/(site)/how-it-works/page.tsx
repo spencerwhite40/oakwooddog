@@ -56,7 +56,7 @@ export default async function HowItWorksPage() {
         />
       </Section>
 
-      <Section label="Steps" className="pt-0">
+      <Section label="Steps" className="pt-0 md:pt-0">
         <ol className="flex flex-col gap-md">
           {STEPS.map((s, i) => (
             <li key={s.title}>

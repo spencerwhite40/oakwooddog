@@ -33,7 +33,7 @@ export default async function SafetyPage() {
         />
       </Section>
 
-      <Section label="Walker approval" className="pt-0">
+      <Section label="Walker approval" className="pt-0 md:pt-0">
         <div className="grid gap-lg md:grid-cols-2">
           <div className="flex flex-col gap-sm">
             <SectionTitle>How walkers are approved</SectionTitle>

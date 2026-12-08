@@ -14,7 +14,7 @@ export default async function AccountDeletedPage({ searchParams }: { searchParam
       <Section>
         <PageTitle title="Your account is closed" lead="Thank you for being part of Oakwood. We have signed you out." />
       </Section>
-      <Section label="What happens next" className="pt-0">
+      <Section label="What happens next" className="pt-0 md:pt-0">
         <Card className="flex flex-col gap-sm">
           {cents > 0 ? <p className="text-body">We are refunding {formatCents(cents)} of unused credit to your card. It can take 5 to 10 days to show.</p> : null}
           {refund === 'manual' ? <p className="text-body">Our team will refund your unused credit by hand and email you when it is done.</p> : null}

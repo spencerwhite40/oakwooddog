@@ -1,5 +1,6 @@
 import type { Config } from '@opc/config'
 import { formatCents } from '@opc/core'
+import { areaCopy } from '@/content/area'
 
 export type FaqGroup = 'booking' | 'pricing' | 'cancellations' | 'walkers' | 'safety' | 'accounts'
 export type Faq = { id: string; group: FaqGroup; q: string; a: string }
@@ -62,7 +63,7 @@ export function faqs(cfg: Config): Faq[] {
       id: 'hidden-fees',
       group: 'pricing',
       q: 'Are there any hidden fees?',
-      a: `No. The only extras are listed on the pricing page: ${formatCents(cfg.surcharges.sameDayCents)} for a visit booked under ${cfg.surcharges.sameDayHours} hours ahead, ${formatCents(cfg.surcharges.holidayCents)} on holidays, and ${formatCents(cfg.surcharges.outOfAreaCents)} for addresses past our area. You see the full price before you pay.`,
+      a: `No. The only extras are listed on the pricing page: ${formatCents(cfg.surcharges.sameDayCents)} for a visit booked under ${cfg.surcharges.sameDayHours} hours ahead, ${formatCents(cfg.surcharges.holidayCents)} on holidays${cfg.service.oakwoodOnly ? '' : `, and ${formatCents(cfg.surcharges.outOfAreaCents)} for addresses past our area`}. You see the full price before you pay.`,
     },
     {
       id: 'cancel',
@@ -98,7 +99,7 @@ export function faqs(cfg: Config): Faq[] {
       id: 'where-do-you-work',
       group: 'booking',
       q: 'Where do you work?',
-      a: `Oakwood and up to ${cfg.surcharges.serviceAreaMiles} miles beyond, at no extra fee. Farther out, we are still glad to come for ${formatCents(cfg.surcharges.outOfAreaCents)} more per visit.`,
+      a: areaCopy(cfg).sentence,
     },
     {
       id: 'how-many-dogs',

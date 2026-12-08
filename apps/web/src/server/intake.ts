@@ -14,7 +14,8 @@ import {
 } from '@opc/core/schemas'
 import { getConfig } from '@/lib/config'
 import { withService, withUser, type Tx } from '@/lib/db'
-import { classify, geocode } from '@/lib/geocode'
+import { placeAddress } from '@/lib/geocode'
+import { matchAddress } from '@/lib/oakwoodAddresses'
 import { householdId } from '@/lib/owner'
 import { activeDogs, writeBasics, writeBehavior, writeCare, writeHealth, type Dog } from './dogs'
 import { listFilesFor, type DogFileView } from './files'
@@ -150,7 +151,7 @@ export async function loadIntake(uid: string): Promise<IntakeData | null> {
  */
 export async function checkHouseholdArea(hh: string, address: string): Promise<AreaStatus> {
   const cfg = await getConfig()
-  const a = classify(await geocode(address, cfg), cfg)
+  const a = await placeAddress(address, cfg)
   await withService((c) =>
     c.query(`update public.households set lat = $2, lng = $3, distance_miles_from_oakwood = $4, in_service_area = $5 where id = $1`, [
       hh,
@@ -191,7 +192,13 @@ const addressLine = (h: { address1: string; address2?: string | null; city: stri
 export async function saveHouseholdDetails(uid: string, input: unknown): Promise<StepResult & { addressChanged?: boolean }> {
   const p = intakeHousehold.safeParse(input)
   if (!p.success) return invalid(fieldErrors(p.error))
-  const d = p.data
+  const d = { ...p.data }
+  // Oakwood homes only: the address must be on the City of Oakwood list, and is saved in the list's spelling.
+  const home = matchAddress(d.address1, d.address2 ?? '')
+  if ((await getConfig()).service.oakwoodOnly) {
+    if (!home) return invalid({ address1: 'We serve homes in the City of Oakwood only for now. Start typing your street and pick your home from the list.' })
+  }
+  if (home) Object.assign(d, { address1: home.line, address2: home.unit || d.address2, city: 'Oakwood', state: 'OH', zip: home.zip })
   const saved = await withUser(uid, async (c) => {
     const hh = await householdId(c)
     if (!hh) return null

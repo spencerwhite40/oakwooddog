@@ -28,7 +28,7 @@ export default async function PricingPage() {
     { title: 'Extra dog', body: `Up to ${maxDogs} dogs from your household on one visit. Each extra dog adds the extra-dog price shown under its service.` },
     { title: 'Same-day booking', body: `Booked under ${s.sameDayHours} hours ahead: ${formatCents(s.sameDayCents)} more per visit.` },
     { title: 'Holidays', body: `${formatCents(s.holidayCents)} more per visit.` },
-    { title: 'Outside our area', body: `Oakwood and up to ${s.serviceAreaMiles} miles beyond have no extra fee. Farther out: ${formatCents(s.outOfAreaCents)} more per visit.` },
+    ...(cfg.service.oakwoodOnly ? [] : [{ title: 'Outside our area', body: `Oakwood and up to ${s.serviceAreaMiles} miles beyond have no extra fee. Farther out: ${formatCents(s.outOfAreaCents)} more per visit.` }]),
   ]
 
   const tiers = [
@@ -48,7 +48,7 @@ export default async function PricingPage() {
         />
       </Section>
 
-      <Section label="Prices per visit" className="pt-0">
+      <Section label="Prices per visit" className="pt-0 md:pt-0">
         <Card padding="none" className="overflow-x-auto">
           <table className="w-full border-collapse text-primary" data-testid="price-table">
             <caption className="sr-only">Prices per visit, one-time and on a recurring plan</caption>

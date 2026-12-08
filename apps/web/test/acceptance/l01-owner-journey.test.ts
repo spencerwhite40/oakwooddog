@@ -64,7 +64,7 @@ describe('L1 owner journey', () => {
       firstName: 'Ann',
       lastName: 'Lee',
       phone: '(937) 555-0101',
-      address1: '100 Far Hills Ave',
+      address1: '112 Far Hills Ave',
       city: 'Oakwood',
       state: 'OH',
       zip: '45419',
