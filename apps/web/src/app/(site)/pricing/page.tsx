@@ -176,7 +176,7 @@ export default async function PricingPage() {
         </p>
       </Section>
 
-      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Meet us first.'} />
+      <ClosingBand session={session} title={session?.role === 'owner' ? 'Ready for the next walk?' : 'Begin with an introduction.'} />
     </>
   )
 }

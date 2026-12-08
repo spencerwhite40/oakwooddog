@@ -104,7 +104,7 @@ export default async function RatesPage() {
             </ul>
           </section>
           <section className="flex flex-col gap-xs border-t border-accent pt-md">
-            <h2 className="text-heading">Book a free meet and greet</h2>
+            <h2 className="text-heading">Request your introduction</h2>
             <p className="text-body">
               Tell us about your dog and we will set up your first walk: {site.replace(/^https?:\/\//, '')}/meet
             </p>

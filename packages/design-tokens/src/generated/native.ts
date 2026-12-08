@@ -27,15 +27,15 @@ export const colors = {
 /** Bundled font families by weight. */
 export const fontFamilies = {
   serif: {
-    '400': 'CormorantGaramond-Regular',
-    '500': 'CormorantGaramond-Medium',
-    '600': 'CormorantGaramond-SemiBold',
-    '700': 'CormorantGaramond-Bold'
+    '400': 'PlayfairDisplay-Regular',
+    '500': 'PlayfairDisplay-Medium',
+    '600': 'PlayfairDisplay-SemiBold',
+    '700': 'PlayfairDisplay-Bold'
   },
   sans: {
-    '400': 'Jost-Regular',
-    '500': 'Jost-Medium',
-    '700': 'Jost-Bold'
+    '400': 'Manrope-Regular',
+    '500': 'Manrope-Medium',
+    '700': 'Manrope-Bold'
   },
   script: {
     '400': 'PinyonScript-Regular'
@@ -45,7 +45,7 @@ export const fontFamilies = {
 /** Text styles, ready for a React Native StyleSheet. */
 export const typography = {
   display: {
-    fontFamily: 'CormorantGaramond-Regular',
+    fontFamily: 'PlayfairDisplay-Regular',
     fontSize: 64,
     lineHeight: 68,
     fontWeight: '400'
@@ -57,43 +57,43 @@ export const typography = {
     fontWeight: '400'
   },
   title: {
-    fontFamily: 'CormorantGaramond-Regular',
+    fontFamily: 'PlayfairDisplay-Regular',
     fontSize: 40,
     lineHeight: 46,
     fontWeight: '400'
   },
   price: {
-    fontFamily: 'CormorantGaramond-Medium',
+    fontFamily: 'PlayfairDisplay-Medium',
     fontSize: 28,
     lineHeight: 32,
     fontWeight: '500'
   },
   heading: {
-    fontFamily: 'CormorantGaramond-Medium',
+    fontFamily: 'PlayfairDisplay-Medium',
     fontSize: 22,
     lineHeight: 28,
     fontWeight: '500'
   },
   body: {
-    fontFamily: 'Jost-Regular',
+    fontFamily: 'Manrope-Regular',
     fontSize: 16,
     lineHeight: 26,
     fontWeight: '400'
   },
   secondary: {
-    fontFamily: 'Jost-Regular',
+    fontFamily: 'Manrope-Regular',
     fontSize: 14,
     lineHeight: 22,
     fontWeight: '400'
   },
   caption: {
-    fontFamily: 'Jost-Medium',
+    fontFamily: 'Manrope-Medium',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500'
   },
   button: {
-    fontFamily: 'Jost-Medium',
+    fontFamily: 'Manrope-Medium',
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
@@ -101,7 +101,7 @@ export const typography = {
     textTransform: 'uppercase'
   },
   label: {
-    fontFamily: 'Jost-Medium',
+    fontFamily: 'Manrope-Medium',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
@@ -189,7 +189,10 @@ export const breakpoints = {
 /** Photo aspect ratios as width / height. */
 export const aspectRatios = {
   photo: 1.3333333333333333,
-  avatar: 1
+  avatar: 1,
+  portrait: 0.8,
+  wide: 1.7777777777777777,
+  square: 1
 } as const
 
 export type ColorName = keyof typeof colors

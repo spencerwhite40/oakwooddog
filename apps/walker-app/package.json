@@ -12,9 +12,9 @@
     "store:check": "node scripts/check-store.mjs"
   },
   "dependencies": {
-    "@expo-google-fonts/cormorant-garamond": "0.4.1",
-    "@expo-google-fonts/jost": "0.4.2",
+    "@expo-google-fonts/manrope": "^0.4.3",
     "@expo-google-fonts/pinyon-script": "0.4.1",
+    "@expo-google-fonts/playfair-display": "^0.4.2",
     "@opc/config": "workspace:*",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",

@@ -87,6 +87,8 @@ const MATRIX: Record<string, Entry> = {
   external_busy: { select: walkerOwn(), ...NO_WRITES },
   external_calendars: { select: walkerOwn(), ...NO_WRITES },
   holidays: { select: PUBLIC_READ, ...ADMIN_WRITES },
+  site_photos: { select: NONE, ...NO_WRITES },
+  site_testimonials: { select: NONE, ...NO_WRITES },
   home_access: { select: ownerOwn(myHousehold()), ...NO_WRITES },
   household_walker_blocks: { select: own(myHousehold(), mine('walker_id')), ...NO_WRITES },
   households: { select: ownerOwn(mine('owner_id')), insert: NONE, update: ownerOwn(mine('owner_id')), delete: NONE },
@@ -256,6 +258,8 @@ async function seed() {
     await q(`insert into public.auto_book_rules (walker_id) values ($1)`, [x.w])
     const extCal = (await q(`insert into public.external_calendars (walker_id, url) values ($1, 'https://calendar.example.com/a.ics') returning id`, [x.w])).rows[0].id
     await q(`insert into public.external_busy (calendar_id, walker_id, starts_at, ends_at) values ($1, $2, now(), now() + interval '1 hour')`, [extCal, x.w])
+    const sitePhoto = (await q(`insert into public.site_photos (placement, mime, width, height, bytes) values ('gallery', 'image/jpeg', 800, 600, decode('ffd8ffe0', 'hex')) returning id`)).rows[0].id
+    await q(`insert into public.site_testimonials (quote, name, photo_id, permission_confirmed) values ('A lovely walker for our dog.', 'Dana R.', $1, true)`, [sitePhoto])
     await q(`insert into public.dog_ratings (shift_id, dog_id, walker_id, stars, note) values ($1, $2, $3, 4, 'Calm')`, [x.s, x.dog, x.w])
     await q(`insert into public.walker_ratings (shift_id, owner_id, walker_id, stars) values ($1, $2, $3, 5)`, [x.s, x.o, x.w])
     await q(`insert into public.strikes (walker_id, kind) values ($1, 'late_cancel')`, [x.w])

@@ -6,7 +6,7 @@ import { PhotoPlaceholder } from '@/components/site/Placeholder'
 
 export const metadata: Metadata = {
   title: 'How it works',
-  description: 'From a free meet and greet at your home to a walk you can follow live: how Oakwood Pet Care works, step by step.',
+  description: 'From a complimentary introduction at your home to a walk you can follow live: how Oakwood Pet Care works, step by step.',
   alternates: { canonical: '/how-it-works' },
 }
 
@@ -15,7 +15,7 @@ const STEPS = [
     title: 'Meet and greet',
     you: 'Send one short form. We visit your home and meet your dog. It costs nothing.',
     walker: 'Nothing yet. A walker sees your dog only after taking one of your walks.',
-    link: { href: '/meet', label: 'Book a free meet and greet' },
+    link: { href: '/meet', label: 'Request your introduction' },
   },
   {
     title: 'Set up your dog',

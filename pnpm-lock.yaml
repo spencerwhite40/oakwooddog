@@ -20,15 +20,15 @@ importers:
 
   apps/walker-app:
     dependencies:
-      '@expo-google-fonts/cormorant-garamond':
-        specifier: 0.4.1
-        version: 0.4.1
-      '@expo-google-fonts/jost':
-        specifier: 0.4.2
-        version: 0.4.2
+      '@expo-google-fonts/manrope':
+        specifier: ^0.4.3
+        version: 0.4.3
       '@expo-google-fonts/pinyon-script':
         specifier: 0.4.1
         version: 0.4.1
+      '@expo-google-fonts/playfair-display':
+        specifier: ^0.4.2
+        version: 0.4.2
       '@opc/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -295,15 +295,15 @@ importers:
 
   packages/ui:
     dependencies:
-      '@fontsource/cormorant-garamond':
-        specifier: 5.3.0
-        version: 5.3.0
-      '@fontsource/jost':
-        specifier: 5.3.0
-        version: 5.3.0
+      '@fontsource/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@fontsource/pinyon-script':
         specifier: 5.3.0
         version: 5.3.0
+      '@fontsource/playfair-display':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@opc/core':
         specifier: workspace:*
         version: link:../core
@@ -1040,14 +1040,14 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@expo-google-fonts/cormorant-garamond@0.4.1':
-    resolution: {integrity: sha512-e8J4Cn13K1txygamg50n3odLUsYP7Ck28XOGobMi7uDsWvFmp/jgK0qcALqJTlmi9NczSWUNdERxcLauHCBa/Q==}
-
-  '@expo-google-fonts/jost@0.4.2':
-    resolution: {integrity: sha512-3iFG70tU53VEt+SRz6ItDUH7S8xBv/m2NNfE3aVRfpZgdLus8HmE1Bjib9iAni/nr0hqT06pfL56ahHjCR6uiw==}
+  '@expo-google-fonts/manrope@0.4.3':
+    resolution: {integrity: sha512-Jvu9AYoSfjum1maq5JT01OLj1xlr90/tmb+6beHRhL1bC/lYzXMrieH6PzACP7YcE03PT9/Ks9l0WphoLEV/wg==}
 
   '@expo-google-fonts/pinyon-script@0.4.1':
     resolution: {integrity: sha512-iNpL4X01gh9Vlc2M9vift7igmN5EuuYYYFYIWeQGpqpJpaJ2NC0vaz6Tk3LsisYz3OxpCUpZDy4RBqK0gQ04Eg==}
+
+  '@expo-google-fonts/playfair-display@0.4.2':
+    resolution: {integrity: sha512-mWhBV59RUjSS3aYpytUb7UyHHTnXcHh7epAn7gq+M4XAEh5PuMKUrP8eiUfkJLb6UwHZCi7EhQpUzxHu5OL96w==}
 
   '@expo/cli@58.1.22':
     resolution: {integrity: sha512-4hZuA2DkV7dQyXkOk0Ek1NzePRGRTxy6bFQqK12k8xYSsv1R5nGLiAu8kDWyNuA9BP4ORN7vOfkuTUnMGRhS6Q==}
@@ -1250,14 +1250,14 @@ packages:
     resolution: {integrity: sha512-EbxYllZ7/ozONVZd425cm4XnolfW+AmSFT5aP7Jdno6oc3WrYQcHz2CO20z/2rwWwYgztmV2PXvYH+BQ8YFjqg==}
     hasBin: true
 
-  '@fontsource/cormorant-garamond@5.3.0':
-    resolution: {integrity: sha512-weuGsCirGVWBWqpt6YUp0yLThTe4G8YO45noq8wxeJCRvEpq5lFrxNMFSTxcyOyV5k5otzJ8guDzYegdYlcLMQ==}
-
-  '@fontsource/jost@5.3.0':
-    resolution: {integrity: sha512-lORv5y49hSoLVxjGb0qNuBzXvnaNYI3B94200uGPGJFei8fao6d6LLz2ziWbOZubGfZnibzuT6GVNX8fBw8WQQ==}
+  '@fontsource/manrope@5.3.2':
+    resolution: {integrity: sha512-XoKwTV3pk08nYlKOwqAIbKeqVUvAy5pmnZU2QzV4L7Jg1V9oyhGeXK23/+OeW80BEdmssChwp+uw1Tl2FGtJDQ==}
 
   '@fontsource/pinyon-script@5.3.0':
     resolution: {integrity: sha512-ilhy4l5apzyDkfuKb7PZBUT5Sf6nfxucdXT5TQ0wQDyWtDPlouLy1lQq3lMEPk1lPsHHVrd11EkPnEG8FqDgUA==}
+
+  '@fontsource/playfair-display@5.3.1':
+    resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
 
   '@hono/node-server@2.1.11':
     resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
@@ -5394,11 +5394,11 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@expo-google-fonts/cormorant-garamond@0.4.1': {}
-
-  '@expo-google-fonts/jost@0.4.2': {}
+  '@expo-google-fonts/manrope@0.4.3': {}
 
   '@expo-google-fonts/pinyon-script@0.4.1': {}
+
+  '@expo-google-fonts/playfair-display@0.4.2': {}
 
   '@expo/cli@58.1.22(@expo/dom-webview@58.0.2)(@expo/metro-runtime@58.0.17)(expo-constants@58.0.16)(expo-font@58.0.12(expo@58.0.25)(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0))(expo-router@58.0.33)(expo@58.0.25)(react-dom@19.3.1(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)(typescript@5.9.3)':
     dependencies:
@@ -5784,11 +5784,11 @@ snapshots:
       chalk: 4.1.2
       js-yaml: 4.3.2
 
-  '@fontsource/cormorant-garamond@5.3.0': {}
-
-  '@fontsource/jost@5.3.0': {}
+  '@fontsource/manrope@5.3.2': {}
 
   '@fontsource/pinyon-script@5.3.0': {}
+
+  '@fontsource/playfair-display@5.3.1': {}
 
   '@hono/node-server@2.1.11(hono@4.13.24)':
     dependencies:

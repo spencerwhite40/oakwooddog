@@ -1,190 +1,298 @@
 import type { Metadata } from 'next'
 import { formatCents } from '@opc/core'
+import { buttonClasses, cx } from '@opc/ui'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
-import { BrassRule, ClosingBand, Eyebrow, MeetCta, Section, SectionTitle } from '@/components/site/Chrome'
+import { BrassRule, Eyebrow, MeetCta, Section, SectionTitle } from '@/components/site/Chrome'
 import { FaqAccordion } from '@/components/site/FaqAccordion'
-import { ContentSlot } from '@/components/site/Placeholder'
+import { SitePhoto } from '@/components/site/SitePhoto'
+import { PhotoCarousel, TestimonialCarousel } from '@/components/site/Carousels'
 import { faqs, LANDING_FAQ_IDS } from '@/content/faq'
-import { SERVICES } from '@/content/services'
-import { TESTIMONIALS } from '@/content/proof'
+import { FOUNDER_NOTE, TESTIMONIALS } from '@/content/proof'
+import { listTestimonials, sitePhotosByPlacement } from '@/server/siteMedia'
 
 export const metadata: Metadata = {
-  title: { absolute: 'Oakwood Pet Care: private dog walking in Oakwood, Ohio' },
-  description: 'Private dog walks by trained Oakwood residents, with a live route and photos from every walk. Start with a free meet and greet at your home.',
+  title: { absolute: 'Oakwood Pet Care: private dog walking and in-home care in Oakwood, Ohio' },
+  description:
+    'Private, unhurried dog walks, drop-in visits and overnight stays in Oakwood, Ohio. A live route and a photo report from every visit. Begin with a complimentary introduction at your home.',
   alternates: { canonical: '/' },
 }
 
-const STEPS = [
-  { title: 'Meet', body: 'We visit your home and meet your dog. It costs nothing.' },
-  { title: 'Book', body: 'Choose single walks, or a weekly plan for less.' },
-  { title: 'Follow', body: 'Watch the walk live, then get a photo once your dog is home.' },
-]
+export const dynamic = 'force-dynamic'
 
-/** M-01: a short, quiet page with one action, the free meet and greet. */
+/** The home page: the service at its best, with room for real photos everywhere and one clear invitation. */
 export default async function Home() {
-  const [cfg, session] = await Promise.all([getConfig(), getSession().catch(() => null)])
+  const [cfg, session, photos, dbQuotes] = await Promise.all([getConfig(), getSession().catch(() => null), sitePhotosByPlacement(), listTestimonials()])
   const items = faqs(cfg)
   const landingFaq = LANDING_FAQ_IDS.map((id) => items.find((f) => f.id === id)!).filter(Boolean)
   const site = process.env.SITE_URL ?? 'http://localhost:3000'
+  const owner = session?.role === 'owner'
+  const signedIn = !!session
+  const primary = owner ? { href: '/app/book', label: 'Book a visit' } : signedIn ? null : { href: '/meet', label: 'Request your introduction' }
+  const first = (k: keyof typeof photos) => photos[k][0] ?? null
+
+  const quotes = [
+    ...dbQuotes.map((q) => ({ id: q.id, quote: q.quote, name: q.name, detail: q.detail, photo: q.photo })),
+    ...TESTIMONIALS.map((t, i) => ({ id: `static-${i}`, quote: t.quote, name: t.name, detail: t.detail ?? null, photo: null })),
+  ]
+  const gallery = photos.gallery
+  const notProd = process.env.APP_ENV !== 'production'
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     name: 'Oakwood Pet Care',
     url: site,
     areaServed: 'Oakwood, Ohio',
-    description: cfg.solo.enabled
-      ? 'Private dog walks in Oakwood, Ohio, by the owner personally, with a live route and photos from every walk.'
-      : 'Private dog walks by Oakwood residents, with a live route and photos from every walk.',
+    description: 'Private dog walking, drop-in visits and overnight stays in Oakwood, Ohio, with a live route and a photo report from every visit.',
+    priceRange: `${formatCents(cfg.prices.checkin15.oneOff)}–${formatCents(cfg.prices.overnight.oneOff)}`,
   }
 
-  const pillars = [
-    cfg.solo.enabled
-      ? { title: 'One person, every walk', body: 'The owner walks every dog personally. You meet first, and the same face comes to your door each time.' }
-      : { title: 'Neighbors, not strangers', body: 'Every walker lives in Oakwood, and each one is approved and trained by us.' },
-    { title: 'Every walk, visible', body: 'An alert when they arrive, the route as it happens, and photos at the end.' },
-    { title: 'Your key, kept private', body: 'Access details are encrypted and shown only to the walker on your walk.' },
+  const standard = [
+    {
+      n: 'I',
+      title: 'A familiar face',
+      body: cfg.solo.enabled
+        ? 'Every visit is made by our founder. The person you meet at your introduction is the person at your door, every single time.'
+        : 'Your dog is cared for by a small, consistent team of Oakwood residents, each personally vetted and trained by us.',
+    },
+    { n: 'II', title: 'Nothing left to wonder', body: 'You are told the moment we arrive, can follow the route as it happens, and receive a photo report when your dog is home and settled.' },
+    { n: 'III', title: 'Discretion, always', body: 'Keys and door codes are encrypted and revealed only for the visit itself. Your home is treated with the same care as your dog.' },
   ]
 
-  const promises = [
-    'The meet and greet is free',
-    `Cancel free up to ${cfg.cancellation.freeHours} hours ahead`,
-    'Never charged for a walk we miss',
-    'Credit never expires',
+  const services = [
+    { key: 'walk60' as const, photo: first('walks'), title: 'The private walk', sub: 'Thirty or sixty minutes', body: 'An unhurried walk from your door, at your dog’s pace, on the streets they love. Never grouped with other dogs.', from: Math.min(cfg.prices.walk30.recurring, cfg.prices.walk30.oneOff) },
+    { key: 'dropin30' as const, photo: first('visits'), title: 'The drop-in visit', sub: 'Thirty minutes at home', body: 'Fresh water, a meal, a garden break and real company: for long workdays, recoveries and older dogs.', from: Math.min(cfg.prices.dropin30.recurring, cfg.prices.dropin30.oneOff) },
+    { key: 'overnight' as const, photo: first('stays'), title: 'The overnight stay', sub: 'While you are away', body: 'Your dog stays home, in their own bed and their own routine, with evening and morning care and a report each day.', from: Math.min(cfg.prices.overnight.recurring, cfg.prices.overnight.oneOff) },
   ]
 
-  const showProof = TESTIMONIALS.length > 0 || process.env.NODE_ENV !== 'production'
+  const journey = [
+    { title: 'The introduction', body: 'We come to your home to meet your dog, learn their habits and walk the route together. It is complimentary, and there is nothing to sign.' },
+    { title: 'A plan around your dog', body: 'Choose single visits or a standing weekly schedule. Times are confirmed instantly and appear in your own calendar.' },
+    { title: 'Peace of mind', body: 'Follow each visit live, read the report, and message us any time. Change or cancel in a tap.' },
+  ]
+
+  const assurances = [
+    { title: 'Complimentary introduction', body: 'Meet us at home before anything is booked.' },
+    { title: `Free cancellation up to ${cfg.cancellation.freeHours} hours`, body: 'Plans change. Your credit stays with you and never expires.' },
+    { title: 'Never charged for a missed visit', body: 'If we cannot come, you are not charged. Simple as that.' },
+    { title: 'Terms in plain English', body: 'Every promise here is written into our published rate sheet and terms.' },
+  ]
 
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
 
-      <section className="bg-inverse-deep px-md py-3xl text-inverse">
-        <div className="mx-auto flex max-w-prose flex-col items-center gap-lg text-center">
-          <Eyebrow inverse>Oakwood, Ohio</Eyebrow>
-          <h1 className="font-serif text-title md:text-display">
-            Private dog walking, <em className="block text-accent">close to home.</em>
-          </h1>
-          <BrassRule center />
-          <p className="text-body">
-            {cfg.solo.enabled ? 'Walked by the owner, every time.' : 'Walkers who live in Oakwood.'} A live route and photos from every walk.
-          </p>
-          {session?.role === 'owner' ? (
-            <a href="/app/book" className="text-button uppercase text-inverse underline decoration-accent underline-offset-8">
-              Book a walk
-            </a>
-          ) : (
-            <MeetCta inverse center cta="hero" />
-          )}
-        </div>
-      </section>
-
-      <Section label="Why owners choose us">
-        <ul className="grid gap-xl md:grid-cols-3">
-          {pillars.map((g) => (
-            <li key={g.title} className="flex flex-col gap-md">
-              <BrassRule />
-              <h2 className="text-heading">{g.title}</h2>
-              <p className="text-body text-secondary">{g.body}</p>
-            </li>
-          ))}
-        </ul>
-      </Section>
-
-      {showProof ? (
-        <Section tone="surface" label="What owners say">
-          <SectionTitle eyebrow="From our clients">In their words</SectionTitle>
-          {TESTIMONIALS.length ? (
-            <ul className="grid gap-xl md:grid-cols-3">
-              {TESTIMONIALS.map((t) => (
-                <li key={t.name}>
-                  <figure className="flex h-full flex-col gap-md border-t border-accent pt-lg">
-                    <blockquote className="font-serif text-heading font-normal italic">&ldquo;{t.quote}&rdquo;</blockquote>
-                    <figcaption className="text-small text-secondary">
-                      {t.name}
-                      {t.detail ? `, ${t.detail}` : ''}
-                    </figcaption>
-                  </figure>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ContentSlot id="P-1" title="client testimonials">
-              Two or three real quotes from Oakwood clients, with the name each client agreed to. Add them in content/proof.ts. This section never shows on the live site
-              until it has quotes.
-            </ContentSlot>
-          )}
-        </Section>
-      ) : null}
-
-      <Section label="How it works">
-        <SectionTitle eyebrow="How it works">Three steps.</SectionTitle>
-        <ol className="grid gap-xl md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="flex flex-col gap-sm border-t border-default pt-lg">
-              <span className="font-serif text-price italic text-secondary" aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3 className="text-heading">{s.title}</h3>
-              <p className="text-body text-secondary">{s.body}</p>
-            </li>
-          ))}
-        </ol>
-        {session ? null : <MeetCta cta="steps" />}
-      </Section>
-
-      <Section tone="surface" label="Pricing">
-        <SectionTitle eyebrow="Pricing">Priced per visit.</SectionTitle>
-        <ul className="flex flex-col border-t border-default">
-          {SERVICES.map((s) => (
-            <li key={s.key} className="flex flex-col gap-xs border-b border-default py-lg md:flex-row md:items-baseline md:justify-between md:gap-lg">
-              <div className="flex flex-col gap-xs">
-                <h3 className="text-heading">{s.name}</h3>
-                <p className="text-small text-secondary">{s.blurb}</p>
-              </div>
-              <p className="text-body md:text-right">
-                <span className="font-serif text-price">{formatCents(cfg.prices[s.key].oneOff)}</span>
-                <span className="text-secondary">, or {formatCents(cfg.prices[s.key].recurring)} on a plan</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-        <p>
-          <a href="/pricing" className="text-button uppercase underline decoration-accent underline-offset-8">
-            All prices and fees
-          </a>
-        </p>
-      </Section>
-
-      <Section label="Our promises">
-        <div className="grid gap-xl md:grid-cols-2 md:items-start">
-          <SectionTitle
-            eyebrow="Our terms"
-            lead={
-              <>
-                Each one is written into our{' '}
-                <a href="/rates" className="underline underline-offset-4">
-                  rate sheet and terms
+      {/* Hero */}
+      <section className="overflow-hidden bg-inverse-deep text-inverse">
+        <div className="mx-auto grid max-w-content items-center gap-2xl px-md py-2xl md:grid-cols-12 md:py-3xl">
+          <div className="flex flex-col gap-lg md:col-span-7">
+            <Eyebrow inverse>Private dog care · Oakwood, Ohio</Eyebrow>
+            <h1 className="font-serif text-title md:text-display">
+              The finest care, <em className="block text-accent">for the dearest of dogs.</em>
+            </h1>
+            <BrassRule />
+            <p className="max-w-prose text-body md:text-heading md:font-normal">
+              Private walks, drop-in visits and overnight stays for Oakwood’s most loved companions. Unhurried, attentive and personal, with every visit followed live and
+              reported in full.
+            </p>
+            <div className="flex flex-col gap-sm sm:flex-row sm:items-center">
+              {primary ? (
+                <a href={primary.href} className={buttonClasses('secondary', 'lg')} data-cta="hero">
+                  {primary.label}
                 </a>
-                .
-              </>
-            }
-          >
-            In writing.
-          </SectionTitle>
-          <ul className="flex flex-col border-t border-default">
-            {promises.map((p) => (
-              <li key={p} className="border-b border-default py-md font-serif text-heading font-normal">
-                {p}
+              ) : (
+                <a href="/walker" className={buttonClasses('secondary', 'lg')}>
+                  Open the app
+                </a>
+              )}
+              <a href="/pricing" className="inline-flex min-h-tap items-center text-button uppercase text-inverse underline decoration-accent underline-offset-8">
+                View the service menu
+              </a>
+            </div>
+            {!signedIn ? <p className="text-small text-inverse opacity-80">Complimentary, at your home, with no obligation.</p> : null}
+          </div>
+          <div className="md:col-span-5">
+            <SitePhoto photo={first('hero')} shape="arch" priority sizes="(min-width: 768px) 40vw, 90vw" className="mx-auto w-4/5 md:w-full" label="home page, top" />
+          </div>
+        </div>
+        <div className="border-t border-accent">
+          <ul className="mx-auto grid max-w-content grid-cols-2 gap-sm px-md py-md text-center text-label text-accent md:flex md:items-center md:justify-center md:gap-lg">
+            {['Live GPS route', 'Photo reports', 'Encrypted keys', 'Oakwood, Ohio'].map((t, i) => (
+              <li key={t} className="flex items-center justify-center gap-lg">
+                {i ? (
+                  <span aria-hidden="true" className="max-md:hidden">
+                    ·
+                  </span>
+                ) : null}
+                {t}
               </li>
             ))}
           </ul>
         </div>
-        {session ? null : <MeetCta cta="promises" />}
+      </section>
+
+      {/* The standard */}
+      <Section label="The Oakwood standard">
+        <div className="grid items-center gap-2xl md:grid-cols-2">
+          <SitePhoto photo={first('story')} shape="portrait" className="order-last md:order-first" label="our standard" />
+          <div className="flex flex-col gap-xl">
+            <SectionTitle eyebrow="The Oakwood standard" lead="Your dog is not a booking. They are a familiar friend we look forward to seeing, and we care for them the way you would.">
+              A standing appointment with someone who knows your dog.
+            </SectionTitle>
+            <ol className="flex flex-col">
+              {standard.map((s) => (
+                <li key={s.n} className="grid grid-cols-[auto_1fr] gap-md border-t border-default py-md">
+                  {/* design-exception: numeral column sized to its content */}
+                  <span aria-hidden="true" className="w-xl font-serif text-price italic text-accent">
+                    {s.n}
+                  </span>
+                  <div className="flex flex-col gap-xs">
+                    <h3 className="text-heading">{s.title}</h3>
+                    <p className="text-body text-secondary">{s.body}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            {signedIn ? null : <MeetCta cta="standard" />}
+          </div>
+        </div>
       </Section>
 
+      {/* Services */}
+      <Section tone="surface" label="Services">
+        <SectionTitle eyebrow="The service menu" lead="Every service is private, one household at a time, and tailored at your introduction.">
+          Care for every part of your dog’s week
+        </SectionTitle>
+        <ul className="grid gap-xl md:grid-cols-3">
+          {services.map((s) => (
+            <li key={s.key} className="flex flex-col gap-md">
+              <SitePhoto photo={s.photo} shape="portrait" sizes="(min-width: 768px) 30vw, 100vw" label={s.title.toLowerCase()} />
+              <div className="flex flex-col gap-xs">
+                <p className="text-label text-secondary">{s.sub}</p>
+                <h3 className="font-serif text-price font-normal">{s.title}</h3>
+                <p className="text-body text-secondary">{s.body}</p>
+                <p className="text-small">
+                  From <span className="font-serif text-heading">{formatCents(s.from)}</span>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-lg sm:flex-row sm:items-start sm:justify-between">
+          <a href="/pricing" className="inline-flex min-h-tap items-center text-button uppercase underline decoration-accent underline-offset-8">
+            Full service menu and rates
+          </a>
+          {signedIn ? null : <MeetCta cta="services" note={null} />}
+        </div>
+      </Section>
+
+      {/* Happy clients */}
+      {gallery.length || notProd ? (
+        <Section label="Happy clients">
+          <SectionTitle eyebrow="Our clients" lead="A few of the dogs we are lucky enough to know.">
+            The happiest clients in Oakwood
+          </SectionTitle>
+          {gallery.length ? (
+            <PhotoCarousel photos={gallery} label="Photos of our clients" />
+          ) : (
+            <ul className="grid grid-cols-2 gap-md md:grid-cols-4">
+              {[1, 2, 3, 4].map((i) => (
+                <li key={i}>
+                  <SitePhoto photo={null} shape="portrait" label="gallery" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      ) : null}
+
+      {/* Reviews */}
+      {quotes.length || notProd ? (
+        <Section tone="tint" label="What clients say">
+          <SectionTitle eyebrow="In their words">What our clients say</SectionTitle>
+          {quotes.length ? (
+            <TestimonialCarousel quotes={quotes} />
+          ) : (
+            <p data-placeholder="P-1" className="rounded-card border border-dashed border-control p-lg text-small text-secondary">
+              Client reviews appear here, with their dog’s photo, as soon as you add them in the admin console under Site photos and reviews. This box shows only on the test copy.
+            </p>
+          )}
+        </Section>
+      ) : null}
+
+      {/* Journey */}
+      <Section label="How we begin">
+        <div className="grid gap-2xl md:grid-cols-2 md:items-start">
+          <SectionTitle eyebrow="How we begin" lead="From the first hello to the first walk, usually within the week.">
+            An introduction, then a routine your dog will love
+          </SectionTitle>
+          <ol className="flex flex-col">
+            {journey.map((s, i) => (
+              <li key={s.title} className="flex gap-lg border-t border-default py-lg">
+                <span aria-hidden="true" className="font-serif text-title italic leading-none text-accent">
+                  {i + 1}
+                </span>
+                <div className="flex flex-col gap-xs">
+                  <h3 className="text-heading">{s.title}</h3>
+                  <p className="text-body text-secondary">{s.body}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+        {signedIn ? null : <MeetCta cta="journey" />}
+      </Section>
+
+      {/* Founder */}
+      {FOUNDER_NOTE || photos.founder.length || notProd ? (
+        <Section tone="surface" label="A personal note">
+          <div className="grid items-center gap-2xl md:grid-cols-5">
+            <SitePhoto photo={first('founder')} shape="arch" className="mx-auto w-4/5 md:col-span-2 md:w-full" label="about you" />
+            <div className="flex flex-col gap-lg md:col-span-3">
+              <Eyebrow>A personal note</Eyebrow>
+              {FOUNDER_NOTE ? (
+                <>
+                  <blockquote className="m-0 font-serif text-heading font-normal italic md:text-title">{FOUNDER_NOTE.note}</blockquote>
+                  <p className="text-label text-secondary">
+                    {FOUNDER_NOTE.name}, {FOUNDER_NOTE.role}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2 className="font-serif text-title">Oakwood born, dog devoted.</h2>
+                  <p className="text-body text-secondary">
+                    Oakwood Pet Care was founded on a simple belief: that the people who care for your dog should be known to you, live nearby, and treat every visit as if
+                    it were their own dog waiting at the door.
+                  </p>
+                </>
+              )}
+              <a href="/about" className="text-button uppercase underline decoration-accent underline-offset-8">
+                Our story
+              </a>
+            </div>
+          </div>
+        </Section>
+      ) : null}
+
+      {/* Assurances */}
+      <Section label="Our assurances">
+        <SectionTitle eyebrow="Our assurances" lead={<>Written into our <a href="/rates" className="underline underline-offset-4">rate sheet and terms</a>.</>}>
+          Peace of mind, by design
+        </SectionTitle>
+        <ul className="grid gap-lg sm:grid-cols-2 lg:grid-cols-4">
+          {assurances.map((a) => (
+            <li key={a.title} className="flex flex-col gap-sm border-t border-accent pt-md">
+              <h3 className="font-serif text-heading font-normal">{a.title}</h3>
+              <p className="text-small text-secondary">{a.body}</p>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {/* Questions */}
       <Section tone="surface" label="Questions">
-        <SectionTitle eyebrow="Questions">Before you book</SectionTitle>
+        <SectionTitle eyebrow="Questions">Before we meet</SectionTitle>
         <FaqAccordion items={landingFaq} />
         <p>
           <a href="/faq" className="text-button uppercase underline decoration-accent underline-offset-8">
@@ -193,7 +301,28 @@ export default async function Home() {
         </p>
       </Section>
 
-      <ClosingBand session={session} />
+      {/* Closing */}
+      <section className="relative overflow-hidden bg-inverse-deep text-inverse">
+        {first('closing') ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={first('closing')!.url} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 size-full object-cover opacity-35" />
+          </>
+        ) : null}
+        <div className={cx('relative mx-auto flex max-w-prose flex-col items-center gap-lg px-md py-3xl text-center')}>
+          <Eyebrow inverse>Oakwood Pet Care</Eyebrow>
+          <h2 className="font-serif text-title md:text-display">Your dog’s favorite part of the day begins here.</h2>
+          <BrassRule center />
+          <p className="text-body">
+            {owner ? 'Choose a time that suits you. We will take care of the rest.' : 'Begin with a complimentary introduction at your home. There is no cost and no obligation.'}
+          </p>
+          {primary ? (
+            <a href={primary.href} className={buttonClasses('secondary', 'lg')} data-cta="closing">
+              {primary.label}
+            </a>
+          ) : null}
+        </div>
+      </section>
     </>
   )
 }

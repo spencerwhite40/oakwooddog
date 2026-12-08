@@ -43,6 +43,7 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string }[
     items: [
       { href: '/admin/pricing', label: 'Pricing and settings' },
       { href: '/admin/calendar', label: 'Calendar and service area' },
+      { href: '/admin/site', label: 'Site photos and reviews' },
       { href: '/admin/content', label: 'Content and training' },
       { href: '/admin/team', label: 'Team and roles' },
       { href: '/admin/audit', label: 'Audit log' },

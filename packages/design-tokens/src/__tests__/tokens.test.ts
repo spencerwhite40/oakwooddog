@@ -67,8 +67,8 @@ describe('type scale (design system, Type)', () => {
     expect(typography.label.textTransform).toBe('uppercase')
   })
   test('families and minimum size', () => {
-    expect(tokens.font.serif.family).toBe('Cormorant Garamond')
-    expect(tokens.font.sans.family).toBe('Jost')
+    expect(tokens.font.serif.family).toBe('Playfair Display')
+    expect(tokens.font.sans.family).toBe('Manrope')
     expect(tokens.font.script.family).toBe('Pinyon Script')
     for (const t of Object.values(tokens.type)) expect(t.size).toBeGreaterThanOrEqual(tokens.typeRules.minSize)
     expect(tokens.typeRules).toMatchObject({ minSize: 12, maxLineCh: 65 })

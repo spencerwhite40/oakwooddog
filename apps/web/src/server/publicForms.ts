@@ -81,9 +81,9 @@ export async function submitMeetGreet(fd: FormData, ip: string): Promise<FormSta
         : 'We will confirm your address is in our service area when we reply.'
   await sendMail({
     to: v.email,
-    subject: 'Your free meet and greet: we will be in touch',
+    subject: 'Your introduction with Oakwood Pet Care',
     tag: 'meet_greet_confirm',
-    text: `Hi ${v.name.split(' ')[0]},\n\nThank you for asking for a free meet and greet with Oakwood Pet Care. We will email you ${within} to pick a time that suits you.\n\nAt the visit we meet your dog at home, learn the routine, and test how your walker will get in. It costs nothing, and you decide afterward whether to book.\n\n${areaLine}\n\nYou told us: ${v.dogsText}\nTimes that suit you: ${v.preferredTimes}\n\nOakwood Pet Care`,
+    text: `Hi ${v.name.split(' ')[0]},\n\nThank you for requesting an introduction with Oakwood Pet Care. We will be in touch ${within} to arrange a time that suits you.\n\nAt the visit we meet your dog at home, learn the routine, and test how your walker will get in. It is complimentary, and you decide afterward whether to book.\n\n${areaLine}\n\nYou told us: ${v.dogsText}\nTimes that suit you: ${v.preferredTimes}\n\nOakwood Pet Care`,
   })
   const admin = adminAlertAddress()
   if (admin) {

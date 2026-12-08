@@ -28,15 +28,15 @@ export default async function HowWeChoosePage() {
         <PageTitle
           eyebrow="Our walkers"
           title="How we choose walkers"
-          lead={cfg.solo.enabled ? 'Today, one walker: the owner. Every walker we add is approved by us first.' : 'Every walker lives in Oakwood, and every one is approved by us.'}
+          lead={cfg.solo.enabled ? 'Every visit is made by our founder. Anyone who joins us will meet the same standard first.' : 'Every walker lives in Oakwood, and every one is approved by us.'}
         />
       </Section>
 
       <Section tone="tint" label="Our promise" className="pt-0">
-        <SectionTitle>{cfg.solo.enabled ? 'Who walks your dog today' : 'Walkers who live here'}</SectionTitle>
+        <SectionTitle>{cfg.solo.enabled ? 'Who cares for your dog' : 'Walkers who live here'}</SectionTitle>
         <p className="max-w-prose text-body">
           {cfg.solo.enabled
-            ? 'Right now the owner walks every dog personally, so the person you meet at the meet and greet is the person at your door. When we add walkers, each one will meet the standards on this page before their first walk.'
+            ? 'Our founder makes every visit, so the person you meet at your introduction is the person at your door, every time. Anyone who joins us in future will meet every standard on this page before caring for a single dog.'
             : 'Every walker is an Oakwood resident who works with us as an independent contractor. Your walker is a neighbor who knows the streets your dog walks, not a stranger sent from across town.'}
         </p>
       </Section>

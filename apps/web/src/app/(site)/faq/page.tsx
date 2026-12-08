@@ -31,7 +31,7 @@ export default async function FaqPage({ searchParams }: { searchParams?: Promise
           <div className="flex flex-col gap-xs">
             <p className="text-heading">The best answer is a visit</p>
             <p className="text-body text-secondary">
-              Ask us anything in person at your free meet and greet, or{' '}
+              Ask us anything in person at your complimentary introduction, or{' '}
               <a href="/contact" className="underline underline-offset-4">
                 send us a message
               </a>

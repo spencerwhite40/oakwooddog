@@ -23,7 +23,7 @@ export function faqs(cfg: Config): Faq[] {
     {
       id: 'meet-and-greet',
       group: 'booking',
-      q: 'What happens at the free meet and greet?',
+      q: 'What happens at the introduction?',
       a: 'We come to your home before your first booking, meet your dog, learn the routine, and test how your walker will get in. It costs nothing, and you need no account or card to ask for one.',
     },
     {
@@ -31,7 +31,7 @@ export function faqs(cfg: Config): Faq[] {
       group: 'walkers',
       q: 'Who will be walking my dog?',
       a: cfg.solo.enabled
-        ? 'The owner of Oakwood Pet Care, personally. You meet at the free meet and greet before the first walk, and the same person comes to your door every time. If we ever add walkers, each will be approved by us and trained first, and you will see who is coming before every walk.'
+        ? 'Our founder, personally. You meet at your complimentary introduction, and the same familiar face comes to your door every time. As we grow, every new walker will be vetted and trained by us first, and you will always see who is coming before a visit.'
         : `An Oakwood resident who works with us as an independent contractor. We approve every walker ourselves, and each one passes our training quiz (at least ${cfg.training.passPct}%) before their first walk. You see their first name and photo as soon as they take your walk.`,
     },
     {
@@ -106,7 +106,7 @@ export function faqs(cfg: Config): Faq[] {
       q: 'How many dogs can you walk at once?',
       a: 'Up to 2 dogs from your household on one visit. The second dog is charged at the extra-dog price shown on the pricing page.',
     },
-    { id: 'cats-or-overnights', group: 'booking', q: 'Do you do cats or overnights?', a: 'Not right now. We focus on dog walks and check-ins.' },
+    { id: 'cats-or-overnights', group: 'booking', q: 'Do you care for cats, or stay overnight?', a: 'We care for dogs only. Alongside walks we offer drop-in visits and overnight stays in your home, so your dog keeps their own bed and routine while you are away.' },
     { id: 'credit-expire', group: 'cancellations', q: 'Does my credit expire?', a: 'Never. It is applied to your next charge automatically.' },
     {
       id: 'delete-account',

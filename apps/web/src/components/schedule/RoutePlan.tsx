@@ -24,7 +24,7 @@ function Leg({ minutes, miles, mode, leaveBy, late, slackMin, fromHome }: { minu
   const what = mode === 'same' ? 'Same address' : mode === 'walk' ? `${minutes} min walk next door` : `${minutes} min drive, ${miles} mi`
   return (
     <div className="flex items-start gap-sm py-xs pl-xs text-small text-secondary">
-      <Icon icon={mode === 'drive' ? Car : Footprints} className="mt-[2px] shrink-0" />
+      <Icon icon={mode === 'drive' ? Car : Footprints} className="mt-xs shrink-0" />
       <span className="flex flex-col">
         <span>{what}</span>
         {mode === 'same' ? null : (
@@ -59,7 +59,7 @@ export function RoutePlan({ route, visitHref, title = 'Your route', showTitle = 
 
       {plan.lateCount ? (
         <p className="flex items-start gap-sm rounded-card bg-danger-tint px-md py-sm text-small">
-          <Icon icon={TriangleAlert} className="mt-[2px] shrink-0 text-danger" />
+          <Icon icon={TriangleAlert} className="mt-xs shrink-0 text-danger" />
           {plan.lateCount === 1 ? 'One visit is' : `${plan.lateCount} visits are`} too close to the one before to make on time. Move one, or let the owner know you may be a few minutes late.
         </p>
       ) : null}

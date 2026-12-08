@@ -39,7 +39,7 @@ export default async function SafetyPage() {
             <SectionTitle>How walkers are approved</SectionTitle>
             <p className="text-body">
               {cfg.solo.enabled
-                ? 'Right now the owner walks every dog personally, so the person you meet at the meet and greet is the person at your door. When we add walkers, each one will meet the standards on this page before their first walk.'
+                ? 'Our founder makes every visit, so the person you meet at your introduction is the person at your door, every time. Anyone who joins us in future will meet every standard on this page before caring for a single dog.'
                 : 'Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one ourselves before they can take walks, and they sign our walker terms.'}
             </p>
             <p>

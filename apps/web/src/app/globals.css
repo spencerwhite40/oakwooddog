@@ -36,3 +36,16 @@
     display: none !important;
   }
 }
+
+/* A short fade for content that swaps in place (the reviews carousel). Used only under motion-safe. */
+@theme {
+  --animate-fade-in: fade-in var(--transition-duration-enter) ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

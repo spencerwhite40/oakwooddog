@@ -191,7 +191,7 @@ describe('other pages read config', () => {
   it('the FAQ filters on the query and keeps anchors', async () => {
     const all = await render('/faq')
     expect(all).toContain('id="cats-or-overnights"')
-    const filtered = await render('/faq', undefined, { q: 'overnights' })
+    const filtered = await render('/faq', undefined, { q: 'overnight' })
     expect(filtered).toContain('id="cats-or-overnights"')
     expect(filtered).not.toContain('id="credit-expire"')
   })

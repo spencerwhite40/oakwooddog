@@ -56,6 +56,7 @@ export function HelpChat({ firstName }: { firstName: string | null }) {
         <p className="text-small text-secondary">Instant answers from our assistant. It can look up your visits, cancel one for you, or pass you to a person.</p>
       </div>
 
+      {/* design-exception: the chat log scrolls inside a fixed height so the input stays in view */}
       <div className="flex max-h-[28rem] flex-col gap-sm overflow-y-auto" role="log" aria-live="polite" aria-label="Help conversation">
         {turns.length === 0 ? (
           <div className="flex flex-col gap-sm">
@@ -78,7 +79,7 @@ export function HelpChat({ firstName }: { firstName: string | null }) {
           <div
             key={i}
             className={cx(
-              'max-w-[85%] whitespace-pre-wrap rounded-card px-md py-sm text-body',
+              'max-w-[85%] whitespace-pre-wrap rounded-card px-md py-sm text-body', /* design-exception: chat bubbles keep a margin on the far side */
               t.role === 'customer' ? 'self-end bg-accent-tint' : t.error ? 'self-start border border-default bg-warning-tint' : 'self-start border border-default bg-page',
             )}
           >

@@ -73,7 +73,7 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
         <Button type="submit" variant="primary" size="lg" loading={f.pending}>
           Request a meet and greet
         </Button>
-        <p className="text-small text-secondary">Free. No card needed.</p>
+        <p className="text-small text-secondary">Complimentary. No card needed.</p>
       </div>
     </form>
   )

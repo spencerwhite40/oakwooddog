@@ -18,7 +18,7 @@ export const PUBLIC_PAGES = [
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
   { href: '/rates', label: 'Rate sheet and terms' },
-  { href: '/meet', label: 'Free meet and greet' },
+  { href: '/meet', label: 'Request an introduction' },
   { href: '/terms', label: 'Terms' },
   { href: '/privacy', label: 'Privacy' },
   { href: '/cancellation', label: 'Cancellation policy' },
@@ -46,7 +46,7 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
             className={cx(buttonClasses('secondary', 'md', true), 'mt-sm')}
             data-cta="menu"
           >
-            {session ? (session.role === 'owner' ? 'Book a walk' : 'Open the app') : 'Book a free meet and greet'}
+            {session ? (session.role === 'owner' ? 'Book a walk' : 'Open the app') : 'Request your introduction'}
           </a>
         </>
       }
@@ -64,7 +64,7 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
           <>
             <TopBarLink href="/signin" className="whitespace-nowrap px-xs">Sign in</TopBarLink>
             <a href="/meet" className={cx(buttonClasses('secondary'), 'max-sm:hidden whitespace-nowrap')} data-cta="top-bar">
-              Meet and greet
+              Request an introduction
             </a>
           </>
         )
@@ -164,8 +164,8 @@ export function SectionTitle({ children, eyebrow, inverse = false, lead }: { chi
 /** The one primary call to action, with a short reassurance under it. Ivory on navy, navy on light grounds. */
 export function MeetCta({
   inverse = false,
-  label = 'Book a free meet and greet',
-  note = 'Free. No card needed.',
+  label = 'Request your introduction',
+  note = 'Complimentary. No card needed.',
   cta,
   center = false,
 }: {
@@ -188,8 +188,8 @@ export function MeetCta({
 /** G-18: the closing band. Guests get the meet and greet; signed-in owners get Book a walk. */
 export function ClosingBand({
   session,
-  title = 'Meet us first.',
-  lead = 'A short visit at your home, before anything is booked. No cost, no commitment.',
+  title = 'Begin with an introduction.',
+  lead = 'We come to your home to meet your dog before anything is booked. Complimentary, with no obligation.',
   action,
 }: {
   session: Session | null

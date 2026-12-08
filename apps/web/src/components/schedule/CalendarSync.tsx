@@ -86,7 +86,7 @@ export function BusyCalendarsPanel({ calendars, max }: { calendars: ExternalCale
               </div>
               {c.lastError ? (
                 <p className="flex items-start gap-xs text-small text-danger">
-                  <Icon icon={CircleAlert} className="mt-[2px]" />
+                  <Icon icon={CircleAlert} className="mt-xs" />
                   Last check failed: {c.lastError} We are still using the busy times from the last good check.
                 </p>
               ) : null}

@@ -16,9 +16,9 @@
     "lint": "tsc --noEmit && node ../../scripts/check-raw-values.mjs"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "5.3.0",
-    "@fontsource/jost": "5.3.0",
+    "@fontsource/manrope": "^5.3.2",
     "@fontsource/pinyon-script": "5.3.0",
+    "@fontsource/playfair-display": "^5.3.1",
     "@opc/core": "workspace:*",
     "@opc/design-tokens": "workspace:*",
     "clsx": "^2.1.1",
