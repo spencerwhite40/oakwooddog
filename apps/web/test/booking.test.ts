@@ -64,28 +64,18 @@ describe('quote (G-03)', () => {
 })
 
 describe('readiness', () => {
-  it('blocks a dog with fewer than 3 photos', async () => {
-    const o = await readyOwner({ photos: 2 })
+  it('books a dog with no photos and no vaccine record: those are optional now', async () => {
+    const o = await readyOwner({ photos: 0, vaccine: false })
     const r = await quoteBooking(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
-    expect(r).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
-    if (!r.ok) expect(r.message).toMatch(/Add 3 photos of Biscuit/)
-    const b = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
-    expect(b.ok).toBe(false)
-    expect((await q(`select count(*)::int n from public.orders where household_id = $1`, [o.household]))[0].n).toBe(0)
+    expect(r.ok).toBe(true)
   })
 
-  it('blocks a dog with no vaccine record, even when intake is done', async () => {
-    const o = await readyOwner({ vaccine: false })
-    const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
-    expect(r).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE', message: 'Biscuit needs a vaccine record before a walk.' })
-    expect((await q(`select count(*)::int n from public.shifts where household_id = $1`, [o.household]))[0].n).toBe(0)
-  })
-
-  it('books the ready dog of a household whose other dog is not ready yet', async () => {
+  it('books the ready dog of a household whose other dog has no weight yet', async () => {
     const o = await readyOwner({ dogs: 2 })
-    await q(`delete from public.dog_files where dog_id = $1 and kind = 'vaccine_record'`, [o.dogs[1]])
+    await q(`update public.dogs set weight_lb = null where id = $1`, [o.dogs[1]])
     const both = await quoteBooking(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day) })
     expect(both).toMatchObject({ ok: false, code: 'INTAKE_INCOMPLETE' })
+    if (!both.ok) expect(both.message).toMatch(/needs a weight/)
     const one = await quoteBooking(o.session, { service: 'walk30', dogIds: [o.dogs[0]], start: await startOn(day) })
     expect(one.ok).toBe(true)
   })

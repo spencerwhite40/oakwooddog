@@ -8,17 +8,26 @@ import { loadReadiness } from '@/lib/readiness'
 import { cardLabel, publishableKey } from '@/lib/stripe'
 import { listCards, ownerHousehold } from '@/server/payments'
 import { BOOK_DAYS_AHEAD } from '@/server/booking'
+import { loadHomeAccess } from '@/server/homeAccess'
+import { DROPIN_TIMES, MAX_STAY_NIGHTS, OVERNIGHT_TIMES } from '@/server/sitting'
 import { loadPlans } from '@/server/plans'
 import { serviceName } from '@/components/booking/quoteLines'
 import { BookFlow, type BookCard, type BookService } from '@/components/booking/BookFlow'
 
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Book a walk' }
+export const metadata = { title: 'Book' }
 
-const SERVICES = ['walk30', 'walk60', 'checkin15'] as const
+const SERVICES = ['walk30', 'walk60', 'checkin15', 'dropin30', 'overnight'] as const
+const BLURBS: Record<(typeof SERVICES)[number], string> = {
+  walk30: 'A good neighborhood walk, fresh water, and a photo when we drop off.',
+  walk60: 'A long walk for dogs with energy to burn.',
+  checkin15: 'A quick potty break, fresh water, and some attention.',
+  dropin30: 'A 30-minute visit at home: meals, potty, play, and any medicine. Up to 3 a day.',
+  overnight: 'Your sitter arrives in the evening, stays the night, and leaves after breakfast.',
+}
 
 /** O-02 Book a walk. The server works out readiness from the data, then hands plain values to the flow. */
-export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string; service?: string; dogs?: string }> }) {
+export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string; service?: string; dogs?: string; welcome?: string; category?: string }> }) {
   const s = await requireRole('owner')
   const sp = await searchParams
   const cfg = await getConfig()
@@ -35,7 +44,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     const intakeDone = r?.readiness?.intakeComplete ?? false
     return (
       <>
-        <h1 className="font-serif text-title">Book a walk</h1>
+        <h1 className="font-serif text-title">Book</h1>
         <Banner tone="info" title="A few things first">
           <ul className="flex list-disc flex-col gap-xs pl-lg">
             {blockers.map((b) => (
@@ -55,12 +64,24 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
 
   const plans = await loadPlans(s)
   const cards: BookCard[] = (await listCards(s.userId)).map((c) => ({ id: c.id, label: cardLabel(c), isDefault: c.isDefault }))
-  const services: BookService[] = SERVICES.map((code) => ({ code, name: serviceName(code), oneOffCents: cfg.prices[code].oneOff, planCents: cfg.prices[code].recurring }))
+  const services: BookService[] = SERVICES.map((code) => ({
+    code,
+    category: code === 'dropin30' || code === 'overnight' ? 'sitting' : 'walk',
+    name: serviceName(code),
+    blurb: BLURBS[code],
+    minutes: cfg.prices[code].minutes,
+    oneOffCents: cfg.prices[code].oneOff,
+    planCents: cfg.prices[code].recurring,
+  }))
+  const access = await loadHomeAccess(s.userId)
   const today = localDate(new Date(), cfg.timezone)
 
   return (
     <>
-      <h1 className="font-serif text-title">Book a walk</h1>
+      <div className="flex flex-col gap-xs">
+        <h1 className="font-serif text-title">{sp.welcome === '1' ? 'Book your first visit' : 'Book'}</h1>
+        <p className="text-body text-secondary">Walks and pet sitting from a local Oakwood walker. You see the full price before you pay.</p>
+      </div>
       <BookFlow
         dogs={r.readiness.dogs.map((d) => ({ id: d.id, name: d.name, ready: d.ready, missing: d.missing }))}
         services={services}
@@ -74,6 +95,13 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         startRecurring={sp.recurring === '1'}
         hasLivePlan={plans.some((p) => p.status !== 'ended')}
         initialService={SERVICES.find((c) => c === sp.service)}
+        access={access?.setAt ? access : access ? { ...access, setAt: null } : null}
+        revealHours={cfg.access.revealWindowHoursAfterWalk}
+        dropinTimes={DROPIN_TIMES}
+        overnightTimes={OVERNIGHT_TIMES}
+        maxStayDays={MAX_STAY_NIGHTS}
+        welcome={sp.welcome === '1'}
+        initialCategory={sp.category === 'sitting' ? 'sitting' : undefined}
         initialDogIds={(sp.dogs ?? '').split(',').filter((d) => /^[0-9a-f-]{36}$/.test(d)).slice(0, 4)}
       />
     </>

@@ -27,14 +27,61 @@ const root = fileURLToPath(new URL('../../../', import.meta.url))
 const c = new pg.Client({ connectionString: env.DATABASE_URL })
 await c.connect()
 
-const done = (await c.query(`select to_regclass('public.opc_test_bootstrap') is not null as d`)).rows[0].d as boolean
-if (done) {
-  console.log('[bootstrap] Database already set up.')
-  await c.end()
-  process.exit(0)
+const dir = `${root}supabase/migrations`
+const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
+const superuser = (await c.query(`select rolsuper from pg_roles where rolname = current_user`)).rows[0].rolsuper as boolean
+
+/** service_role owns every table and definer function, so it is not held to row-level security (see above). */
+async function handToServiceRole() {
+  if (superuser) return
+  await c.query(`grant create on schema public, auth, storage to service_role`)
+  await c.query(`
+    do $$
+    declare r record;
+    begin
+      for r in select n.nspname, c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace
+               where n.nspname in ('public', 'auth', 'storage') and c.relkind in ('r', 'p', 'v', 'm') loop
+        execute format('alter %s %I.%I owner to service_role',
+          case r.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end, r.nspname, r.relname);
+      end loop;
+      for r in select p.oid::regprocedure as sig, p.prokind from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname in ('public', 'auth', 'storage') and p.prosecdef loop
+        execute format('alter %s %s owner to service_role', case r.prokind when 'p' then 'procedure' else 'function' end, r.sig);
+      end loop;
+    end $$`)
 }
 
-const superuser = (await c.query(`select rolsuper from pg_roles where rolname = current_user`)).rows[0].rolsuper as boolean
+const done = (await c.query(`select to_regclass('public.opc_test_bootstrap') is not null as d`)).rows[0].d as boolean
+if (done) {
+  // Already built: apply only the migrations added since. A copy built before this list existed had 0001-0026.
+  try {
+    await c.query('begin')
+    await c.query(`create table if not exists public.opc_migrations (name text primary key, applied_at timestamptz not null default now())`)
+    const known = (await c.query(`select count(*)::int n from public.opc_migrations`)).rows[0].n as number
+    if (known === 0) await c.query(`insert into public.opc_migrations (name) select unnest($1::text[])`, [files.filter((f) => f < '0027')])
+    const applied = new Set((await c.query(`select name from public.opc_migrations`)).rows.map((r) => r.name as string))
+    const fresh = files.filter((f) => !applied.has(f))
+    for (const f of fresh) {
+      try {
+        await c.query(readFileSync(`${dir}/${f}`, 'utf8'))
+      } catch (e) {
+        throw new Error(`migration ${f} failed: ${(e as Error).message}`)
+      }
+      await c.query(`insert into public.opc_migrations (name) values ($1)`, [f])
+    }
+    if (fresh.length) await handToServiceRole()
+    await c.query('commit')
+    console.log(fresh.length ? `[bootstrap] Applied ${fresh.join(', ')}.` : '[bootstrap] Database already up to date.')
+  } catch (e) {
+    await c.query('rollback').catch(() => {})
+    console.error('[bootstrap] Failed:', (e as Error).message)
+    process.exitCode = 1
+  } finally {
+    await c.end()
+  }
+  process.exit(process.exitCode ?? 0)
+}
+
 let shim = readFileSync(`${root}packages/db/test/supabase-shim.sql`, 'utf8')
 if (!superuser) shim = shim.replace('create role service_role nologin noinherit bypassrls', 'create role service_role nologin noinherit')
 
@@ -43,31 +90,16 @@ try {
   await c.query(shim)
   // The connecting user switches into these roles for every request.
   await c.query(`grant anon, authenticated, service_role to current_user`)
-  const dir = `${root}supabase/migrations`
-  for (const f of readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
+  for (const f of files) {
     try {
       await c.query(readFileSync(`${dir}/${f}`, 'utf8'))
     } catch (e) {
       throw new Error(`migration ${f} failed: ${(e as Error).message}`)
     }
   }
-  if (!superuser) {
-    await c.query(`grant create on schema public, auth, storage to service_role`)
-    await c.query(`
-      do $$
-      declare r record;
-      begin
-        for r in select n.nspname, c.relname, c.relkind from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                 where n.nspname in ('public', 'auth', 'storage') and c.relkind in ('r', 'p', 'v', 'm') loop
-          execute format('alter %s %I.%I owner to service_role',
-            case r.relkind when 'v' then 'view' when 'm' then 'materialized view' else 'table' end, r.nspname, r.relname);
-        end loop;
-        for r in select p.oid::regprocedure as sig, p.prokind from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-                 where n.nspname in ('public', 'auth', 'storage') and p.prosecdef loop
-          execute format('alter %s %s owner to service_role', case r.prokind when 'p' then 'procedure' else 'function' end, r.sig);
-        end loop;
-      end $$`)
-  }
+  await c.query(`create table public.opc_migrations (name text primary key, applied_at timestamptz not null default now())`)
+  await c.query(`insert into public.opc_migrations (name) select unnest($1::text[])`, [files])
+  await handToServiceRole()
   // Demo data goes in as the service role, as the server's own writes do; the guards on profiles and
   // households let only the service role set server-owned fields.
   await c.query(`set local role service_role`)

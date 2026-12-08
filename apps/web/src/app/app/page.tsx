@@ -2,7 +2,7 @@ import { CalendarPlus, ClipboardList } from 'lucide-react'
 import { formatCents } from '@opc/core'
 import { Badge, Card, EmptyState, ProgressBar, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
-import { INTAKE_STEPS, loadOwnerHome } from '@/lib/owner'
+import { INTAKE_STEPS, intakeDoneCount, loadOwnerHome } from '@/lib/owner'
 import { WALK_STATE_WORDS, dogList, shortDate, walkWhen } from '@/lib/format'
 
 /** O-01 owner home (WP-2.2). */
@@ -10,7 +10,7 @@ export default async function OwnerHome() {
   const s = await requireRole('owner')
   const h = await loadOwnerHome(s)
   const done = h?.intake.completedAt != null
-  const steps = h?.intake.completed.length ?? 0
+  const steps = intakeDoneCount(h?.intake.completed ?? [])
   return (
     <>
       <h1 className="font-serif text-title">Hi{s.firstName ? `, ${s.firstName}` : ''}</h1>
@@ -99,29 +99,33 @@ export default async function OwnerHome() {
         </section>
       ) : null}
 
-      <section aria-labelledby="latest" className="flex flex-col gap-sm">
-        <h2 id="latest" className="text-heading">
-          Latest update
+      <section aria-labelledby="gallery" className="flex flex-col gap-sm">
+        <h2 id="gallery" className="text-heading">
+          Gallery
         </h2>
-        {h?.latestUpdate ? (
-          <Card className="flex flex-col gap-xs">
-            <p className="text-small text-secondary">
-              {h.latestUpdate.kind === 'halfway' ? 'Halfway' : 'Drop-off'},{' '}
-              {walkWhen(h.latestUpdate.at)}
-            </p>
-            <p className="text-body">{h.latestUpdate.note}</p>
-            <a
-              href={`/app/walks/${h.latestUpdate.shiftId}`}
-              className="text-body underline underline-offset-4"
-            >
-              See the walk report
-            </a>
-          </Card>
+        {h?.gallery.length ? (
+          <ul className="grid grid-cols-2 gap-sm sm:grid-cols-3">
+            {h.gallery.map((g) => (
+              <li key={g.url}>
+                <a href={`/app/walks/${g.shiftId}`} className="group flex flex-col gap-xs">
+                  {/* Signed, short-lived URLs from our own route: next/image cannot cache them. */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={g.url}
+                    alt={`${dogList(g.dogNames) || 'Your dog'} on the ${g.kind === 'halfway' ? 'walk' : 'way home'}, ${walkWhen(g.at)}`}
+                    loading="lazy"
+                    className="aspect-square w-full rounded-card border border-default object-cover transition-opacity group-hover:opacity-90"
+                  />
+                  <span className="text-small text-secondary">{shortDate(g.at.slice(0, 10))}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
         ) : (
           <EmptyState
             icon={ClipboardList}
-            title="No updates yet"
-            body="Photos and notes from your walker show here after each walk."
+            title="No photos yet"
+            body="Photos of your dog from every walk and visit collect here."
           />
         )}
       </section>

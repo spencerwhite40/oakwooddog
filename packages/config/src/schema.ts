@@ -15,12 +15,16 @@ const serviceSchema = z.object({
 export const sizeClasses = ['small', 'medium', 'large', 'giant'] as const
 export type SizeClass = (typeof sizeClasses)[number]
 
-export const serviceCodes = ['walk30', 'walk60', 'checkin15'] as const
+export const serviceCodes = ['walk30', 'walk60', 'checkin15', 'dropin30', 'overnight'] as const
+/** Walks are booked one visit at a time; pet sitting (drop-ins and overnights) is booked as a stay over a date range. */
+export const walkServiceCodes = ['walk30', 'walk60', 'checkin15'] as const
+export const sittingServiceCodes = ['dropin30', 'overnight'] as const
+export type SittingServiceCode = (typeof sittingServiceCodes)[number]
 export type ServiceCode = (typeof serviceCodes)[number]
 
 export const configSchema = z
   .object({
-    prices: z.object({ walk30: serviceSchema, walk60: serviceSchema, checkin15: serviceSchema }),
+    prices: z.object({ walk30: serviceSchema, walk60: serviceSchema, checkin15: serviceSchema, dropin30: serviceSchema, overnight: serviceSchema }),
     surcharges: z.object({
       sameDayCents: cents,
       sameDayHours: z.number().positive(),

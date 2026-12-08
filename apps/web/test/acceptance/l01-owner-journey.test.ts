@@ -59,7 +59,7 @@ describe('L1 owner journey', () => {
     expect(s).toMatchObject({ role: 'owner', email })
     const session = s as NonNullable<typeof s> & { role: 'owner' }
 
-    // Intake, all eight steps, through the server action the wizard calls.
+    // Intake, all six steps, through the server action the wizard calls.
     const household = {
       firstName: 'Ann',
       lastName: 'Lee',
@@ -76,13 +76,11 @@ describe('L1 owner journey', () => {
     expect(await saveIntakeStepAction(2, { dogs: [pet('Biscuit', 18), pet('Moose', 30)] })).toMatchObject({ ok: true })
     const dogs = (await loadIntake(session.userId))!.dogs
     expect(dogs).toHaveLength(2)
-    expect(await saveIntakeStepAction(3, {})).toMatchObject({ ok: false, code: 'PHOTOS_NEEDED' })
     for (const d of dogs) {
       for (let i = 0; i < 3; i++) await upload(d.id, 'photo', JPEG, 'image/jpeg')
       await upload(d.id, 'vaccine_record', PDF, 'application/pdf')
     }
     expect((await one(`select count(*)::int n from public.dog_files where dog_id = any($1) and kind = 'photo'`, [dogs.map((d) => d.id)])).n).toBe(6)
-    expect(await saveIntakeStepAction(3, {})).toMatchObject({ ok: true })
     const health = (id: string) => ({ id, vetName: 'Oakwood Vet', vetPhone: '9375550199', vaccinesCurrent: true, vaccineExpiry: '2027-06-01', medications: '', allergies: '' })
     const behavior = (id: string) => ({
       id,
@@ -92,6 +90,7 @@ describe('L1 owner journey', () => {
       recall: 'fair',
       goodWithDogs: 'yes',
       goodWithPeople: 'yes',
+      goodWithKids: 'yes',
       escapeRisk: false,
       eatsThingsOutside: false,
       treatsAllowed: true,
@@ -101,7 +100,7 @@ describe('L1 owner journey', () => {
     expect(await saveIntakeStepAction(6, { preferredService: 'walk30' })).toMatchObject({ ok: true })
     expect(await saveIntakeStepAction(7, { method: 'lockbox', secrets: { lockboxCode: '4821' }, leashLocation: 'Hook by the door' })).toMatchObject({ ok: true })
     const done = await saveIntakeStepAction(8, { service_terms: true, cancellation_policy: true, emergency_vet: true, photo_location: true })
-    expect(done).toMatchObject({ ok: true, progress: { completed: [1, 2, 3, 4, 5, 6, 7, 8] } })
+    expect(done).toMatchObject({ ok: true, progress: { completed: [1, 2, 4, 5, 6, 8] } })
     // The lockbox code is stored encrypted, never as text.
     const access = await one(`select to_jsonb(h) j from public.home_access h join public.households x on x.id = h.household_id where x.owner_id = $1`, [session.userId])
     expect(JSON.stringify(access.j)).not.toContain('4821')

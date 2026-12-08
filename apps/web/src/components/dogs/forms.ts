@@ -33,6 +33,7 @@ export type DogView = {
   fearsTriggers: string | null
   goodWithDogs: 'yes' | 'no' | 'unsure' | null
   goodWithPeople: 'yes' | 'no' | 'unsure' | null
+  goodWithKids: 'yes' | 'no' | 'unsure' | null
   escapeRisk: boolean
   eatsThingsOutside: boolean
   walkPace: string | null
@@ -124,6 +125,7 @@ export type BehaviorForm = {
   fearsTriggers: string
   goodWithDogs: '' | 'yes' | 'no' | 'unsure'
   goodWithPeople: '' | 'yes' | 'no' | 'unsure'
+  goodWithKids: '' | 'yes' | 'no' | 'unsure'
   escapeRisk: boolean
   eatsThingsOutside: boolean
   walkPace: string
@@ -139,6 +141,7 @@ export const behaviorFrom = (d: DogView): BehaviorForm => ({
   fearsTriggers: s(d.fearsTriggers),
   goodWithDogs: d.goodWithDogs ?? '',
   goodWithPeople: d.goodWithPeople ?? '',
+  goodWithKids: d.goodWithKids ?? '',
   escapeRisk: d.escapeRisk,
   eatsThingsOutside: d.eatsThingsOutside,
   walkPace: s(d.walkPace),
@@ -151,6 +154,7 @@ export const behaviorInput = (f: BehaviorForm) => ({
   recall: f.recall || undefined,
   goodWithDogs: f.goodWithDogs || undefined,
   goodWithPeople: f.goodWithPeople || undefined,
+  goodWithKids: f.goodWithKids || undefined,
 })
 
 export type CareForm = { id: string; pottyNotes: string; specialInstructions: string }

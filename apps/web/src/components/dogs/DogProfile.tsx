@@ -193,6 +193,7 @@ export function DogProfileTabs({ dog, files, history, vaccinesOk }: { dog: DogVi
               ['Recall', dog.recall ? RECALL_WORDS[dog.recall] : null],
               ['Good with dogs', dog.goodWithDogs ? YNU_WORDS[dog.goodWithDogs] : null],
               ['Good with people', dog.goodWithPeople ? YNU_WORDS[dog.goodWithPeople] : null],
+              ['Good with kids', dog.goodWithKids ? YNU_WORDS[dog.goodWithKids] : null],
               ['Fears and triggers', dog.fearsTriggers],
               ['Escape risk', dog.escapeRisk ? 'Yes' : 'No'],
               ['Eats things outside', dog.eatsThingsOutside ? 'Yes' : 'No'],

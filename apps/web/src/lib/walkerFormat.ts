@@ -6,7 +6,7 @@ const TZ = 'America/New_York'
 export const SIZE_WORDS: Record<SizeClass, string> = { small: 'Small', medium: 'Medium', large: 'Large', giant: 'Giant' }
 export const SIZE_SHORT: Record<SizeClass, string> = { small: 'S', medium: 'M', large: 'L', giant: 'XL' }
 
-export const SERVICE_WORDS: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in' }
+export const SERVICE_WORDS: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in', dropin30: 'Drop-in visit', overnight: 'Overnight stay' }
 
 const dayKey = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 

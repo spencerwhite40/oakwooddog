@@ -88,9 +88,7 @@ describe('photos and records (WP-2.4)', () => {
     expect(a.path.startsWith(`${o.hh}/${o.dog}/`)).toBe(true)
     expect(existsSync(join(uploads, a.path))).toBe(true)
     await upload(o, 'photo', PNG, 'image/png')
-    expect(a.progress.completed).not.toContain(3)
     const c = await upload(o, 'photo', HEIC, 'image/heic')
-    expect(c.progress.completed).toContain(3)
     await upload(o, 'vaccine_record', PDF, 'application/pdf')
 
     const files = await listFilesFor(o.id, [o.dog])
@@ -173,7 +171,6 @@ describe('photos and records (WP-2.4)', () => {
     const first = await upload(o, 'photo', JPEG, 'image/jpeg')
     await upload(o, 'photo', JPEG, 'image/jpeg')
     const third = await upload(o, 'photo', JPEG, 'image/jpeg')
-    expect(third.progress.completed).toContain(3)
 
     const swapped = await upload(o, 'photo', PNG, 'image/png', first.id)
     expect(existsSync(join(uploads, first.path))).toBe(false)
@@ -182,7 +179,6 @@ describe('photos and records (WP-2.4)', () => {
 
     const del = await deleteDogFile(o.id, third.id)
     expect(del).toMatchObject({ ok: true })
-    expect(del.ok && del.data.progress.completed).not.toContain(3)
     expect(existsSync(join(uploads, third.path))).toBe(false)
     expect((await loadIntake(o.id))?.files.length).toBe(2)
   })

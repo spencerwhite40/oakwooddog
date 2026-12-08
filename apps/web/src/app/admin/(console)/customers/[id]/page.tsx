@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { formatCents, localDate, localTime } from '@opc/core'
 import { Badge, Card, buttonClasses } from '@opc/ui'
 import { requireAdmin } from '@/lib/auth'
-import { INTAKE_STEPS } from '@/lib/owner'
+import { INTAKE_STEPS, intakeDoneCount } from '@/lib/owner'
+import { intakePosition } from '@opc/core/schemas'
 import { loadCustomer } from '@/server/adminCustomersData'
 import { TICKET_STATUS_LABEL } from '@/server/adminSupportTopics'
 import { ORDER_KIND_LABEL, ORDER_STATUS_LABEL } from '@/server/adminRecordsTypes'
@@ -28,7 +29,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
   if (!d) notFound()
   const h = d.household
   const mgAt = h.meetGreetAt ? `${localDate(new Date(h.meetGreetAt))}T${localTime(new Date(h.meetGreetAt))}` : ''
-  const steps = d.intake?.completedSteps.length ?? 0
+  const steps = intakeDoneCount(d.intake?.completedSteps ?? [])
 
   return (
     <>
@@ -63,7 +64,7 @@ export default async function CustomerDetailPage({ params }: { params: Promise<{
             </p>
           ) : (
             <p className="text-body">
-              {steps} of {INTAKE_STEPS} steps done{d.intake ? `, on step ${d.intake.step}` : ''}.
+              {steps} of {INTAKE_STEPS} steps done{d.intake ? `, on step ${intakePosition(d.intake.step)}` : ''}.
             </p>
           )}
         </Card>

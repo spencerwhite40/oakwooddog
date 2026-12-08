@@ -20,7 +20,7 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['key']
 
-const SERVICE: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in' }
+const SERVICE: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in', dropin30: 'Drop-in visit', overnight: 'Overnight stay' }
 const dayLabel = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   return new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' }).format(new Date(Date.UTC(y!, m! - 1, d!, 12)))

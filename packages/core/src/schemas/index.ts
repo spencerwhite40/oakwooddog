@@ -83,6 +83,7 @@ export const dog = z.object({
   fearsTriggers: optionalText(1000),
   goodWithDogs: yesNoUnsure,
   goodWithPeople: yesNoUnsure,
+  goodWithKids: yesNoUnsure.optional().nullable(),
   escapeRisk: z.boolean(),
   eatsThingsOutside: z.boolean(),
   walkPace: optionalText(60),

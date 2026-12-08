@@ -4,7 +4,7 @@ import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FileText, ImagePlus } from 'lucide-react'
 import { Banner, Button, Icon } from '@opc/ui'
-import { MAX_PHOTOS_PER_DOG, MAX_RECORDS_PER_DOG, MIN_PHOTOS_PER_DOG, type DogFileKind } from '@opc/core/schemas'
+import { MAX_PHOTOS_PER_DOG, MAX_RECORDS_PER_DOG, type DogFileKind } from '@opc/core/schemas'
 import { deleteFileAction } from '@/server/intakeActions'
 import type { FileView } from './forms'
 import { uploadDogFile } from './upload'
@@ -83,12 +83,12 @@ export function DogFiles({ dogId, dogName, kind, files, onChange }: Props) {
     <div className="flex flex-col gap-sm">
       {photo ? (
         <p className="text-small text-secondary">
-          {mine.length >= MIN_PHOTOS_PER_DOG
-            ? `${mine.length} photos. Clear, recent photos help your walker know ${dogName} at a glance.`
-            : `${mine.length} of ${MIN_PHOTOS_PER_DOG} photos. Add at least ${MIN_PHOTOS_PER_DOG}: the face, the whole body, and one with the collar or harness.`}
+          {mine.length
+            ? `${mine.length} ${mine.length === 1 ? 'photo' : 'photos'}. Clear, recent photos help your walker know ${dogName} at a glance.`
+            : `Optional. A photo or two helps your walker know ${dogName} at a glance.`}
         </p>
       ) : (
-        <p className="text-small text-secondary">A PDF or a photo of the record from your vet. We need one before the first walk.</p>
+        <p className="text-small text-secondary">Optional. A PDF or a photo of the record from your vet, if you have it handy.</p>
       )}
       {error ? <Banner tone="error">{error}</Banner> : null}
       {mine.length ? (

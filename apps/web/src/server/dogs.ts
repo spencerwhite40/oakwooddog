@@ -43,6 +43,7 @@ export type Dog = {
   fearsTriggers: string | null
   goodWithDogs: 'yes' | 'no' | 'unsure' | null
   goodWithPeople: 'yes' | 'no' | 'unsure' | null
+  goodWithKids: 'yes' | 'no' | 'unsure' | null
   escapeRisk: boolean
   eatsThingsOutside: boolean
   walkPace: string | null
@@ -55,7 +56,7 @@ export type Dog = {
 export const DOG_SELECT = `id, name, breed, sex, neutered, to_char(birth_date, 'YYYY-MM-DD') as birth_date, weight_lb, size_class,
   color_markings, microchip, vet_name, vet_phone, vaccines_current, to_char(vaccine_expiry, 'YYYY-MM-DD') as vaccine_expiry,
   medications, allergies, feeding_instructions, health_conditions, mobility_notes, bite_history, bite_details, reactive_to,
-  leash_behavior, recall, fears_triggers, good_with_dogs, good_with_people, escape_risk, eats_things_outside, walk_pace,
+  leash_behavior, recall, fears_triggers, good_with_dogs, good_with_people, good_with_kids, escape_risk, eats_things_outside, walk_pace,
   potty_notes, treats_allowed, special_instructions, archived`
 
 export function mapDog(r: any): Dog {
@@ -87,6 +88,7 @@ export function mapDog(r: any): Dog {
     fearsTriggers: r.fears_triggers,
     goodWithDogs: r.good_with_dogs,
     goodWithPeople: r.good_with_people,
+    goodWithKids: r.good_with_kids ?? null,
     escapeRisk: r.escape_risk,
     eatsThingsOutside: r.eats_things_outside,
     walkPace: r.walk_pace,
@@ -143,7 +145,8 @@ export async function writeHealth(c: Tx, hh: string, d: ReturnType<typeof dogHea
 export async function writeBehavior(c: Tx, hh: string, d: ReturnType<typeof dogBehavior.parse>): Promise<boolean> {
   const r = await c.query(
     `update public.dogs set bite_history = $3, bite_details = $4, reactive_to = $5, leash_behavior = $6, recall = $7, fears_triggers = $8,
-            good_with_dogs = $9, good_with_people = $10, escape_risk = $11, eats_things_outside = $12, walk_pace = $13, treats_allowed = $14
+            good_with_dogs = $9, good_with_people = $10, escape_risk = $11, eats_things_outside = $12, walk_pace = $13, treats_allowed = $14,
+            good_with_kids = coalesce($15, good_with_kids)
       where id = $1 and household_id = $2 and not archived`,
     [
       d.id,
@@ -160,6 +163,7 @@ export async function writeBehavior(c: Tx, hh: string, d: ReturnType<typeof dogB
       d.eatsThingsOutside,
       d.walkPace,
       d.treatsAllowed,
+      d.goodWithKids ?? null,
     ],
   )
   return r.rowCount === 1

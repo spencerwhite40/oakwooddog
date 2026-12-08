@@ -6,6 +6,7 @@ import { env } from './env'
 import { dogList } from './format'
 import { adminAlertAddress, sendMail, type Mail } from './mail'
 import { INTAKE_STEPS } from './owner'
+import { intakePosition } from '@opc/core/schemas'
 import { pushToUser, type PushSender } from './push'
 
 /**
@@ -102,7 +103,7 @@ async function buildEmail(c: Tx, row: OutboxRow, to: Recipient): Promise<{ mail:
     case 'intake_reminder': {
       const done = (await c.query(`select completed_at from public.intake_progress where household_id = $1`, [str(d.household_id) ?? null])).rows[0]
       if (done?.completed_at) return { skip: 'intake finished' }
-      return render('intake_reminder', { firstName, step: num(d.step) ?? 1, steps: INTAKE_STEPS, site: site() })
+      return render('intake_reminder', { firstName, step: intakePosition(num(d.step) ?? 1), steps: INTAKE_STEPS, site: site() })
     }
     case 'receipt': {
       const o = (await c.query(`select * from public.orders where id = $1`, [str(d.order_id) ?? null])).rows[0]

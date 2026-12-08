@@ -7,10 +7,10 @@ import type { Tx } from './db'
  * Booking readiness (WP-2.3, WP-2.4, WP-2.7), worked out on the server from the data itself.
  *
  * intake_progress.completed_at is never trusted: owners can write that row under row-level security. Intake
- * counts as complete when the household has at least one dog, every dog has at least 3 photos, and the
- * owner has accepted the current owner terms (agreement_versions.ownerTerms at or above config
- * legal.ownerTermsVersion). Booking then also needs, for each dog on the visit, a vaccine record and a
- * weight (for its size class); intake does not demand the vaccine record, so this guard enforces it.
+ * counts as complete when the household has at least one dog and the owner has accepted the current
+ * owner terms (agreement_versions.ownerTerms at or above config legal.ownerTermsVersion). Booking then
+ * also needs a weight for each dog on the visit (for its size class). Photos and a vaccine record are
+ * welcome on the dog page but no longer block booking: the owner confirms vaccines on the health step.
  * A visit takes at most 2 dogs, so a household with more than 2 dogs books them on separate visits.
  * This check stands alone and does not depend on the intake module's progress helper.
  */
@@ -48,11 +48,6 @@ type DogRow = { id: string; name: string; size_class: SizeClass | null; photos: 
 
 export function evaluateDog(d: DogRow): DogReadiness {
   const missing: string[] = []
-  if (d.photos < MIN_DOG_PHOTOS) {
-    const need = MIN_DOG_PHOTOS - d.photos
-    missing.push(`${need} more photo${need === 1 ? '' : 's'}`)
-  }
-  if (d.vaccines < 1) missing.push('a vaccine record')
   if (!d.size_class) missing.push('a weight')
   return { id: d.id, name: d.name, sizeClass: d.size_class, photoCount: d.photos, hasVaccineRecord: d.vaccines > 0, ready: missing.length === 0, missing }
 }
@@ -70,12 +65,10 @@ export function evaluateReadiness(input: {
   const dogs = input.dogs.map(evaluateDog)
   const intakeMissing: string[] = []
   if (dogs.length === 0) intakeMissing.push('Add your dog to your profile.')
-  const fewPhotos = dogs.filter((d) => d.photoCount < MIN_DOG_PHOTOS)
-  if (fewPhotos.length) intakeMissing.push(`Add ${MIN_DOG_PHOTOS} photos of ${fewPhotos.map((d) => d.name).join(' and ')}.`)
   if (!input.termsAcceptedAt || (input.termsVersion ?? 0) < input.currentTermsVersion) intakeMissing.push('Accept the current terms on the last step of your profile.')
   const intakeComplete = intakeMissing.length === 0
   const blockers = [...intakeMissing]
-  if (intakeComplete && !dogs.some((d) => d.ready)) blockers.push('Each dog needs a vaccine record before the first walk.')
+  if (intakeComplete && !dogs.some((d) => d.ready)) blockers.push('Add your dog’s weight on the Dogs page.')
   return {
     householdId: input.householdId,
     intakeComplete,

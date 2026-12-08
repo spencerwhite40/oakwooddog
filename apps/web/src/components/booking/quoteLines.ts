@@ -7,7 +7,7 @@ import type { PriceLineVariant } from '@opc/ui'
  */
 export type QuoteLine = { key: string; label: string; cents: number; variant: PriceLineVariant; note?: string }
 
-const SERVICE_NAMES: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in' }
+const SERVICE_NAMES: Record<string, string> = { walk30: '30-minute walk', walk60: '60-minute walk', checkin15: '15-minute check-in', dropin30: 'Drop-in visit', overnight: 'Overnight stay' }
 
 export function serviceName(code: string): string {
   return SERVICE_NAMES[code] ?? code

@@ -258,6 +258,16 @@ export function BehaviorFields({ value: v, onChange, errors: e = {}, idPrefix }:
           options={ynu}
           error={e.goodWithPeople}
         />
+        <RadioGroup
+          id={`${idPrefix}-goodkids`}
+          legend="Good with kids"
+          name={`${idPrefix}-goodkids`}
+          required
+          value={v.goodWithKids}
+          onChange={(x) => onChange({ goodWithKids: x as BehaviorForm['goodWithKids'] })}
+          options={ynu}
+          error={e.goodWithKids}
+        />
       </div>
       <TextArea
         id={`${idPrefix}-fears`}

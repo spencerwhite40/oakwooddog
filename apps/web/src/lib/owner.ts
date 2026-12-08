@@ -1,8 +1,12 @@
 import 'server-only'
+import { INTAKE_FLOW } from '@opc/core/schemas'
 import type { Session } from './auth'
 import { withUser, type Tx } from './db'
+import { walkPhotoUrl } from './walkPhotos'
 
-export const INTAKE_STEPS = 8
+/** Steps in the sign-up wizard; completed counts only those (retired steps may still be stored). */
+export const INTAKE_STEPS = INTAKE_FLOW.length
+export const intakeDoneCount = (completed: readonly number[]) => completed.filter((n) => (INTAKE_FLOW as readonly number[]).includes(n)).length
 
 export type OwnerHome = {
   householdId: string
@@ -20,13 +24,8 @@ export type OwnerHome = {
     serviceName: string
   } | null
   plan: { id: string; status: string; nextChargeOn: string | null; visitsPerWeek: number } | null
-  latestUpdate: {
-    shiftId: string
-    kind: 'halfway' | 'dropoff'
-    note: string
-    photoPath: string
-    at: string
-  } | null
+  /** Photos from recent walks and visits, newest first. */
+  gallery: { shiftId: string; kind: 'halfway' | 'dropoff'; note: string; url: string; at: string; dogNames: string[] }[]
 }
 
 /** The owner's own household (one per owner), read as the owner under row-level security. */
@@ -74,14 +73,15 @@ export async function loadOwnerHome(s: Session): Promise<OwnerHome | null> {
       [h.id],
     )
     const upd = await c.query(
-      `select u.shift_id, u.kind, u.note, u.photo_path, u.submitted_at from public.walk_updates u
-           join public.shifts s on s.id = u.shift_id where s.household_id = $1 order by u.submitted_at desc limit 1`,
+      `select u.shift_id, u.kind, u.note, u.photo_path, u.submitted_at,
+              (select array_agg(d.name order by d.name) from public.dogs d where d.id = any(s.dog_ids)) as dog_names
+         from public.walk_updates u join public.shifts s on s.id = u.shift_id
+        where s.household_id = $1 and u.photo_path is not null order by u.submitted_at desc limit 12`,
       [h.id],
     )
     const i = intake.rows[0]
     const n = next.rows[0]
     const p = plan.rows[0]
-    const u = upd.rows[0]
     return {
       householdId: h.id,
       inServiceArea: h.in_service_area,
@@ -111,15 +111,10 @@ export async function loadOwnerHome(s: Session): Promise<OwnerHome | null> {
             visitsPerWeek: p.visits,
           }
         : null,
-      latestUpdate: u
-        ? {
-            shiftId: u.shift_id,
-            kind: u.kind,
-            note: u.note,
-            photoPath: u.photo_path,
-            at: new Date(u.submitted_at).toISOString(),
-          }
-        : null,
+      gallery: upd.rows.flatMap((u) => {
+        const url = walkPhotoUrl(u.photo_path)
+        return url ? [{ shiftId: u.shift_id, kind: u.kind, note: u.note ?? '', url, at: new Date(u.submitted_at).toISOString(), dogNames: u.dog_names ?? [] }] : []
+      }),
     }
   })
 }

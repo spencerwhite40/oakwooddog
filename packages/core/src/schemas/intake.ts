@@ -8,7 +8,14 @@ import { serviceCodes, type SizeClass } from '@opc/config'
 
 // ---------- limits ----------
 
-export const INTAKE_STEP_COUNT = 8
+/**
+ * The steps the wizard shows, by step id. Ids 3 (photos and records) and 7 (home access) are retired:
+ * photos are optional on the dog page, and home access is asked on the first booking instead.
+ */
+export const INTAKE_FLOW = [1, 2, 4, 5, 6, 8] as const
+export const INTAKE_STEP_COUNT = INTAKE_FLOW.length
+/** 1-based position of a step id in the flow, for "Step 2 of 6". */
+export const intakePosition = (n: number) => Math.max(1, (INTAKE_FLOW as readonly number[]).indexOf(n) + 1)
 /** Dogs a household can keep active. Each visit still takes at most MAX_DOGS_PER_VISIT of them. */
 export const MAX_ACTIVE_DOGS = 4
 export const MAX_DOGS_PER_VISIT = 2
@@ -57,13 +64,13 @@ export const INTAKE_STEPS = [
   { n: 3, key: 'photos', label: 'Photos and records' },
   { n: 4, key: 'health', label: 'Health and care' },
   { n: 5, key: 'behavior', label: 'Behavior' },
-  { n: 6, key: 'walks', label: 'Walk preferences' },
+  { n: 6, key: 'walks', label: 'Routines and preferences' },
   { n: 7, key: 'access', label: 'Home access' },
   { n: 8, key: 'agreements', label: 'Agreements' },
 ] as const
 export type IntakeStepKey = (typeof INTAKE_STEPS)[number]['key']
 /** Steps every active dog must have before the step counts as done. */
-export const PER_DOG_STEPS = [2, 3, 4, 5] as const
+export const PER_DOG_STEPS = [2, 4, 5] as const
 
 // ---------- field helpers ----------
 
@@ -233,6 +240,7 @@ export const dogBehavior = z
     fearsTriggers: opt(1000),
     goodWithDogs: yesNoUnsure,
     goodWithPeople: yesNoUnsure,
+    goodWithKids: yesNoUnsure,
     escapeRisk: z.boolean(),
     eatsThingsOutside: z.boolean(),
     walkPace: opt(60),

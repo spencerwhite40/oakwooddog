@@ -198,6 +198,13 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
                   </Badge>
                 ) : null}
                 {dog.leashBehavior ? <Badge>{LEASH_WORDS[dog.leashBehavior] ?? dog.leashBehavior}</Badge> : null}
+                {dog.goodWithKids === 'no' ? (
+                  <Badge tone="warning" icon={TriangleAlert}>
+                    Not good with kids
+                  </Badge>
+                ) : dog.goodWithKids === 'yes' ? (
+                  <Badge>Good with kids</Badge>
+                ) : null}
               </div>
               {dog.specialInstructions ? <p className="text-body">{dog.specialInstructions}</p> : null}
               {dog.medications ? <p className="text-small">Medications: {dog.medications}</p> : null}

@@ -40,6 +40,8 @@ const LABELS: Record<string, string> = {
   walk30: '30-minute walk',
   walk60: '60-minute walk',
   checkin15: '15-minute check-in',
+  dropin30: 'Pet sitting drop-in visit',
+  overnight: 'Pet sitting overnight stay',
   oneOff: 'one-time price',
   recurring: 'plan price',
   extraDogOneOff: 'second dog, one-time',

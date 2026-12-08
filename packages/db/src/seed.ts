@@ -150,8 +150,8 @@ export async function seed(db: pg.ClientBase, opts: SeedOptions = {}): Promise<S
       )
       const ring = opts.keyring
       await db.query(
-        `insert into public.home_access (household_id, method, lockbox_code_enc, parking_notes, pet_location_in_home, leash_location)
-         values ($1, $2, $3, 'Driveway is fine', 'Kitchen', 'Hook by the back door') on conflict (household_id) do nothing`,
+        `insert into public.home_access (household_id, method, lockbox_code_enc, parking_notes, pet_location_in_home, leash_location, access_set_at)
+         values ($1, $2, $3, 'Driveway is fine', 'Kitchen', 'Hook by the back door', now()) on conflict (household_id) do nothing`,
         [hh, ring ? 'lockbox' : 'owner_home', ring ? encrypt(`00${pad(i)}`, ring) : null],
       )
     }

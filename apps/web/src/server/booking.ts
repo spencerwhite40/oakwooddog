@@ -321,9 +321,9 @@ export type BookingQuote = {
   dogs: DogReadiness[]
 }
 
-type Prepared = { readiness: Readiness; place: HouseholdPlace; dogs: DogReadiness[]; serviceId: string; customerId: string | null; ownerId: string }
+export type Prepared = { readiness: Readiness; place: HouseholdPlace; dogs: DogReadiness[]; serviceId: string; customerId: string | null; ownerId: string }
 
-async function prepare(c: Tx, ownerId: string, service: ServiceCode, dogIds: string[]): Promise<Result<Prepared>> {
+export async function prepare(c: Tx, ownerId: string, service: ServiceCode, dogIds: string[]): Promise<Result<Prepared>> {
   const h = await ownerHousehold(c, ownerId)
   if (!h) return err(ErrorCode.NOT_FOUND, 'We could not find your household.')
   const readiness = (await loadReadiness(c, h.id))!
@@ -595,6 +595,8 @@ export type Confirmation = {
   cardCents: number
   hasHomeAccess: boolean
   receiptUrl: string | null
+  /** Every visit on the order, in order: one for a walk, one per visit or night for a stay. */
+  visits: { id: string; start: string }[]
 }
 
 export async function loadConfirmation(s: Session, orderId: string): Promise<Confirmation | null> {
@@ -610,7 +612,8 @@ export async function loadConfirmation(s: Session, orderId: string): Promise<Con
       )
     ).rows[0]
     const lines = (await c.query(`select description, amount_cents from public.order_lines where order_id = $1 order by created_at, id`, [orderId])).rows
-    const access = (await c.query(`select 1 from public.home_access where household_id = $1`, [o.household_id])).rowCount
+    const access = (await c.query(`select 1 from public.home_access where household_id = $1 and access_set_at is not null`, [o.household_id])).rowCount
+    const visits = (await c.query(`select id, scheduled_start from public.shifts where order_id = $1 order by scheduled_start`, [orderId])).rows
     return {
       orderId,
       shiftId: sh?.id ?? null,
@@ -624,6 +627,7 @@ export async function loadConfirmation(s: Session, orderId: string): Promise<Con
       cardCents: o.card_cents,
       hasHomeAccess: (access ?? 0) > 0,
       receiptUrl: o.receipt_url,
+      visits: visits.map((v) => ({ id: v.id as string, start: new Date(v.scheduled_start).toISOString() })),
     }
   })
 }

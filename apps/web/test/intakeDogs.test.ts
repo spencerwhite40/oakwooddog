@@ -68,9 +68,9 @@ describe('dog profiles (O-08, O-09, P-10)', () => {
     expect(dog).toMatchObject({ breed: 'Beagle', size_class: 'large' })
     expect(await dogSteps(o.hh, id)).toContain(2)
 
-    const behavior = await updateDogSection(o.id, id, 'behavior', { biteHistory: true, reactiveTo: [], leashBehavior: 'loose', recall: 'good', goodWithDogs: 'yes', goodWithPeople: 'yes', escapeRisk: false, eatsThingsOutside: false, treatsAllowed: true })
+    const behavior = await updateDogSection(o.id, id, 'behavior', { biteHistory: true, reactiveTo: [], leashBehavior: 'loose', recall: 'good', goodWithDogs: 'yes', goodWithPeople: 'yes', goodWithKids: 'yes', escapeRisk: false, eatsThingsOutside: false, treatsAllowed: true })
     expect(behavior).toMatchObject({ ok: false, code: 'INVALID_INPUT', errors: { biteDetails: expect.any(String) } })
-    const behaved = await updateDogSection(o.id, id, 'behavior', { biteHistory: false, reactiveTo: ['bikes'], leashBehavior: 'loose', recall: 'good', goodWithDogs: 'yes', goodWithPeople: 'unsure', escapeRisk: false, eatsThingsOutside: false, treatsAllowed: true })
+    const behaved = await updateDogSection(o.id, id, 'behavior', { biteHistory: false, reactiveTo: ['bikes'], leashBehavior: 'loose', recall: 'good', goodWithDogs: 'yes', goodWithPeople: 'unsure', goodWithKids: 'no', escapeRisk: false, eatsThingsOutside: false, treatsAllowed: true })
     expect(behaved.ok).toBe(true)
     expect(await dogSteps(o.hh, id)).toEqual(expect.arrayContaining([2, 5]))
 

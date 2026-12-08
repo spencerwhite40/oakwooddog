@@ -3,16 +3,14 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { Banner, Button, Card, ProgressBar, Stepper } from '@opc/ui'
-import { INTAKE_STEPS, INTAKE_STEP_COUNT } from '@opc/core/schemas'
+import { INTAKE_FLOW, INTAKE_STEPS, INTAKE_STEP_COUNT } from '@opc/core/schemas'
 import type { IntakeData } from '@/server/intake'
 import {
-  AccessStep,
   AgreementsStep,
   BehaviorStep,
   HealthStep,
   HouseholdStep,
   PetsStep,
-  PhotosStep,
   WalksStep,
   areaNotice,
   type StepOk,
@@ -22,23 +20,19 @@ import {
 const STEP_VIEWS: Record<number, (p: StepProps) => ReactNode> = {
   1: HouseholdStep,
   2: PetsStep,
-  3: PhotosStep,
   4: HealthStep,
   5: BehaviorStep,
   6: WalksStep,
-  7: AccessStep,
   8: AgreementsStep,
 }
 
 const INTROS: Record<number, string> = {
   1: 'Who you are, where you live, and who to call in an emergency.',
-  2: 'The basics for each dog. You can add more detail later.',
-  3: 'Photos help your walker know your dog at a glance.',
+  2: 'The basics for each dog.',
   4: 'Vet, vaccines, medications and emergency care.',
-  5: 'How your dog acts on a walk, so we match the right walker.',
-  6: 'How you like walks to go.',
-  7: 'How your walker gets in, and where things are.',
-  8: 'The last step.',
+  5: 'How your dog acts around people, kids and other dogs.',
+  6: 'Feeding, potty and the little things that make the day go well.',
+  8: 'Last step. Then you can book.',
 }
 
 /**
@@ -48,13 +42,15 @@ const INTROS: Record<number, string> = {
  */
 export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHours: number }) {
   const router = useRouter()
-  const [current, setCurrent] = useState(data.progress.completedAt ? 1 : data.progress.step)
+  const flow: readonly number[] = INTAKE_FLOW
+  const [current, setCurrent] = useState(data.progress.completedAt || !flow.includes(data.progress.step) ? 1 : data.progress.step)
+  const pos = flow.indexOf(current)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<{ tone: 'success' | 'info' | 'warning'; text: string } | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const first = useRef(true)
-  const completed = data.progress.completed
-  const meta = INTAKE_STEPS[current - 1]!
+  const completed = data.progress.completed.filter((n) => flow.includes(n))
+  const meta = INTAKE_STEPS.find((x) => x.n === current)!
   const View = STEP_VIEWS[current]!
 
   useEffect(() => {
@@ -68,14 +64,14 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
 
   function onDone(r: StepOk) {
     setNotice(current === 1 ? areaNotice(r.area) : null)
-    if (current === INTAKE_STEP_COUNT) {
+    if (pos === flow.length - 1) {
       if (r.progress.completedAt) {
-        router.push('/app?welcome=done')
+        router.push('/app/book?welcome=1')
         return
       }
       setNotice({ tone: 'warning', text: 'A few steps still need answers. Go to each step without a check mark.' })
-      setCurrent(r.progress.step)
-    } else setCurrent(current + 1)
+      setCurrent(flow.includes(r.progress.step) ? r.progress.step : flow[0]!)
+    } else setCurrent(flow[pos + 1]!)
     router.refresh()
   }
 
@@ -86,19 +82,19 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
         <Stepper
           orientation="vertical"
           label="Profile steps"
-          current={current - 1}
-          steps={INTAKE_STEPS.map((s) => ({ label: s.label, description: completed.includes(s.n) ? 'Done' : undefined }))}
+          current={pos}
+          steps={flow.map((n) => INTAKE_STEPS.find((x) => x.n === n)!).map((s) => ({ label: s.label, description: completed.includes(s.n) ? 'Done' : undefined }))}
         />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col gap-md">
         <div className="md:hidden">
-          <ProgressBar value={completed.length} max={INTAKE_STEP_COUNT} label={`Step ${current} of ${INTAKE_STEP_COUNT}: ${meta.label}`} valueText={`${completed.length} of ${INTAKE_STEP_COUNT} done`} />
+          <ProgressBar value={completed.length} max={INTAKE_STEP_COUNT} label={`Step ${pos + 1} of ${INTAKE_STEP_COUNT}: ${meta.label}`} valueText={`${completed.length} of ${INTAKE_STEP_COUNT} done`} />
         </div>
         {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         <Card as="section" padding="lg" aria-labelledby="step-title" className="flex flex-col gap-md">
           <div className="flex flex-col gap-xs">
             <p className="text-label text-secondary">
-              Step {current} of {INTAKE_STEP_COUNT}
+              Step {pos + 1} of {INTAKE_STEP_COUNT}
               {completed.includes(current) ? ', saved' : ''}
             </p>
             <h2 id="step-title" ref={heading} tabIndex={-1} className="font-serif text-title outline-none">
@@ -109,11 +105,11 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
           <View key={`${current}`} data={data} formId={formId} onDone={onDone} setBusy={setBusy} revealHours={revealHours} />
         </Card>
         <div className="sticky bottom-0 z-20 -mx-md flex items-center justify-between gap-md border-t border-default bg-surface px-md py-sm md:mx-0 md:rounded-card md:border">
-          <Button variant="secondary" disabled={current === 1 || busy} onClick={() => setCurrent(current - 1)}>
+          <Button variant="secondary" disabled={pos === 0 || busy} onClick={() => setCurrent(flow[pos - 1]!)}>
             Back
           </Button>
           <Button type="submit" form={formId} loading={busy} loadingLabel="Saving">
-            {current === INTAKE_STEP_COUNT ? 'Finish' : 'Next'}
+            {pos === flow.length - 1 ? 'Finish and book' : 'Next'}
           </Button>
         </div>
       </div>

@@ -74,6 +74,9 @@ export function sizeRank(s: SizeClass): number {
   return sizeClasses.indexOf(s)
 }
 
+/** Visits longer than this are overnight stays. */
+export const OVERNIGHT_MIN = 240
+
 export function visitInterval(v: Pick<Visit, 'start' | 'durationMin'>): Interval {
   return { start: v.start, end: addMinutes(v.start, v.durationMin) }
 }
@@ -117,7 +120,9 @@ export function walkerIneligibility(
   if (hoursUntil(visit.start, now) < earliest) return 'too_soon'
   const iv = visitInterval(visit)
   if (w.claimed.some((c) => intervalsConflict(c, iv, buffer))) return 'overlap'
-  if ((opts.requireAvailability ?? true) && !availabilityCovers(w.availability, iv, buffer, cfg.timezone)) return 'availability'
+  // An overnight stay runs past any day's window: the sitter only needs to be free to arrive.
+  const needs = visit.durationMin > OVERNIGHT_MIN ? { start: iv.start, end: addMinutes(iv.start, 60) } : iv
+  if ((opts.requireAvailability ?? true) && !availabilityCovers(w.availability, needs, buffer, cfg.timezone)) return 'availability'
   return null
 }
 

@@ -1,19 +1,21 @@
 import 'server-only'
-import { AGREEMENTS, INTAKE_STEP_COUNT, MIN_PHOTOS_PER_DOG, type AgreementKey } from '@opc/core/schemas'
+import { AGREEMENTS, INTAKE_FLOW, type AgreementKey } from '@opc/core/schemas'
 import { getConfig } from '@/lib/config'
 import type { Tx } from '@/lib/db'
 import { loadLegal, type LegalSlug } from '@/lib/legal'
 
 /**
- * intake_progress bookkeeping (WP-2.3). Steps 1, 6 and 7 are household steps, saved when the step is
- * saved. Steps 2, 4 and 5 are per dog (dog_steps), step 3 counts photos live, and step 8 needs every
- * agreement at the current version of its legal page. completed_at is set when all eight are done,
- * and cleared again if something reopens a step (a new dog, a deleted photo, a new terms version).
+ * intake_progress bookkeeping (WP-2.3). Steps 1 and 6 are household steps, saved when the step is
+ * saved. Steps 2, 4 and 5 are per dog (dog_steps), and step 8 needs every agreement at the current
+ * version of its legal page. completed_at is set when every step in INTAKE_FLOW is done, and cleared
+ * again if something reopens a step (a new dog, a new terms version). Steps 3 (photos) and 7 (home
+ * access) are no longer part of sign-up.
  */
 
 export type Progress = { step: number; completed: number[]; completedAt: string | null }
 
-const HOUSEHOLD_STEPS = [1, 6, 7]
+const HOUSEHOLD_STEPS = [1, 6]
+const FLOW: readonly number[] = INTAKE_FLOW
 
 let versionCache: { at: number; value: Record<AgreementKey, number> } | undefined
 
@@ -71,23 +73,16 @@ export async function recomputeProgress(c: Tx, hh: string): Promise<Progress> {
   const row = (
     await c.query(`select completed_steps, dog_steps, agreement_versions, completed_at from public.intake_progress where household_id = $1 for update`, [hh])
   ).rows[0]
-  const dogs = (
-    await c.query(
-      `select d.id, (select count(*)::int from public.dog_files f where f.dog_id = d.id and f.kind = 'photo') as photos
-         from public.dogs d where d.household_id = $1 and not d.archived`,
-      [hh],
-    )
-  ).rows as { id: string; photos: number }[]
+  const dogs = (await c.query(`select d.id from public.dogs d where d.household_id = $1 and not d.archived`, [hh])).rows as { id: string }[]
   const dogSteps = (row.dog_steps ?? {}) as Record<string, number[]>
   const done = new Set<number>((row.completed_steps as number[]).filter((s) => HOUSEHOLD_STEPS.includes(s)))
   if (dogs.length > 0) {
     for (const s of [2, 4, 5]) if (dogs.every((d) => dogSteps[d.id]?.includes(s))) done.add(s)
-    if (dogs.every((d) => d.photos >= MIN_PHOTOS_PER_DOG)) done.add(3)
   }
   if (agreementsCurrent(row.agreement_versions, await agreementVersions())) done.add(8)
   const completed = [...done].sort((a, b) => a - b)
-  const all = completed.length === INTAKE_STEP_COUNT
-  const step = all ? INTAKE_STEP_COUNT : Array.from({ length: INTAKE_STEP_COUNT }, (_, i) => i + 1).find((n) => !done.has(n))!
+  const all = FLOW.every((n) => done.has(n))
+  const step = all ? FLOW[FLOW.length - 1]! : FLOW.find((n) => !done.has(n))!
   const r = await c.query(
     `update public.intake_progress
         set step = $2, completed_steps = $3,

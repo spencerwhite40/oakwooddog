@@ -69,18 +69,12 @@ const behavior = (id: string) => ({
   recall: 'fair',
   goodWithDogs: 'yes',
   goodWithPeople: 'yes',
+  goodWithKids: 'unsure',
   escapeRisk: false,
   eatsThingsOutside: true,
   treatsAllowed: true,
 })
-const access = { method: 'lockbox', secrets: { lockboxCode: '4821' }, leashLocation: 'Hook by the door' }
 const agreements = { service_terms: true, cancellation_policy: true, emergency_vet: true, photo_location: true }
-
-async function addPhotos(hh: string, dogId: string, count = 3) {
-  for (let i = 0; i < count; i++) {
-    await q(`insert into public.dog_files (dog_id, kind, path) values ($1, 'photo', $2)`, [dogId, `${hh}/${dogId}/${crypto.randomUUID()}.jpg`])
-  }
-}
 
 beforeAll(() => {
   delete process.env.MAPBOX_TOKEN
@@ -91,7 +85,7 @@ afterEach(() => {
 })
 
 describe('intake wizard (WP-2.3)', () => {
-  it('completes all eight steps for two dogs, with a resume in the middle', async () => {
+  it('completes the six steps for two dogs, with a resume in the middle', async () => {
     const o = await owner()
     const s1 = await saveIntakeStep(o.id, 1, household)
     expect(s1).toMatchObject({ ok: true, progress: { completed: [1], step: 2 }, area: { kind: 'unknown' } })
@@ -100,7 +94,7 @@ describe('intake wizard (WP-2.3)', () => {
 
     // Leave and come back: the wizard resumes at the first open step with what was saved.
     const resumed = await loadIntake(o.id)
-    expect(resumed?.progress).toMatchObject({ step: 3, completed: [1, 2], completedAt: null })
+    expect(resumed?.progress).toMatchObject({ step: 4, completed: [1, 2], completedAt: null })
     expect(resumed?.household).toMatchObject({ firstName: 'Ann', state: 'OH', phone: '9375550101', area: { kind: 'unknown' } })
     const dogs = resumed!.dogs
     expect(dogs.map((d) => [d.name, d.sizeClass])).toEqual([
@@ -108,12 +102,7 @@ describe('intake wizard (WP-2.3)', () => {
       ['Moose', 'giant'],
     ])
 
-    expect(await saveIntakeStep(o.id, 3, {})).toMatchObject({ ok: false, code: 'PHOTOS_NEEDED' })
-    await addPhotos(o.hh, dogs[0]!.id)
-    await addPhotos(o.hh, dogs[1]!.id, 2)
-    expect(await saveIntakeStep(o.id, 3, {})).toMatchObject({ ok: false, code: 'PHOTOS_NEEDED' })
-    await addPhotos(o.hh, dogs[1]!.id, 1)
-    expect(await saveIntakeStep(o.id, 3, {})).toMatchObject({ ok: true, progress: { completed: [1, 2, 3] } })
+    // Photos and home access are no longer sign-up steps: photos are optional, access is asked at booking.
 
     const emergency = { emergencyVetAuthorized: true, emergencyVetLimitCents: 50000 }
     expect(await saveIntakeStep(o.id, 4, { dogs: dogs.map((d) => health(d.id)), emergency })).toMatchObject({ ok: true })
@@ -127,12 +116,11 @@ describe('intake wizard (WP-2.3)', () => {
         dogs: [{ id: dogs[0]!.id, pottyNotes: 'Goes fast', specialInstructions: 'Wipe paws' }],
       }),
     ).toMatchObject({ ok: true })
-    expect(await saveIntakeStep(o.id, 7, access)).toMatchObject({ ok: true })
 
     // Resume again before the last step.
-    expect((await loadIntake(o.id))?.progress).toMatchObject({ step: 8, completed: [1, 2, 3, 4, 5, 6, 7], completedAt: null })
+    expect((await loadIntake(o.id))?.progress).toMatchObject({ step: 8, completed: [1, 2, 4, 5, 6], completedAt: null })
     const done = await saveIntakeStep(o.id, 8, agreements)
-    expect(done).toMatchObject({ ok: true, progress: { step: 8, completed: [1, 2, 3, 4, 5, 6, 7, 8] } })
+    expect(done).toMatchObject({ ok: true, progress: { step: 8, completed: [1, 2, 4, 5, 6, 8] } })
     expect(done.ok && done.progress.completedAt).toBeTruthy()
 
     const row = (await q(`select * from public.intake_progress where household_id = $1`, [o.hh]))[0]
@@ -144,7 +132,7 @@ describe('intake wizard (WP-2.3)', () => {
     const h = (await q(`select * from public.households where id = $1`, [o.hh]))[0]
     expect(h).toMatchObject({ emergency_vet_authorized: true, emergency_vet_limit_cents: 50000, preferred_service: 'walk30', zip: '45419' })
     const d0 = (await q(`select * from public.dogs where id = $1`, [dogs[0]!.id]))[0]
-    expect(d0).toMatchObject({ vet_name: 'Oakwood Vet', leash_behavior: 'pulls', reactive_to: ['squirrels'], potty_notes: 'Goes fast' })
+    expect(d0).toMatchObject({ vet_name: 'Oakwood Vet', leash_behavior: 'pulls', reactive_to: ['squirrels'], potty_notes: 'Goes fast', good_with_kids: 'unsure' })
     expect((await q(`select other_pets_notes from public.home_access where household_id = $1`, [o.hh]))[0].other_pets_notes).toBe('One cat, stays upstairs')
 
     // O-01 reads the same row: the profile shows as finished.
@@ -183,7 +171,6 @@ describe('intake wizard (WP-2.3)', () => {
       ok: false,
       errors: { 'emergency.emergencyVetLimitCents': expect.any(String) },
     })
-    expect(await saveIntakeStep(o.id, 7, { method: 'door_code' })).toMatchObject({ ok: false, errors: { 'secrets.doorCode': expect.any(String) } })
     expect(await saveIntakeStep(o.id, 8, { ...agreements, emergency_vet: false })).toMatchObject({ ok: false, errors: { emergency_vet: expect.any(String) } })
 
     expect((await loadIntake(o.id))?.progress).toMatchObject({ completed: [2], completedAt: null })
@@ -194,11 +181,9 @@ describe('intake wizard (WP-2.3)', () => {
     await saveIntakeStep(o.id, 1, household)
     await saveIntakeStep(o.id, 2, { dogs: [pet('Biscuit', 18)] })
     const [d] = (await loadIntake(o.id))!.dogs
-    await addPhotos(o.hh, d!.id)
     await saveIntakeStep(o.id, 4, { dogs: [health(d!.id)], emergency: { emergencyVetAuthorized: false, emergencyVetLimitCents: 0 } })
     await saveIntakeStep(o.id, 5, { dogs: [behavior(d!.id)] })
     await saveIntakeStep(o.id, 6, {})
-    await saveIntakeStep(o.id, 7, { method: 'owner_home' })
     const done = await saveIntakeStep(o.id, 8, agreements)
     expect(done.ok && done.progress.completedAt).toBeTruthy()
 
@@ -206,7 +191,7 @@ describe('intake wizard (WP-2.3)', () => {
     expect(added.ok).toBe(true)
     const p = (await loadIntake(o.id))!.progress
     expect(p.completedAt).toBeNull()
-    expect(p.completed).toEqual([1, 6, 7, 8])
+    expect(p.completed).toEqual([1, 6, 8])
     expect((await loadIntake(o.id))!.dogs.find((x) => x.name === 'Pepper')?.sizeClass).toBe('large')
 
     // Archiving the new dog closes the steps again.

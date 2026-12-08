@@ -62,7 +62,7 @@ beforeAll(async () => {
       )
     )[0].id
     await q(
-      `insert into public.walk_updates (shift_id, kind, photo_path, note) values ($1, 'halfway', 'x/y.jpg', 'Happy sniffing')`,
+      `insert into public.walk_updates (shift_id, kind, photo_path, note) values ($1::uuid, 'halfway', $1::text || '/halfway.jpg', 'Happy sniffing')`,
       [shift],
     )
   }
@@ -89,17 +89,17 @@ describe('owner home (WP-2.2)', () => {
       dogCount: 0,
       nextWalk: null,
       plan: null,
-      latestUpdate: null,
+      gallery: [],
       creditCents: 0,
     })
     expect(h?.intake.completedAt).toBeNull()
   })
 
-  it('a complete owner sees the next walk and the latest update', async () => {
+  it('a complete owner sees the next walk and the photo gallery', async () => {
     const h = await loadOwnerHome(complete.session)
     expect(h?.intake.completedAt).not.toBeNull()
     expect(h?.nextWalk).toMatchObject({ dogNames: ['Biscuit'], state: 'open' })
-    expect(h?.latestUpdate).toMatchObject({ kind: 'halfway', note: 'Happy sniffing' })
+    expect(h?.gallery[0]).toMatchObject({ kind: 'halfway', note: 'Happy sniffing', dogNames: ['Biscuit'] })
     expect(h?.plan).toBeNull()
   })
 

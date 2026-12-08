@@ -49,12 +49,38 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
   const dogs = conf?.dogNames.length ? conf.dogNames : (plan?.visits[0]?.dogNames ?? [])
   const minutes = conf?.serviceCode ? cfg.prices[conf.serviceCode].minutes : 30
   const hasHomeAccess = conf?.hasHomeAccess ?? true
+  const stay = conf?.serviceCode === 'dropin30' || conf?.serviceCode === 'overnight'
+  const many = (conf?.visits.length ?? 0) > 1
 
   return (
     <>
-      <h1 className="font-serif text-title">{plan ? 'Your plan is set' : 'You are booked'}</h1>
+      <div className="flex flex-col gap-xs">
+        <h1 className="font-serif text-title">{plan ? 'Your plan is set' : 'You are booked'}</h1>
+        <p className="text-body text-secondary">We sent a receipt to your email. You can change or cancel from your walks page.</p>
+      </div>
 
-      {conf?.start ? (
+      {conf && many ? (
+        <Card className="flex flex-col gap-sm">
+          <p className="text-heading">
+            {conf.serviceName} for {dogList(dogs)}
+          </p>
+          <p className="text-body text-secondary">
+            {conf.visits.length} {conf.serviceCode === 'overnight' ? 'nights' : 'visits'}, {walkWhen(conf.visits[0]!.start)} to {walkWhen(conf.visits.at(-1)!.start)}
+          </p>
+          <ul className="flex flex-col gap-xs">
+            {conf.visits.slice(0, 12).map((v) => (
+              <li key={v.id}>
+                <Link href={`/app/walks/${v.id}`} className="text-body underline">
+                  {walkWhen(v.start)}
+                </Link>
+              </li>
+            ))}
+            {conf.visits.length > 12 ? <li className="text-small text-secondary">and {conf.visits.length - 12} more on your walks page</li> : null}
+          </ul>
+        </Card>
+      ) : null}
+
+      {conf?.start && !many ? (
         <Card className="flex flex-col gap-sm">
           <p className="text-heading">
             {dogList(dogs)}, {walkWhen(conf.start)}
@@ -114,10 +140,10 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
           What happens next
         </h2>
         <ol className="flex list-decimal flex-col gap-xs pl-lg text-body">
-          <li>A walker near you claims the walk. We tell you who it is.</li>
+          <li>We confirm your {stay ? 'sitter' : 'walker'} and tell you who it is.</li>
           <li>The day before, we send a reminder.</li>
-          <li>When the walk starts, you can follow along and get photos.</li>
-          <li>If no walker can take it, we tell you early and credit you in full.</li>
+          <li>{stay ? 'After each visit you get a photo and a note.' : 'When the walk starts, you can follow along and get photos.'}</li>
+          <li>If we cannot make it, we tell you early and credit you in full.</li>
         </ol>
       </section>
 
@@ -126,7 +152,7 @@ export default async function BookedPage({ searchParams }: { searchParams: Promi
           tone="warning"
           title="How will your walker get in?"
           action={
-            <Link href="/welcome" className={buttonClasses('secondary')}>
+            <Link href="/app/household" className={buttonClasses('secondary')}>
               Add home access
             </Link>
           }

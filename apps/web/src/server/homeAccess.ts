@@ -31,6 +31,8 @@ export type HomeAccessView = {
   waterFoodLocation: string | null
   otherPetsNotes: string | null
   accessTestedAt: string | null
+  /** Null until the owner has chosen how the walker gets in (asked on the first booking). */
+  setAt: string | null
   /** False when ACCESS_KEY is missing: saved values cannot be read or written until it is set. */
   keyReady: boolean
 }
@@ -52,7 +54,7 @@ async function readRow(c: Tx, hh: string) {
   return (
     await c.query(
       `select method, ${SECRET_COLS}, parking_notes, pet_location_in_home, leash_location, waste_bags_location, water_food_location,
-              other_pets_notes, access_tested_at from public.home_access where household_id = $1`,
+              other_pets_notes, access_tested_at, access_set_at from public.home_access where household_id = $1`,
       [hh],
     )
   ).rows[0]
@@ -89,6 +91,7 @@ export async function loadHomeAccess(uid: string): Promise<HomeAccessView | null
     waterFoodLocation: r.water_food_location ?? null,
     otherPetsNotes: r.other_pets_notes ?? null,
     accessTestedAt: r.access_tested_at ? new Date(r.access_tested_at).toISOString() : null,
+    setAt: r.access_set_at ? new Date(r.access_set_at).toISOString() : null,
     keyReady: k != null,
   }
 }
@@ -133,9 +136,9 @@ export async function saveHomeAccess(uid: string, input: unknown): Promise<Acces
   await withService((c) =>
     c.query(
       `insert into public.home_access (household_id, method, ${cols.join(', ')}, parking_notes, pet_location_in_home, leash_location,
-                                       waste_bags_location, water_food_location)
-       values ($1, $2, ${cols.map((_, i) => `$${i + 3}`).join(', ')}, $10, $11, $12, $13, $14)
-       on conflict (household_id) do update set method = excluded.method,
+                                       waste_bags_location, water_food_location, access_set_at, access_confirmed_at)
+       values ($1, $2, ${cols.map((_, i) => `$${i + 3}`).join(', ')}, $10, $11, $12, $13, $14, now(), now())
+       on conflict (household_id) do update set method = excluded.method, access_set_at = now(), access_confirmed_at = now(),
          ${cols.map((c) => `${c} = excluded.${c}`).join(', ')},
          parking_notes = excluded.parking_notes, pet_location_in_home = excluded.pet_location_in_home, leash_location = excluded.leash_location,
          waste_bags_location = excluded.waste_bags_location, water_food_location = excluded.water_food_location`,
@@ -178,5 +181,20 @@ export async function revealHomeAccess(uid: string, field: string): Promise<Acce
     const v = (await c.query(`select ${SECRET_ACCESS_COLUMNS[f]} as v from public.home_access where household_id = $1`, [hh])).rows[0]?.v as string | undefined
     await c.query(`select public.write_audit('home_access_view', 'home_access', $1, null, $2, 'owner viewed an access detail')`, [hh, JSON.stringify({ field: f })])
     return { ok: true, data: { value: v ? decrypt(v, k) : null } }
+  })
+}
+
+/** True once the owner has set up home access; every booking needs it. */
+export async function accessIsSet(c: Tx, hh: string): Promise<boolean> {
+  return (await c.query(`select 1 from public.home_access where household_id = $1 and access_set_at is not null`, [hh])).rowCount === 1
+}
+
+/** The owner said, while booking, that the saved access details are still right. */
+export async function confirmAccess(uid: string): Promise<boolean> {
+  const hh = await withUser(uid, householdId)
+  if (!hh) return false
+  return withService(async (c) => {
+    const r = await c.query(`update public.home_access set access_confirmed_at = now() where household_id = $1 and access_set_at is not null`, [hh])
+    return r.rowCount === 1
   })
 }

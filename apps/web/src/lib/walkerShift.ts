@@ -69,6 +69,7 @@ export type DogCard = {
   biteHistory: boolean
   reactiveTo: string[]
   leashBehavior: string | null
+  goodWithKids: 'yes' | 'no' | 'unsure' | null
   specialInstructions: string | null
   medications: string | null
 }
@@ -157,6 +158,7 @@ export async function loadShiftDetail(
           biteHistory: Boolean(d.bite_history),
           reactiveTo: (d.reactive_to as string[]) ?? [],
           leashBehavior: (d.leash_behavior as string) ?? null,
+          goodWithKids: (d.good_with_kids as 'yes' | 'no' | 'unsure') ?? null,
           specialInstructions: (d.special_instructions as string) ?? null,
           medications: (d.medications as string) ?? null,
         })),
