@@ -10,7 +10,7 @@ export default function SignUp() {
       <div className="flex flex-col gap-xs">
         <h1 className="font-serif text-title">Create your account</h1>
         <p className="text-body text-secondary">
-          Five quick fields. Next, you tell us about your dog once, and it is saved for every walk. Have not met us yet?{' '}
+          Five quick fields. Then tell us about your dog once, and we keep it for every visit. New to us?{' '}
           <a href="/meet" className="underline underline-offset-4">
             Request your introduction
           </a>{' '}

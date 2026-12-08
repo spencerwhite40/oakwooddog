@@ -5,6 +5,15 @@ export function siteUrl(): string {
   return (process.env.SITE_URL ?? 'http://localhost:3000').replace(/\/$/, '')
 }
 
+/**
+ * Search engines may index the site only in production. Staging and development copies (the test site)
+ * answer robots.txt with "disallow everything" and mark every page noindex. Tests keep the production rules.
+ */
+export function searchIndexingOpen(): boolean {
+  const e = process.env.APP_ENV
+  return e === 'production' || e === 'test'
+}
+
 /** Every public page the sitemap lists (WP-1.8): the marketing pages in the footer order. */
 export const SITEMAP_PATHS: readonly string[] = PUBLIC_PAGES.map((p) => p.href)
 

@@ -99,7 +99,7 @@ export default async function HowItWorksPage() {
 
       <Section tone="surface" label="What you see live">
         <div className="grid items-center gap-xl md:grid-cols-2">
-          <SitePhoto photo={photos.walks[0]} shape="photo" label="walks" />
+          <SitePhoto photo={photos.walks[0]} shape="photo" label="walks" whenEmpty="desktop" />
           <div className="flex flex-col gap-md">
             <SectionTitle eyebrow="Followed live">During the walk</SectionTitle>
             <p className="max-w-prose text-body">Arrived, walking, halfway, heading home. Each step is timed, and the map shows the route as it is walked.</p>

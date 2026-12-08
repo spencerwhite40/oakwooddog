@@ -34,7 +34,7 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
     )
   }
   return (
-    <form action={f.formAction} onSubmit={f.onSubmit} noValidate className="flex flex-col gap-md" aria-label="Meet and greet request">
+    <form ref={f.formRef} action={f.formAction} onSubmit={f.onSubmit} onInput={f.onInput} onChange={f.onInput} noValidate className="flex flex-col gap-md" aria-label="Introduction request">
       <FormProblem state={f.state} />
       <div className="grid gap-md md:grid-cols-2">
         <TextField label="Your name" name="name" autoComplete="name" required defaultValue={f.value('name')} error={f.error('name')} />
@@ -71,7 +71,7 @@ export function MeetGreetForm({ maxDogs }: { maxDogs: number }) {
       <Honeypot />
       <div className="flex flex-col items-start gap-sm">
         <Button type="submit" variant="primary" size="lg" loading={f.pending}>
-          Request a meet and greet
+          Request my introduction
         </Button>
         <p className="text-small text-secondary">Complimentary. No card needed.</p>
       </div>

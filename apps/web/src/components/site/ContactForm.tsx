@@ -10,7 +10,7 @@ export function ContactForm({ name = '', email = '' }: { name?: string; email?: 
   const f = usePublicForm(contactAction)
   if (f.state.status === 'done') return <FormResult state={f.state} />
   return (
-    <form action={f.formAction} onSubmit={f.onSubmit} noValidate className="flex flex-col gap-md" aria-label="Contact us">
+    <form ref={f.formRef} action={f.formAction} onSubmit={f.onSubmit} onInput={f.onInput} onChange={f.onInput} noValidate className="flex flex-col gap-md" aria-label="Contact us">
       <FormProblem state={f.state} />
       <div className="grid gap-md md:grid-cols-2">
         <TextField label="Your name" name="name" autoComplete="name" required defaultValue={f.value('name', name)} error={f.error('name')} />

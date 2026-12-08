@@ -23,6 +23,7 @@ export function SitePhoto({
   priority = false,
   sizes = '(min-width: 768px) 50vw, 100vw',
   label,
+  whenEmpty = 'plate',
 }: {
   photo: Photo | null | undefined
   shape?: Shape
@@ -31,9 +32,15 @@ export function SitePhoto({
   sizes?: string
   /** What the empty frame is for, shown only outside production. */
   label?: string
+  /**
+   * Without a photo: 'plate' keeps the navy crest plate, 'desktop' keeps it on wide screens only (on a
+   * phone a tall empty plate would fill the screen), and 'hide' leaves nothing, so the text stands alone.
+   */
+  whenEmpty?: 'plate' | 'desktop' | 'hide'
 }) {
+  if (!photo && whenEmpty === 'hide') return null
   return (
-    <figure className={cx('relative m-0 overflow-hidden bg-inverse', shapeClass[shape], className)}>
+    <figure className={cx('relative m-0 overflow-hidden bg-inverse', shapeClass[shape], !photo && whenEmpty === 'desktop' && 'max-md:hidden', className)}>
       {photo ? (
         // Our own route serves the resized original; next/image would only re-encode it.
         // eslint-disable-next-line @next/next/no-img-element

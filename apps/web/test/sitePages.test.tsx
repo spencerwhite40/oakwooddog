@@ -88,6 +88,24 @@ describe('sitemap and robots (WP-1.8)', () => {
     expect(blocked('/walkers')).toBe(false)
     expect(r.sitemap).toMatch(/\/sitemap\.xml$/)
   })
+
+  it('a staging or development copy closes itself to search engines', () => {
+    const was = process.env.APP_ENV
+    try {
+      for (const e of ['staging', 'development']) {
+        process.env.APP_ENV = e
+        const r = robots()
+        const rules = Array.isArray(r.rules) ? r.rules[0]! : r.rules
+        expect(rules.disallow, e).toBe('/')
+        expect(r.sitemap, e).toBeUndefined()
+      }
+      process.env.APP_ENV = 'production'
+      const prod = robots()
+      expect((Array.isArray(prod.rules) ? prod.rules[0]! : prod.rules).allow).toBe('/')
+    } finally {
+      process.env.APP_ENV = was
+    }
+  })
 })
 
 describe('every public page (WP-1.2, WP-1.9)', () => {

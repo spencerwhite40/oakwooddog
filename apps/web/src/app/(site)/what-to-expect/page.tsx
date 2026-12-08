@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Card } from '@opc/ui'
+import { Card, cx } from '@opc/ui'
 import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
 import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
@@ -51,7 +51,7 @@ export default async function WhatToExpectPage() {
       <Section tone="surface" label="In the app" id="after">
         <SectionTitle>What you see in the app</SectionTitle>
         <div className="grid items-center gap-lg md:grid-cols-2">
-          <div className="grid grid-cols-2 gap-sm">
+          <div className={cx('grid grid-cols-2 gap-sm', !photos.walks[0] && !photos.visits[0] && 'max-md:hidden')}>
             <SitePhoto photo={photos.walks[0]} shape="portrait" label="walks" />
             <SitePhoto photo={photos.walks[1] ?? photos.visits[0]} shape="portrait" label="home again" />
           </div>
