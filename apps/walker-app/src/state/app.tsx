@@ -34,10 +34,11 @@ type AppState = {
 
 const Ctx = createContext<AppState | null>(null)
 
-function baseUrl() {
+/** The website this build talks to (set per build in eas.json), without a trailing slash. */
+export function baseUrl() {
   const fromEnv = process.env.EXPO_PUBLIC_API_BASE_URL
   const extra = Constants.expoConfig?.extra as { apiBaseUrl?: string } | undefined
-  return fromEnv || extra?.apiBaseUrl || 'http://localhost:3000'
+  return (fromEnv || extra?.apiBaseUrl || 'http://localhost:3000').replace(/\/$/, '')
 }
 
 function build(demo: boolean) {

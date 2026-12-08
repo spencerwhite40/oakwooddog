@@ -17,6 +17,12 @@ let session: WalkSession | null = null
 let runner: QueueRunner | null = null
 let prompts: Prompt[] = []
 let stopWatch: (() => void) | null = null
+/**
+ * Whether the phone is recording the route: 'off' before arrival or in demo mode, 'on' once tracking
+ * runs, 'failed' when the phone refused (location off or denied), so the walk screen can say so.
+ */
+export type Tracking = 'off' | 'on' | 'failed'
+let tracking: Tracking = 'off'
 /** Demo mode drives the walk with buttons and Simulate arrival only: no GPS. */
 let nativeOn = true
 const subs = new Set<() => void>()
@@ -32,12 +38,32 @@ async function phaseChanged() {
   if (session.machine.phase === 'arrived' || session.machine.phase === 'walking' || session.machine.phase === 'returned') {
     stopWatch?.()
     stopWatch = null
-    await startTracking().catch(() => {})
+    const ok = await startTracking().catch(() => false)
+    if (tracking !== (ok ? 'on' : 'failed')) {
+      tracking = ok ? 'on' : 'failed'
+      emit()
+    }
   }
 }
 
-onLocation((r) => {
+/** Try the recording again, after the walker fixed their location settings. */
+export async function retryTracking() {
+  tracking = 'off'
+  await phaseChanged()
+  emit()
+}
+
+function take(r: Parameters<typeof onReading>[1]) {
   if (!session) return
+  const x = onReading(session, r, cfg)
+  session = x.session
+  if (x.prompts.length) prompts = [...new Set([...prompts, ...x.prompts])]
+  void send(x.out)
+}
+
+onLocation((r) => {
+  // No walk loaded yet (the phone relaunched the app in the background): the reading is kept for later.
+  if (!session) return false
   const x = onReading(session, r, cfg)
   const before = session.machine.phase
   session = x.session
@@ -45,6 +71,7 @@ onLocation((r) => {
   void send(x.out)
   if (session.machine.phase !== before) void phaseChanged()
   emit()
+  return true
 })
 
 export async function beginWalk(d: MyShiftDetailView, q: QueueRunner, opts: { native: boolean; rebuild?: boolean } = { native: true }) {
@@ -62,28 +89,22 @@ export async function beginWalk(d: MyShiftDetailView, q: QueueRunner, opts: { na
       routeChosen: Boolean(d.walk.routeOptionId || d.walk.ownRoute),
     })
     prompts = []
+    tracking = 'off'
     await setSetting('activeShift', d.id).catch(() => {})
   }
-  // Readings the phone took while the app was closed (phone locked, app swept away) go in first.
-  if (opts.native) {
-    for (const r of await takeStashedReadings()) {
-      const x = onReading(session, r, cfg)
-      session = x.session
-      void send(x.out)
-    }
-  }
+  // Readings the phone took before the walk was loaded go in first, oldest first.
+  if (opts.native) for (const r of await takeStashedReadings()) take(r)
   if (!nativeOn) {
     emit()
     return
   }
   if (session.machine.phase === 'approaching' && !stopWatch) {
     stopWatch = await watchForeground((r) => {
-      if (!session) return
-      const x = onReading(session, r, cfg)
-      session = x.session
-      void send(x.out)
+      if (!session) return false
+      take(r)
       if (session.machine.phase !== 'approaching') void phaseChanged()
       emit()
+      return true
     }).catch(() => null)
   } else await phaseChanged()
   emit()
@@ -116,6 +137,7 @@ export function halfwayQueued() {
 
 /** Drop-off, owner no-show or sign out: last points go up, tracking stops. */
 export async function endWalk() {
+  if (session) await setSetting(`walk:${session.shiftId}`, null).catch(() => {})
   if (session) {
     const f = flushPoints(session, new Date())
     session = f.session
@@ -127,6 +149,7 @@ export async function endWalk() {
   await takeStashedReadings().catch(() => [])
   session = null
   prompts = []
+  tracking = 'off'
   await setSetting('activeShift', null).catch(() => {})
   emit()
 }
@@ -138,5 +161,5 @@ export function useWalkSession() {
     subs.add(f)
     return () => void subs.delete(f)
   }, [])
-  return { session, prompts }
+  return { session, prompts, tracking }
 }

@@ -1,13 +1,6 @@
-// Metro in a pnpm monorepo: watch the workspace packages and resolve from both node_modules folders.
+// Metro in the pnpm monorepo. Expo's default config already watches the workspace and resolves packages
+// from both node_modules folders. The old manual overrides turned off normal lookup, which hid
+// expo-router's own dependencies (such as @expo/metro-runtime) under pnpm and broke the iOS bundle.
 const { getDefaultConfig } = require('expo/metro-config')
-const path = require('path')
 
-const projectRoot = __dirname
-const workspaceRoot = path.resolve(projectRoot, '../..')
-const config = getDefaultConfig(projectRoot)
-
-config.watchFolders = [workspaceRoot]
-config.resolver.nodeModulesPaths = [path.resolve(projectRoot, 'node_modules'), path.resolve(workspaceRoot, 'node_modules')]
-config.resolver.disableHierarchicalLookup = true
-
-module.exports = config
+module.exports = getDefaultConfig(__dirname)

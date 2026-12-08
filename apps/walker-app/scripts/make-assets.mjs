@@ -1,70 +1,53 @@
 #!/usr/bin/env node
 /**
- * Placeholder app icon and splash, drawn without any image tools: a navy square with a gold paw-like
- * mark (icon), and the page color with the same mark (splash). Colors are the design tokens'
- * bgInverse, accent and bgPage. Replace with the brand artwork before the store submission.
+ * The app icon and splash, drawn from the website's crest (apps/web/src/app/icon.svg) so the phone app
+ * and the site carry the same mark.
+ *
+ *   icon.png    1024x1024, full-bleed navy, no transparency (iOS rounds the corners itself and rejects
+ *               icons with an alpha channel)
+ *   splash.png  1024x1024, the crest on ivory; app.json centres it on the same ivory
+ *
+ * Renders with the Chromium that Playwright uses, then strips the alpha channel with ImageMagick when
+ * it is installed.
  *
  *   node scripts/make-assets.mjs
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { deflateSync } from 'node:zlib'
-import { colors } from '../../../packages/design-tokens/src/generated/native.ts'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, '..', 'assets')
-mkdirSync(out, { recursive: true })
+const crest = readFileSync(join(here, '..', '..', 'web', 'src', 'app', 'icon.svg'), 'utf8')
+const { chromium } = createRequire(import.meta.url)('playwright')
 
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const NAVY = '#172648'
+const IVORY = '#FBF8F1'
+// The crest's inner artwork, without its rounded navy tile.
+const art = crest.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '').replace(/<rect width="48" height="48" rx="11" fill="#172648"\/>/, '')
 
-const CRC = new Uint32Array(256).map((_, n) => {
-  let c = n
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
-  return c >>> 0
-})
-function crc32(buf) {
-  let c = 0xffffffff
-  for (const b of buf) c = CRC[(c ^ b) & 0xff] ^ (c >>> 8)
-  return (c ^ 0xffffffff) >>> 0
-}
-function chunk(type, data) {
-  const len = Buffer.alloc(4)
-  len.writeUInt32BE(data.length)
-  const td = Buffer.concat([Buffer.from(type), data])
-  const crc = Buffer.alloc(4)
-  crc.writeUInt32BE(crc32(td))
-  return Buffer.concat([len, td, crc])
-}
+const page = (bg, scale) => `<!doctype html><html><body style="margin:0;background:${bg}">
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 48 48">
+<rect width="48" height="48" fill="${bg}"/>
+<g transform="translate(24 24) scale(${scale}) translate(-24 -24)">${art}</g>
+</svg></body></html>`
 
-function png(size, bg, fg) {
-  const raw = Buffer.alloc((size * 3 + 1) * size)
-  const c = size / 2
-  // One big pad and four toes.
-  const blobs = [
-    { x: c, y: c * 1.22, r: size * 0.19 },
-    { x: c * 0.56, y: c * 0.8, r: size * 0.072 },
-    { x: c * 0.8, y: c * 0.54, r: size * 0.072 },
-    { x: c * 1.2, y: c * 0.54, r: size * 0.072 },
-    { x: c * 1.44, y: c * 0.8, r: size * 0.072 },
-  ]
-  for (let y = 0; y < size; y++) {
-    const row = y * (size * 3 + 1)
-    raw[row] = 0
-    for (let x = 0; x < size; x++) {
-      const hit = blobs.some((b) => (x - b.x) ** 2 + (y - b.y) ** 2 <= b.r ** 2)
-      const [r, g, b] = hit ? fg : bg
-      raw.set([r, g, b], row + 1 + x * 3)
-    }
+const browser = await chromium.launch()
+const p = await browser.newPage({ viewport: { width: 1024, height: 1024 }, deviceScaleFactor: 1 })
+async function shot(file, bg, scale) {
+  await p.setContent(page(bg, scale))
+  await p.screenshot({ path: join(out, file), omitBackground: false })
+  try {
+    execFileSync('convert', [join(out, file), '-background', bg, '-alpha', 'remove', '-alpha', 'off', join(out, file)])
+  } catch {
+    // No ImageMagick: the screenshot is already opaque.
   }
-  const ihdr = Buffer.alloc(13)
-  ihdr.writeUInt32BE(size, 0)
-  ihdr.writeUInt32BE(size, 4)
-  ihdr[8] = 8
-  ihdr[9] = 2
-  return Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
 }
-
-writeFileSync(join(out, 'icon.png'), png(1024, rgb(colors.bgInverse), rgb(colors.accent)))
-writeFileSync(join(out, 'splash.png'), png(1024, rgb(colors.bgPage), rgb(colors.bgInverse)))
+// The icon crest sits inside the iOS safe area (about 80% of the tile).
+await shot('icon.png', NAVY, 0.8)
+// The splash crest on ivory: the gold rings read as a quiet frame.
+await shot('splash.png', IVORY, 0.42)
+await browser.close()
 console.log('wrote assets/icon.png and assets/splash.png')

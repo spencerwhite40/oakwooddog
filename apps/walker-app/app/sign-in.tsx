@@ -1,7 +1,8 @@
 import { useState } from 'react'
+import { Linking } from 'react-native'
 import { router } from 'expo-router'
 import { signInBody } from '@opc/core'
-import { useApp } from '@/state/app'
+import { baseUrl, useApp } from '@/state/app'
 import { Banner, Body, Button, Field, Screen, Small, Stack, Title } from '@/ui/kit'
 
 /** W-01 sign in. Walkers use the account they applied with on the website. */
@@ -41,8 +42,10 @@ export default function SignIn() {
         <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="username" error={errors.email} />
         <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" textContentType="password" error={errors.password} onSubmitEditing={submit} />
         <Button big label="Sign in" busy={busy} onPress={submit} />
+        <Button kind="quiet" label="Forgot your password?" onPress={() => void Linking.openURL(`${baseUrl()}/forgot`)} hint="Opens the website to set a new one" />
         <Small>New here? Apply on the Oakwood Pet Care website first. We review every walker before the first walk.</Small>
         <Button kind="secondary" label="Look around in demo mode" onPress={() => router.push('/demo')} hint="Sample walks only. No real money." />
+        <Small>{`Signs in to ${baseUrl().replace(/^https?:\/\//, '')}`}</Small>
       </Stack>
     </Screen>
   )

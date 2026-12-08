@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AppState, Linking } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import {
   describeRoute,
@@ -17,10 +18,12 @@ import {
   type ShiftState,
   type WalkPhase,
 } from '@opc/core'
-import type { PhotoSource } from '@/lib/api'
+import type { PhotoSource, ShiftDetail } from '@/lib/api'
 import { newKey } from '@/lib/queue'
 import { useApp } from '@/state/app'
-import { beginWalk, endWalk, halfwayQueued, pickedRoute, press, useWalkSession } from '@/state/walk'
+import { locationStatus, type LocationStatus } from '@/native/location'
+import { getSetting, setSetting } from '@/native/storage'
+import { beginWalk, endWalk, halfwayQueued, pickedRoute, press, retryTracking, useWalkSession } from '@/state/walk'
 import { money } from '@/ui/format'
 import { Banner, Body, Button, Card, Chip, Field, Heading, Label, Loading, Price, Row, Screen, Small, Stack, Steps, Title } from '@/ui/kit'
 import { PhotoTaker } from '@/ui/PhotoTaker'
@@ -47,7 +50,8 @@ const DEMO_HALFWAY_AFTER_MS = 60_000
 export default function ActiveWalk() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { api, runner, queue, me } = useApp()
-  const { session, prompts } = useWalkSession()
+  const { session, prompts, tracking } = useWalkSession()
+  const [loc, setLoc] = useState<LocationStatus | null>(null)
   const now = useNow()
   const [d, setD] = useState<MyShiftDetailView | null>(null)
   const [terms, setTerms] = useState<{ bonusCents: number; feePct: number; waitEndsAt: string } | null>(null)
@@ -65,13 +69,30 @@ export default function ActiveWalk() {
 
   async function load(rebuild = false) {
     const r = await api.shift(id)
-    if (!r.body.ok || r.body.data.kind !== 'mine') {
+    let x: (MyShiftDetailView & Pick<ShiftDetail, 'ownerNoShow'>) | null = null
+    if (r.body.ok && r.body.data.kind === 'mine') {
+      x = r.body.data
+      // Kept on the phone so the walk opens again with no signal (the app restarted mid-walk).
+      if (api.mode === 'live') await setSetting(`walk:${id}`, JSON.stringify(x)).catch(() => {})
+    } else if (r.status === 0) {
+      const saved = await getSetting(`walk:${id}`).catch(() => null)
+      if (saved) x = JSON.parse(saved) as typeof x
+    }
+    // The walk already ended or moved on (finished, cancelled, no longer this walker's): stop any
+    // recording and go back to Today. A lost connection is not that: the walk carries on.
+    const over = x ? ['complete', 'cancelled', 'no_show', 'open'].includes(x.state) : r.status >= 400 && r.status < 500
+    if (over) {
+      if ((await getSetting('activeShift').catch(() => null)) === id) await endWalk()
+      await setSetting(`walk:${id}`, null).catch(() => {})
+      router.replace('/today')
+      return
+    }
+    if (!x) {
       setErr(r.body.ok ? 'This walk is not yours.' : r.body.message)
       return
     }
-    const x = r.body.data
     setD(x)
-    setTerms(r.body.data.ownerNoShow ?? null)
+    setTerms(x.ownerNoShow ?? null)
     setPicked(x.walk.ownRoute ? 'own' : x.walk.routeOptionId)
     await beginWalk(x, runner, { native: api.mode === 'live', rebuild })
   }
@@ -83,6 +104,18 @@ export default function ActiveWalk() {
   useEffect(() => {
     void api.routes(id).then((r) => r.body.ok && setRoutes(r.body.data.routes))
   }, [api, id])
+  // Location settings, checked again whenever the walker comes back from the phone's Settings app.
+  useEffect(() => {
+    if (api.mode !== 'live') return
+    const check = () => void locationStatus().then(setLoc).catch(() => {})
+    check()
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return
+      check()
+      if (tracking === 'failed') void retryTracking()
+    })
+    return () => sub.remove()
+  }, [api, tracking])
 
   if (err) return <Screen><Banner tone="danger">{err}</Banner></Screen>
   if (!d || !session || session.shiftId !== id) return <Loading />
@@ -162,6 +195,25 @@ export default function ActiveWalk() {
       <Stack>
         <Steps index={stage.index} total={stage.total} label={stage.label} />
         <Body muted>{stage.hint}</Body>
+        {tracking === 'failed' || loc?.permission === 'denied' || loc?.servicesOn === false ? (
+          <Card>
+            <Banner tone="danger">
+              {loc?.servicesOn === false
+                ? 'Location Services are off on this phone, so this walk is not being recorded. Turn them on in Settings, Privacy & Security, Location Services.'
+                : 'This walk is not being recorded because location is off for this app. Turn it on, then come back here.'}
+            </Banner>
+            <Button label="Open Settings" onPress={() => void Linking.openSettings()} hint="Location: choose Always, with Precise Location on" />
+          </Card>
+        ) : loc?.permission === 'foreground_only' && api.mode === 'live' ? (
+          <Banner tone="warning">Location is set to While Using the App. The walk still records with the screen locked, but choose Always in Settings so it carries on if the phone closes the app.</Banner>
+        ) : null}
+        {loc && !loc.precise && loc.permission !== 'denied' ? (
+          <Card>
+            <Banner tone="warning">Precise Location is off, so the map the owner sees will be rough. Turn on Precise Location for this app in Settings.</Banner>
+            <Button kind="secondary" label="Open Settings" onPress={() => void Linking.openSettings()} />
+          </Card>
+        ) : null}
+        {tracking === 'on' ? <Small>Recording the walk. You can lock the phone and pocket it. Do not swipe the app closed until drop-off.</Small> : null}
         {pending ? <Small>{`${pending} step${pending === 1 ? '' : 's'} waiting for signal. Keep going, they will send.`}</Small> : null}
         {prompts.includes('pick_route') ? <Banner tone="warning">You left the house. Pick a route so the owner knows where you are headed.</Banner> : null}
         {prompts.includes('halfway_needed') ? <Banner tone="warning">You are back early. Send the halfway update first, then head home.</Banner> : null}

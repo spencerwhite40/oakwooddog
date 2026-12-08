@@ -1,6 +1,7 @@
 import * as Location from 'expo-location'
 import * as TaskManager from 'expo-task-manager'
 import type { Reading } from '@opc/core'
+import { deliver } from '@/lib/deliver'
 import { getSetting, setSetting } from './storage'
 
 /**
@@ -8,13 +9,15 @@ import { getSetting, setSetting } from './storage'
  * when the walk reaches the house, stopTracking at drop-off, an owner no-show or sign out. The task hands
  * each reading to the walk session, which decides what to record and queue.
  *
- * The sampling follows the spec: every 10 seconds or 10 metres, high accuracy, with the Android
- * foreground service notification the store requires for background location.
+ * The sampling follows the spec: every 10 seconds or 10 metres, high accuracy. On iPhone the blue
+ * location pill shows while it records; on Android, the foreground service notification the store
+ * requires. The task is defined in index.ts's first import, so a background relaunch finds it.
  */
 
 export const LOCATION_TASK = 'opc-walk-location'
 
-type Listener = (r: Reading & { speedMps: number | null }) => void
+/** Returns true when the reading was used. A reading nobody used is kept on the phone for the walk to replay. */
+type Listener = (r: Reading & { speedMps: number | null }) => boolean | void
 const listeners = new Set<Listener>()
 
 export function onLocation(fn: Listener) {
@@ -34,13 +37,10 @@ function toReading(l: Location.LocationObject): Reading & { speedMps: number | n
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(LOCATION_TASK, async ({ data, error }) => {
   if (error || !data) return
-  // The phone may have closed the app mid-walk and woken it just for this reading: nothing is listening
-  // yet, so keep the readings on the phone. The walk replays them when it is opened again.
-  if (!listeners.size) {
-    await stashReadings(data.locations.map(toReading)).catch(() => {})
-    return
-  }
-  for (const l of data.locations) for (const fn of listeners) fn(toReading(l))
+  // The phone may have relaunched the app in the background just for these readings, before the walk
+  // screen has loaded the walk: keep what nobody used on the phone. The walk replays it when it loads.
+  const left = deliver(data.locations.map(toReading), listeners)
+  if (left.length) await stashReadings(left).catch(() => {})
 })
 
 const STASH = 'stashedReadings'
@@ -66,6 +66,24 @@ export async function takeStashedReadings(): Promise<(Reading & { speedMps: numb
 
 export type PermissionState = 'granted' | 'foreground_only' | 'denied' | 'undetermined'
 
+/** Everything the walk needs from the phone's location settings, for the explainer and the walk screen. */
+export type LocationStatus = {
+  permission: PermissionState
+  /** iPhone "Precise Location". Off means readings can be a few hundred metres out. */
+  precise: boolean
+  /** Location Services switched on for the whole phone. */
+  servicesOn: boolean
+}
+
+export async function locationStatus(): Promise<LocationStatus> {
+  const [permission, fg, servicesOn] = await Promise.all([
+    locationPermission(),
+    Location.getForegroundPermissionsAsync(),
+    Location.hasServicesEnabledAsync().catch(() => true),
+  ])
+  return { permission, precise: fg.ios?.accuracy !== 'reduced' && fg.android?.accuracy !== 'coarse', servicesOn }
+}
+
 export async function locationPermission(): Promise<PermissionState> {
   const fg = await Location.getForegroundPermissionsAsync()
   if (fg.status === 'undetermined') return 'undetermined'
@@ -88,8 +106,14 @@ export async function watchForeground(fn: Listener) {
   return () => sub.remove()
 }
 
-export async function startTracking() {
-  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) return
+/**
+ * Starts the background recording. iPhone: "Fitness" tells iOS this is someone on foot, updates never
+ * pause on their own (a dog stopping to sniff is not the end of the walk), and the blue location pill
+ * shows while it runs. Returns false when the phone refused, so the walk screen can say so.
+ */
+export async function startTracking(): Promise<boolean> {
+  if (await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) return true
+  if ((await locationPermission()) === 'denied') return false
   await Location.startLocationUpdatesAsync(LOCATION_TASK, {
     accuracy: Location.Accuracy.High,
     timeInterval: 10_000,
@@ -97,11 +121,18 @@ export async function startTracking() {
     pausesUpdatesAutomatically: false,
     activityType: Location.ActivityType.Fitness,
     showsBackgroundLocationIndicator: true,
+    // Readings arrive as they are taken (no batching), so the owner's live map stays current.
+    deferredUpdatesInterval: 0,
     foregroundService: {
       notificationTitle: 'Walk in progress',
       notificationBody: 'Oakwood Pet Care is recording this walk for the owner.',
     },
   })
+  return true
+}
+
+export async function isTracking(): Promise<boolean> {
+  return Location.hasStartedLocationUpdatesAsync(LOCATION_TASK).catch(() => false)
 }
 
 export async function stopTracking() {

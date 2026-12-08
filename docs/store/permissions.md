@@ -10,6 +10,10 @@ The strings the phone shows, and the reasons we give the stores. The strings in 
 
 > Oakwood Pet Care keeps recording the walk route while your phone is locked or in your pocket. It only records between arriving at the home and dropping the dog off.
 
+## Precise location (iPhone, shown only if Precise Location was turned off)
+
+> Oakwood Pet Care needs your precise location to draw the walk route accurately for the dog's owner.
+
 ## Camera
 
 > Oakwood Pet Care uses the camera for the halfway and drop-off photos the owner sees.
@@ -22,7 +26,7 @@ No usage string on iOS. The system prompt appears once after sign-in (never in d
 
 For Apple's review notes and Google Play's background location declaration:
 
-Walkers put the phone in a pocket for the whole walk, often 30 to 60 minutes. The owner is shown the route the dog was walked, and the walk's distance and time are recorded for the owner and the office, so the app must keep recording while the screen is off. Recording starts only when the walker arrives at the client's home (by geofence, or by tapping Arrived) and stops when they drop the dog off. Outside an active walk the app does not read location in the background. On Android a foreground service notification ("Walk in progress") shows the whole time.
+Walkers put the phone in a pocket for the whole walk, often 30 to 60 minutes. The owner is shown the route the dog was walked, and the walk's distance and time are recorded for the owner and the office, so the app must keep recording while the screen is off. Recording starts only when the walker arrives at the client's home (by geofence, or by tapping Arrived) and stops when they drop the dog off. Outside an active walk the app does not read location in the background. On iPhone the blue location indicator shows the whole time it records; on Android a foreground service notification ("Walk in progress") does.
 
 The app explains this on its own screen (P-16) before any system prompt, then asks for "while using" first and "always" right after. A walker who says no can still walk with the app open, or tap the buttons by hand.
 

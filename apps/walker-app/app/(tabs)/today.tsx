@@ -1,7 +1,9 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { AppState } from 'react-native'
 import type { OfferView } from '@opc/core'
 import { router, useFocusEffect } from 'expo-router'
 import { DEMO_BANNER } from '@/lib/demoApi'
+import { locationStatus, type LocationStatus } from '@/native/location'
 import { newKey } from '@/lib/queue'
 import { useApp, useLoad } from '@/state/app'
 import { MyShiftCard, ShiftCard } from '@/ui/cards'
@@ -29,6 +31,7 @@ export default function Today() {
         {api.mode === 'demo' ? <Banner tone="warning">{DEMO_BANNER}</Banner> : null}
         {!online ? <Banner tone="warning">{`You are offline. ${queue.items.length ? `${queue.items.length} steps will send when you are back online.` : 'We will catch up when you are back online.'}`}</Banner> : null}
         <Title>{data.greetingName ? `Hi, ${data.greetingName}` : 'Today'}</Title>
+        {api.mode === 'live' ? <LocationCheck /> : null}
         {data.holds.length ? <Banner tone="warning">{`Weather hold until ${when(data.holds[0]!.endsAt)}. ${data.holds[0]!.reason}`}</Banner> : null}
         {data.standing.deactivated ? (
           <Banner tone="danger">Your account is paused after missed walks. Contact the office.</Banner>
@@ -83,6 +86,37 @@ export default function Today() {
         )}
       </Stack>
     </Screen>
+  )
+}
+
+/**
+ * Before the first walk of the day: is the phone set to record a walk with the screen locked? Shown only
+ * when something needs changing, and checked again whenever the app comes back to the front.
+ */
+function LocationCheck() {
+  const [st, setSt] = useState<LocationStatus | null>(null)
+  useEffect(() => {
+    const check = () => void locationStatus().then(setSt).catch(() => {})
+    check()
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check())
+    return () => sub.remove()
+  }, [])
+  if (!st || (st.permission === 'granted' && st.precise && st.servicesOn)) return null
+  const what =
+    st.servicesOn === false
+      ? 'Location Services are off on this phone.'
+      : st.permission === 'undetermined'
+        ? 'Location is not set up yet.'
+        : st.permission === 'denied'
+          ? 'Location is off for this app.'
+          : st.permission === 'foreground_only'
+            ? 'Location is only on while the app is open.'
+            : 'Precise Location is off.'
+  return (
+    <Card>
+      <Banner tone="warning">{`${what} Walks will not record properly with the phone locked until this is fixed.`}</Banner>
+      <Button label="Set up location" onPress={() => router.push('/permissions/location')} />
+    </Card>
   )
 }
 

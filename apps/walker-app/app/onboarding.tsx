@@ -1,8 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Linking } from 'react-native'
-import Constants from 'expo-constants'
 import { router, useFocusEffect } from 'expo-router'
-import { useApp } from '@/state/app'
+import { baseUrl, useApp } from '@/state/app'
 import { Banner, Body, Button, Card, Heading, Row, Screen, Small, Stack, Title } from '@/ui/kit'
 
 /**
@@ -19,7 +18,7 @@ export default function Onboarding() {
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []),
   )
-  const web = (process.env.EXPO_PUBLIC_API_BASE_URL || (Constants.expoConfig?.extra as { apiBaseUrl?: string } | undefined)?.apiBaseUrl || '').replace(/\/$/, '')
+  const web = baseUrl()
   if (!me) return null
 
   return (

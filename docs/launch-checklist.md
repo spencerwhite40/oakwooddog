@@ -60,10 +60,12 @@ Jobs that run every minute or every few minutes need a host plan that allows tha
 
 ## 6. Walker phone app
 
-1. Create the Expo project (`npx eas init` in `apps/walker-app`), which adds the project id to `app.json`. Push registration is skipped until it exists.
-2. In `apps/walker-app/eas.json`, replace the two `.example` addresses with your staging and production site addresses.
-3. Build with `eas build --profile preview`, install it on a real phone, and walk one full test shift with the screen locked (plan section L item 14).
-4. Store listing text, privacy answers, permission strings and review notes are drafts in `docs/store/`. `pnpm --filter @opc/walker-app store:check` keeps them in line with `app.json`. The icon and splash are placeholders.
+Step by step for an iPhone, from accounts to TestFlight to a locked-phone test walk: **`docs/iphone-app.md`**. In short:
+
+1. `npx eas-cli@latest login`, then `npx eas-cli@latest init` in `apps/walker-app` (adds the project id to `app.json`; push registration is skipped until it exists).
+2. `npx eas-cli@latest build --platform ios --profile production --auto-submit` builds and sends it to TestFlight. Build numbers are kept by EAS (`appVersionSource: remote`).
+3. Both `preview` and `production` in `apps/walker-app/eas.json` point at `https://oakwood-test.onrender.com`. Change `EXPO_PUBLIC_API_BASE_URL` there when the real domain is live, then build again.
+4. Store listing text, privacy answers, permission strings and review notes are drafts in `docs/store/`. `pnpm --filter @opc/walker-app store:check` keeps them in line with `app.json`. The icon and splash come from the site's crest (`node scripts/make-assets.mjs`).
 5. App review needs a public support page or email; put one on the site first.
 6. The reviewer account: invite a walker from `/admin/walkers`, then mark it as a demo account in the database as the owner, `update public.walker_profiles set demo = true where user_id = '<their id>'`, and give it a demo household. Demo walks never create payouts or message real people.
 
