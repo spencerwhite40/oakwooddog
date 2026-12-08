@@ -15,18 +15,18 @@ const price = (over: Partial<QuoteInput>) => {
 
 describe('quoteVisit (E1)', () => {
   it.each([
-    ['walk30', 'one_off', 1, 2800],
-    ['walk30', 'one_off', 2, 3600],
-    ['walk30', 'recurring', 1, 2500],
-    ['walk30', 'recurring', 2, 3100],
+    ['walk30', 'one_off', 1, 3000],
+    ['walk30', 'one_off', 2, 4000],
+    ['walk30', 'recurring', 1, 2700],
+    ['walk30', 'recurring', 2, 3500],
     ['walk60', 'one_off', 1, 4500],
     ['walk60', 'one_off', 2, 5700],
     ['walk60', 'recurring', 1, 4200],
     ['walk60', 'recurring', 2, 5200],
-    ['checkin15', 'one_off', 1, 2000],
-    ['checkin15', 'one_off', 2, 2500],
-    ['checkin15', 'recurring', 1, 1800],
-    ['checkin15', 'recurring', 2, 2300],
+    ['checkin15', 'one_off', 1, 2200],
+    ['checkin15', 'one_off', 2, 2700],
+    ['checkin15', 'recurring', 1, 1900],
+    ['checkin15', 'recurring', 2, 2400],
   ] as const)('%s %s %i dogs = %i', (service, tier, dogCount, cents) => {
     expect(price({ service, tier, dogCount, forPlan: true }).customerPriceCents).toBe(cents)
   })
@@ -34,14 +34,14 @@ describe('quoteVisit (E1)', () => {
   it('adds the same-day surcharge under 12 hours', () => {
     const q = price({ start: zonedToUtc('2026-12-01', '19:30') })
     expect(q.sameDay).toBe(true)
-    expect(q.customerPriceCents).toBe(3800)
+    expect(q.customerPriceCents).toBe(4000)
     expect(price({ start: zonedToUtc('2026-12-01', '20:00') }).sameDay).toBe(false)
   })
 
   it('adds the holiday surcharge on a listed local date', () => {
     const q = price({ start: zonedToUtc('2026-12-25', '10:00'), holidays: ['2026-12-25'] })
     expect(q.holidayCents).toBe(1500)
-    expect(q.customerPriceCents).toBe(4300)
+    expect(q.customerPriceCents).toBe(4500)
   })
 
   it('uses the local date for holidays, not UTC', () => {
@@ -53,17 +53,17 @@ describe('quoteVisit (E1)', () => {
     expect(price({ distanceMiles: 2 }).outOfArea).toBe(false)
     const q = price({ distanceMiles: 2.01 })
     expect(q.outOfAreaCents).toBe(500)
-    expect(q.customerPriceCents).toBe(3300)
+    expect(q.customerPriceCents).toBe(3500)
   })
 
   it('applies a 20% promotion to the base only', () => {
     const q = price({ promotion: { kind: 'percent', value: 20 }, start: zonedToUtc('2026-12-01', '12:00') })
-    expect(q.promotionCents).toBe(560)
-    expect(q.customerPriceCents).toBe(2800 - 560 + 1000)
+    expect(q.promotionCents).toBe(600)
+    expect(q.customerPriceCents).toBe(3000 - 600 + 1000)
   })
 
   it('rounds percent promotions half up and never goes below zero', () => {
-    expect(price({ service: 'checkin15', dogCount: 2, promotion: { kind: 'percent', value: 15 } }).promotionCents).toBe(375)
+    expect(price({ service: 'checkin15', dogCount: 2, promotion: { kind: 'percent', value: 15 } }).promotionCents).toBe(405)
     expect(price({ service: 'walk60', promotion: { kind: 'percent', value: 33 } }).promotionCents).toBe(1485)
     expect(price({ promotion: { kind: 'amount', cents: 99999 } }).discountedBaseCents).toBe(0)
     expect(price({ promotion: { kind: 'percent', value: 150 } }).discountedBaseCents).toBe(0)
@@ -77,7 +77,7 @@ describe('quoteVisit (E1)', () => {
   })
 
   it('prices removed extra dogs', () => {
-    expect(extraDogPrice('walk30', 'one_off', 1, cfg)).toBe(800)
+    expect(extraDogPrice('walk30', 'one_off', 1, cfg)).toBe(1000)
     expect(extraDogPrice('walk60', 'recurring', 1, cfg)).toBe(1000)
   })
 })

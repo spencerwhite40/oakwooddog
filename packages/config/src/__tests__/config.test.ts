@@ -3,7 +3,7 @@ import { configSchema, defaults, loadConfig } from '../index'
 
 describe('config', () => {
   it('defaults load and match section C', () => {
-    expect(defaults.prices.walk30.recurring).toBe(2500)
+    expect(defaults.prices.walk30.recurring).toBe(2700)
     expect(defaults.pay.ramp.at(-1)).toEqual({ hoursOut: 2, cents: 3000 })
     expect(defaults.penalties.noShowCents).toBe(2500)
   })
@@ -19,9 +19,9 @@ describe('config', () => {
     expect(() => loadConfig({ pay: { ramp: [{ hoursOut: 2, cents: 3000 }, { hoursOut: 72, cents: 2000 }] } })).toThrow()
   })
   it('merges overrides deeply', () => {
-    const c = loadConfig({ prices: { walk30: { oneOff: 3000 } } })
-    expect(c.prices.walk30.oneOff).toBe(3000)
-    expect(c.prices.walk30.recurring).toBe(2500)
-    expect(defaults.prices.walk30.oneOff).toBe(2800)
+    const c = loadConfig({ prices: { walk30: { oneOff: 3200 } } })
+    expect(c.prices.walk30.oneOff).toBe(3200)
+    expect(c.prices.walk30.recurring).toBe(2700)
+    expect(defaults.prices.walk30.oneOff).toBe(3000)
   })
 })

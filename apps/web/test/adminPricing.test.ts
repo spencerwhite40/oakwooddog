@@ -88,7 +88,7 @@ describe('admin pricing editor (WP-2.10)', () => {
     expect(await redirectOf(saveConfigSection('prices', { 'walk30.oneOff': '1.00' }))).toBe('/app')
     as(null)
     expect(await redirectOf(saveConfigSection('prices', { 'walk30.oneOff': '1.00' }))).toBe('/admin/signin')
-    expect((await getConfig()).prices.walk30.oneOff).toBe(2800)
+    expect((await getConfig()).prices.walk30.oneOff).toBe(3000)
     // Row-level security also stops a direct write by an owner.
     await expect(withUser(ownerId, (c) => c.query(`update public.config set value = '{}' where key = 'prices'`)).then((r) => r.rowCount)).resolves.toBe(0)
   })
@@ -96,7 +96,7 @@ describe('admin pricing editor (WP-2.10)', () => {
   it('a changed price changes the next quote and the public pricing numbers', async () => {
     as(adminId)
     const before = await prices()
-    expect(before['walk30.oneOff']).toBe('28.00')
+    expect(before['walk30.oneOff']).toBe('30.00')
     expect(await saveConfigSection('prices', { ...before, 'walk30.oneOff': '31.50' }, 'Winter prices')).toEqual({ ok: true })
     clearConfigCache()
     const cfg = await getConfig()
@@ -115,7 +115,7 @@ describe('admin pricing editor (WP-2.10)', () => {
     const rows = await audits('config', 'prices')
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ actor_id: adminId, action: 'config_update', reason: 'Winter prices' })
-    expect(rows[0].before.walk30.oneOff).toBe(2800)
+    expect(rows[0].before.walk30.oneOff).toBe(3000)
     expect(rows[0].after.walk30.oneOff).toBe(3150)
     // Saving the same values again writes nothing.
     as(adminId)

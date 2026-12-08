@@ -27,9 +27,9 @@ describe('promotions (D-19, E1 step 3)', () => {
     const p = checkPromotion(rule, ctx)
     expect(p).toEqual({ ok: true, data: { kind: 'percent', value: 20 } })
     const q = quoteVisit({ service: 'walk30', tier: 'one_off', dogCount: 1, start: new Date(now.getTime() + 3600_000), now, distanceMiles: 0, holidays: [], promotion: p.ok ? p.data : null }, cfg)
-    expect(q.ok && q.data.promotionCents).toBe(560)
+    expect(q.ok && q.data.promotionCents).toBe(600)
     expect(q.ok && q.data.sameDayCents).toBe(1000)
-    expect(q.ok && q.data.customerPriceCents).toBe(2800 - 560 + 1000)
+    expect(q.ok && q.data.customerPriceCents).toBe(3000 - 600 + 1000)
   })
 
   it('an amount code becomes cents', () => {

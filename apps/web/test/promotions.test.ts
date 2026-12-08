@@ -117,12 +117,12 @@ describe('promotions (WP-2.10, D-19)', () => {
     const during = zonedToUtc('2026-12-15', '09:00')
     const full = await quote(ownerId, householdId, null, during)
     const off = await quote(ownerId, householdId, 'Winter20', during)
-    expect(full.quote.customerPriceCents).toBe(2800)
-    expect(off.quote.promotionCents).toBe(560)
-    expect(off.quote.customerPriceCents).toBe(2240)
+    expect(full.quote.customerPriceCents).toBe(3000)
+    expect(off.quote.promotionCents).toBe(600)
+    expect(off.quote.customerPriceCents).toBe(2400)
     expect(off.promotion).toMatchObject({ id: promoId, code: 'WINTER20' })
     const after = await quote(ownerId, householdId, 'WINTER20', zonedToUtc('2027-01-01', '00:00'))
-    expect(after.quote.customerPriceCents).toBe(2800)
+    expect(after.quote.customerPriceCents).toBe(3000)
     expect(after.promotion).toBeNull()
     expect(after.promotionError).toBe('This code has ended.')
     const before = await quote(ownerId, householdId, 'WINTER20', zonedToUtc('2026-11-30', '23:59'))
@@ -136,7 +136,7 @@ describe('promotions (WP-2.10, D-19)', () => {
     const sameDay = await withUser(ownerId, (c) =>
       quoteForHousehold(c, { householdId, service: 'walk30', tier: 'one_off', dogCount: 1, start: new Date(now.getTime() + 3 * 3600_000), now, promoCode: 'WINTER20' }, cfg),
     )
-    expect(sameDay.ok && sameDay.data.quote).toMatchObject({ promotionCents: 560, sameDayCents: 1000, customerPriceCents: 2800 - 560 + 1000 })
+    expect(sameDay.ok && sameDay.data.quote).toMatchObject({ promotionCents: 600, sameDayCents: 1000, customerPriceCents: 3000 - 600 + 1000 })
   })
 
   it('edits: service limits, an amount, new-customers-only and a cap', async () => {
@@ -172,7 +172,7 @@ describe('promotions (WP-2.10, D-19)', () => {
     const r = await savePromotion(form({ code: 'SPRING10', value: '10', startsAt: '', endsAt: '' }))
     const id = r.ok ? r.data!.id : ''
     const now = new Date()
-    expect((await quote(ownerId, householdId, 'SPRING10', now)).quote.promotionCents).toBe(280)
+    expect((await quote(ownerId, householdId, 'SPRING10', now)).quote.promotionCents).toBe(300)
     expect(await endPromotion(id, 'Ran its course')).toEqual({ ok: true })
     expect((await quote(ownerId, householdId, 'SPRING10', new Date())).promotionError).toBe('This code has ended.')
     const audit = (await db().query(`select action, reason, after from public.audit_log where entity = 'promotion' and entity_id = $1 order by id`, [id])).rows

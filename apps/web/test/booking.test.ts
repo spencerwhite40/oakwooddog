@@ -138,17 +138,17 @@ describe('checkout (WP-2.7)', () => {
   it('charges the card, creates the paid order and one open shift', async () => {
     const start = await startOn(day, '13:00')
     const r = await bookOneOff(owner.session, { service: 'walk30', dogIds: owner.dogs, start, useCredit: true, note: 'Gate sticks a little' })
-    expect(r).toMatchObject({ ok: true, chargedCents: 2800, creditCents: 0 })
+    expect(r).toMatchObject({ ok: true, chargedCents: 3000, creditCents: 0 })
     if (!r.ok) return
     const order = (await q(`select * from public.orders where id = $1`, [r.orderId]))[0]
-    expect(order).toMatchObject({ status: 'paid', kind: 'one_off', amount_cents: 2800, card_cents: 2800 })
+    expect(order).toMatchObject({ status: 'paid', kind: 'one_off', amount_cents: 3000, card_cents: 3000 })
     expect(order.stripe_payment_intent_id).toMatch(/^pi_fake_/)
     const shifts = await q(`select * from public.shifts where order_id = $1`, [r.orderId])
     expect(shifts).toHaveLength(1)
-    expect(shifts[0]).toMatchObject({ state: 'open', tier: 'one_off', customer_price_cents: 2800, owner_note: 'Gate sticks a little' })
+    expect(shifts[0]).toMatchObject({ state: 'open', tier: 'one_off', customer_price_cents: 3000, owner_note: 'Gate sticks a little' })
     expect(shifts[0].posted_pay_cents).toBeGreaterThan(0)
     const lines = await q(`select description, amount_cents, shift_id from public.order_lines where order_id = $1`, [r.orderId])
-    expect(lines).toEqual([{ description: '30-minute walk', amount_cents: 2800, shift_id: shifts[0].id }])
+    expect(lines).toEqual([{ description: '30-minute walk', amount_cents: 3000, shift_id: shifts[0].id }])
     const mail = await q(`select kind from public.notification_outbox where dedupe_key = $1`, [`receipt:${r.orderId}`])
     expect(mail).toEqual([{ kind: 'receipt' }])
   })
@@ -176,9 +176,9 @@ describe('checkout (WP-2.7)', () => {
     await grantCredit(o.household, 5000)
     const before = stripe().intents.size
     const r = await bookOneOff(o.session, { service: 'walk30', dogIds: o.dogs, start: await startOn(day, '15:00'), useCredit: true })
-    expect(r).toMatchObject({ ok: true, chargedCents: 0, creditCents: 2800 })
+    expect(r).toMatchObject({ ok: true, chargedCents: 0, creditCents: 3000 })
     expect(stripe().intents.size).toBe(before)
-    expect(await balance(o.household)).toBe(2200)
+    expect(await balance(o.household)).toBe(2000)
     if (r.ok) expect((await q(`select stripe_payment_intent_id from public.orders where id = $1`, [r.orderId]))[0].stripe_payment_intent_id).toBeNull()
   })
 

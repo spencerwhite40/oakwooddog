@@ -6,11 +6,11 @@ import { configSchema, type Config } from './schema'
  */
 export const defaults: Config = configSchema.parse({
   prices: {
-    walk30: { oneOff: 2800, recurring: 2500, extraDogOneOff: 800, extraDogRecurring: 600, maxDogs: 2, minutes: 30 },
+    walk30: { oneOff: 3000, recurring: 2700, extraDogOneOff: 1000, extraDogRecurring: 800, maxDogs: 2, minutes: 30 },
     walk60: { oneOff: 4500, recurring: 4200, extraDogOneOff: 1200, extraDogRecurring: 1000, maxDogs: 2, minutes: 60 },
-    checkin15: { oneOff: 2000, recurring: 1800, extraDogOneOff: 500, extraDogRecurring: 500, maxDogs: 2, minutes: 15 },
+    checkin15: { oneOff: 2200, recurring: 1900, extraDogOneOff: 500, extraDogRecurring: 500, maxDogs: 2, minutes: 15 },
     // Pet sitting: a drop-in visit at the home, and an overnight stay (evening to morning).
-    dropin30: { oneOff: 2800, recurring: 2800, extraDogOneOff: 500, extraDogRecurring: 500, maxDogs: 2, minutes: 30 },
+    dropin30: { oneOff: 3000, recurring: 3000, extraDogOneOff: 500, extraDogRecurring: 500, maxDogs: 2, minutes: 30 },
     overnight: { oneOff: 9500, recurring: 9500, extraDogOneOff: 1500, extraDogRecurring: 1500, maxDogs: 2, minutes: 720 },
   },
   surcharges: { sameDayCents: 1000, sameDayHours: 12, holidayCents: 1500, outOfAreaCents: 500, serviceAreaMiles: 2 },

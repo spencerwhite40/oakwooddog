@@ -149,7 +149,7 @@ describe('pricing page (WP-1.3)', () => {
     const after = await render('/pricing', changed)
     const t = text(after)
     for (const d of dollars(after)) expect(allowedAmounts(changed), d).toContain(d)
-    for (const old of ['$28', '$45', '$20', '$10 more', '$15 more']) {
+    for (const old of ['$30', '$27', '$45', '$10 more', '$15 more']) {
       expect(before).toContain(old)
       expect(t).not.toContain(old)
     }
