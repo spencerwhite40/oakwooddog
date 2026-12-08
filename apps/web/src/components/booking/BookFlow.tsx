@@ -116,7 +116,7 @@ function OptionCard({ selected, onSelect, title, help, price, badge, disabled, n
         disabled && 'cursor-not-allowed opacity-60',
       )}
     >
-      <input type="radio" name={name} className={cx('mt-1 size-5 shrink-0 accent-current', focusRing)} checked={selected} disabled={disabled} onChange={onSelect} />
+      <input type="radio" name={name} className={cx('mt-xs size-icon shrink-0 accent-current', focusRing)} checked={selected} disabled={disabled} onChange={onSelect} />
       <span className="flex min-w-0 flex-1 flex-col gap-xs">
         <span className="flex flex-wrap items-center gap-sm">
           <span className="text-body font-bold">{title}</span>
@@ -414,7 +414,7 @@ export function BookFlow(p: BookFlowProps) {
       <ol className="grid grid-cols-4 gap-xs" aria-label="Booking steps">
         {STEPS.map((s, i) => (
           <li key={s.key} className="flex flex-col gap-xs" aria-current={s.key === step ? 'step' : undefined}>
-            <span className={cx('h-1 rounded-full', i <= stepIndex ? 'bg-accent' : 'bg-page border border-default')} />
+            <span className={cx('h-xs rounded-full', i <= stepIndex ? 'bg-accent' : 'bg-page border border-default')} />
             <span className={cx('text-small', i === stepIndex ? 'font-bold text-primary' : 'text-secondary', 'hidden sm:block')}>{s.label}</span>
           </li>
         ))}
@@ -536,7 +536,7 @@ export function BookFlow(p: BookFlowProps) {
                     setTaken(null)
                   }}
                   className={cx(
-                    'flex min-w-16 shrink-0 flex-col items-center rounded-card border px-sm py-sm transition-colors',
+                    'flex min-w-tap-lg shrink-0 flex-col items-center rounded-card border px-sm py-sm transition-colors',
                     focusRing,
                     on ? 'border-2 border-primary bg-accent-tint' : 'border-default bg-surface hover:border-control',
                   )}
@@ -932,7 +932,7 @@ export function BookFlow(p: BookFlowProps) {
 
       {stepError ? <Banner tone="error">{stepError}</Banner> : null}
 
-      <div className="sticky bottom-0 z-20 -mx-md flex items-center gap-md border-t border-default bg-surface px-md py-sm shadow-float md:mx-0 md:rounded-card md:border">
+      <div className="sticky bottom-tap-lg z-20 -mx-md flex items-center gap-md border-t border-default bg-surface px-md py-sm shadow-float md:bottom-0 md:mx-0 md:rounded-card md:border">
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="text-small text-secondary">{barLabel}</span>
           <span className="font-serif text-price">{barValue}</span>

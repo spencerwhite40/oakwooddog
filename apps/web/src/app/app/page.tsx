@@ -7,6 +7,12 @@ import { WALK_STATE_WORDS, dogList, shortDate, walkWhen } from '@/lib/format'
 import { WaitlistList } from '@/components/booking/TakenTime'
 import { myWaitlist } from '@/server/waitlist'
 
+/** Good morning, afternoon or evening, in Oakwood's time. */
+function greeting(now = new Date()): string {
+  const h = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: 'numeric', hourCycle: 'h23' }).format(now))
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
 /** O-01 owner home (WP-2.2). */
 export default async function OwnerHome() {
   const s = await requireRole('owner')
@@ -15,14 +21,24 @@ export default async function OwnerHome() {
   const steps = intakeDoneCount(h?.intake.completed ?? [])
   return (
     <>
-      <h1 className="font-serif text-title">Hi{s.firstName ? `, ${s.firstName}` : ''}</h1>
+      <div className="flex flex-col gap-md sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="font-serif text-title">
+          {greeting()}
+          {s.firstName ? `, ${s.firstName}` : ''}
+        </h1>
+        {done && h?.nextWalk ? (
+          <a href="/app/book" className={buttonClasses('primary')}>
+            <CalendarPlus aria-hidden="true" className="size-icon" /> Book a visit
+          </a>
+        ) : null}
+      </div>
 
       {h && !done ? (
         <Card className="flex flex-col gap-md">
           <h2 className="text-heading">Finish your profile</h2>
           <p className="text-body">
-            Tell us about your dog and your home so we can set up your meet and greet. Booking opens
-            once every step is done.
+            Tell us about your dog and your home, and we will arrange your introduction. It takes about ten minutes, and
+            booking opens once it is complete.
           </p>
           <ProgressBar
             value={steps}
@@ -30,8 +46,8 @@ export default async function OwnerHome() {
             label="Profile"
             valueText={`${steps} of ${INTAKE_STEPS}`}
           />
-          <a href="/welcome" className={buttonClasses('primary')}>
-            {steps === 0 ? 'Start' : 'Resume'}
+          <a href="/welcome" className={`${buttonClasses('primary')} sm:self-start`}>
+            {steps === 0 ? 'Start your profile' : 'Pick up where you left off'}
           </a>
         </Card>
       ) : null}
@@ -54,7 +70,7 @@ export default async function OwnerHome() {
             {h.nextWalk.walkerFirstName ? (
               <p className="text-small text-secondary">With {h.nextWalk.walkerFirstName}</p>
             ) : null}
-            <a href={`/app/walks/${h.nextWalk.id}`} className={buttonClasses('secondary')}>
+            <a href={`/app/walks/${h.nextWalk.id}`} className={`${buttonClasses('secondary')} sm:self-start`}>
               View walk
             </a>
           </Card>
@@ -64,7 +80,7 @@ export default async function OwnerHome() {
             title="No walks booked"
             body={
               done
-                ? 'Book a walk. You will see who is walking your dog as soon as it is confirmed.'
+                ? 'Book a walk or a visit and it will appear here, with your walker confirmed.'
                 : 'You can book once your profile is finished.'
             }
             action={
@@ -118,7 +134,7 @@ export default async function OwnerHome() {
                     src={g.url}
                     alt={`${dogList(g.dogNames) || 'Your dog'} on the ${g.kind === 'halfway' ? 'walk' : 'way home'}, ${walkWhen(g.at)}`}
                     loading="lazy"
-                    className="aspect-square w-full rounded-card border border-default object-cover transition-opacity group-hover:opacity-90"
+                    className="aspect-square w-full rounded-card border border-default bg-accent-tint object-cover text-transparent transition-opacity group-hover:opacity-90"
                   />
                   <span className="text-small text-secondary">{shortDate(g.at.slice(0, 10))}</span>
                 </a>

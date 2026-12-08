@@ -125,7 +125,7 @@ export function AddDogDialog({ open, onClose, afterAdd = 'profile' }: { open: bo
         />
         <div className="flex flex-col gap-xs">
           <span className="text-body font-bold text-primary">Photo</span>
-          <span className="text-small text-secondary">Optional now. You will need 3 photos before booking.</span>
+          <span className="text-small text-secondary">Optional. A clear photo helps your walker know them at a glance.</span>
           <input
             ref={fileRef}
             type="file"

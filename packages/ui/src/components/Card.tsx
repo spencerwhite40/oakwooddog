@@ -80,7 +80,7 @@ export function PhotoCard({
     <>
       <div className="relative">
         {src ? (
-          <img src={src} alt={alt} loading="lazy" className={cx('aspect-photo w-full object-cover', unavailable && 'opacity-50')} />
+          <img src={src} alt={alt} loading="lazy" className={cx('aspect-photo w-full bg-accent-tint object-cover text-transparent', unavailable && 'opacity-50')} />
         ) : (
           <div role="img" aria-label={alt} className="aspect-photo w-full bg-accent-tint" />
         )}
