@@ -11,7 +11,7 @@ import { PUBLIC_PAGES } from '@/components/site/Chrome'
 import { ROBOTS_DISALLOW, SITEMAP_PATHS, robotsRuleMatches } from '@/lib/site'
 import sitemap from '@/app/sitemap'
 import robots from '@/app/robots'
-import { SERVICES } from '@/content/services'
+import { SERVICES, SITTING } from '@/content/services'
 
 // Pages read config and the session; both are swapped for test values here.
 const state = vi.hoisted(() => ({ cfg: null as Config | null }))
@@ -104,7 +104,7 @@ describe('every public page (WP-1.2, WP-1.9)', () => {
 describe('pricing page (WP-1.3)', () => {
   function allowedAmounts(cfg: Config): Set<string> {
     const out = new Set<string>()
-    for (const s of SERVICES) {
+    for (const s of [...SERVICES, ...SITTING]) {
       const p = cfg.prices[s.key]
       for (const c of [p.oneOff, p.recurring, p.extraDogOneOff, p.extraDogRecurring]) out.add(formatCents(c))
     }
@@ -134,12 +134,26 @@ describe('pricing page (WP-1.3)', () => {
     }
   })
 
+  it('shows pet sitting prices from config', async () => {
+    const html = await render('/pricing')
+    for (const s of SITTING) {
+      const p = defaults.prices[s.key]
+      const at = html.indexOf(`data-service="${s.key}"`)
+      expect(at, s.key).toBeGreaterThan(-1)
+      const card = text(html.slice(at, html.indexOf('</li>', at)))
+      expect(card).toContain(formatCents(p.oneOff))
+      expect(card).toContain(`extra dog +${formatCents(p.extraDogOneOff)}`)
+    }
+  })
+
   it('changing config changes the page', async () => {
     const changed = loadConfig({
       prices: {
         walk30: { oneOff: 3150, recurring: 2950, extraDogOneOff: 975, extraDogRecurring: 725 },
         walk60: { oneOff: 5150, recurring: 4850, extraDogOneOff: 1325, extraDogRecurring: 1125 },
         checkin15: { oneOff: 2250, recurring: 1975, extraDogOneOff: 625, extraDogRecurring: 575 },
+        dropin30: { oneOff: 2950, recurring: 2950, extraDogOneOff: 550, extraDogRecurring: 550 },
+        overnight: { oneOff: 9900, recurring: 9900, extraDogOneOff: 1650, extraDogRecurring: 1650 },
       },
       surcharges: { sameDayCents: 1250, sameDayHours: 10, holidayCents: 1750, outOfAreaCents: 650, serviceAreaMiles: 3 },
       cancellation: { freeHours: 36, lateFeePct: 40, veryLateHours: 8, veryLateFeePct: 70, ownerNoShowFeePct: 90 },
@@ -149,9 +163,15 @@ describe('pricing page (WP-1.3)', () => {
     const after = await render('/pricing', changed)
     const t = text(after)
     for (const d of dollars(after)) expect(allowedAmounts(changed), d).toContain(d)
-    for (const old of ['$28', '$45', '$20', '$10 more', '$15 more']) {
-      expect(before).toContain(old)
-      expect(t).not.toContain(old)
+    // Old values come from the defaults, so this stays true whatever the default prices are.
+    const d = defaults.prices
+    const olds = [d.walk30.oneOff, d.walk60.oneOff, d.checkin15.oneOff].map((c) => formatCents(c))
+    olds.push(`${formatCents(defaults.surcharges.sameDayCents)} more`, `${formatCents(defaults.surcharges.holidayCents)} more`)
+    for (const old of olds) {
+      // Whole amounts only: "$22" must not match "$22.50".
+      const whole = new RegExp(old.replace(/[$.+]/g, '\\$&') + '(?![.\\d])')
+      expect(before).toMatch(whole)
+      expect(t).not.toMatch(whole)
     }
     for (const now of ['$31.50', '$29.50', '+$9.75', '$51.50', '$22.50', '$12.50 more', '$17.50 more']) expect(t).toContain(now)
     expect(t).toContain('Under 36 hours before 40% of the visit price')

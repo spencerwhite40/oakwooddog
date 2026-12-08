@@ -8,8 +8,8 @@ import { SERVICES } from '@/content/services'
 import { areaCopy } from '@/content/area'
 
 export const metadata: Metadata = {
-  title: 'Meet and greet',
-  description: 'Meet your Oakwood dog walker at home before you book anything. Free, with no account or card needed.',
+  title: 'Request your introduction',
+  description: 'A complimentary introduction at your home in Oakwood, before you book anything. No account or card needed.',
   alternates: { canonical: '/meet' },
 }
 
@@ -20,16 +20,16 @@ export default async function MeetPage() {
   const maxDogs = Math.max(...SERVICES.map((s) => cfg.prices[s.key].maxDogs))
   const next = [
     { title: 'We email you', body: `Within ${days} business day${days === 1 ? '' : 's'}, to pick a time that suits you.` },
-    { title: 'We visit', body: 'We meet your dog and learn the routine.' },
-    { title: 'You decide', body: 'Book if we are right for your dog. If not, you owe nothing.' },
+    { title: 'We visit', body: 'We meet your dog, learn the routine, walk the route together and check how we will get in.' },
+    { title: 'You decide', body: 'Book only if we are right for your dog. If not, you owe nothing at all.' },
   ]
   return (
     <>
       <Section>
         <PageTitle
-          eyebrow="Free, at your home"
-          title="Meet and greet"
-          lead="Before anyone walks your dog, we come and meet you both. One short form, nothing to pay."
+          eyebrow="Complimentary, at your home"
+          title="Request your introduction"
+          lead="Before we ever walk your dog, we come to meet you both at home. One short form, and nothing to pay."
         />
       </Section>
       <Section label="Request form" className="pt-0 md:pt-0">

@@ -31,7 +31,7 @@ export default async function AboutPage() {
 
       <Section label="Our story" className="pt-0 md:pt-0">
         <div className="grid items-center gap-2xl md:grid-cols-2">
-          <SitePhoto photo={photos.founder[0]} shape="arch" className="mx-auto w-4/5 md:w-full" label="about you" />
+          <SitePhoto photo={photos.founder[0]} shape="arch" className="mx-auto w-4/5 md:w-full" label="the founder" />
           <div className="flex flex-col gap-md">
             <SectionTitle eyebrow="Our story">Founded on a simple belief</SectionTitle>
             {FOUNDER_NOTE ? (
@@ -44,7 +44,8 @@ export default async function AboutPage() {
             ) : null}
             <p className="text-body text-secondary">
               The people who care for your dog should be known to you, live close by, and treat every visit as if their own dog were waiting at the door. Oakwood Pet Care
-              exists to offer exactly that: private, unhurried care, with every visit followed live and reported in full.
+              exists to offer exactly that: private, unhurried care from one accountable local service, with every visit followed live and reported in full. No app
+              marketplace, no rotating strangers, and no booking fees.
             </p>
             <p className="text-small text-secondary">Oakwood Pet Care is an independent local business and is not affiliated with the City of Oakwood.</p>
           </div>
@@ -63,7 +64,7 @@ export default async function AboutPage() {
         <SectionTitle>{cfg.solo.enabled ? 'One familiar face, every visit' : 'Oakwood residents only'}</SectionTitle>
         <p className="max-w-prose text-body">
           {cfg.solo.enabled
-            ? 'Our founder makes every visit, so the person you meet at your introduction is the person at your door, every time. Anyone who joins us in future will meet every standard on this page before caring for a single dog.'
+            ? 'Our founder makes every visit, so the person you meet at your introduction is the person at your door, every time. It means fewer people with access to your home, and one person who already knows your dog by name.'
             : 'Every walker is an Oakwood resident who works with us as an independent contractor. We approve each one before they can take walks, and they finish our training first.'}
         </p>
       </Section>

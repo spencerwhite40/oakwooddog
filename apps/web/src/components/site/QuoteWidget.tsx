@@ -57,7 +57,7 @@ export function QuoteWidget({ cfg }: { cfg: Config }) {
                 : `Plans start at ${cfg.recurring.minVisitsPerWeek} visits a week. One visit is ${formatCents(q.oneOffVisit.customerPriceCents)}.`}
             </p>
             <p className="text-small text-secondary">
-              Before same-day, holiday or out-of-area fees. Plans have a {cfg.recurring.minWeeks}-week minimum.
+              {cfg.service.oakwoodOnly ? 'Before same-day or holiday fees.' : 'Before same-day, holiday or out-of-area fees.'} Plans have a {cfg.recurring.minWeeks}-week minimum.
             </p>
           </>
         )}

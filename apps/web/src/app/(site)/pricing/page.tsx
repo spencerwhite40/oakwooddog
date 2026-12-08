@@ -5,11 +5,11 @@ import { getConfig } from '@/lib/config'
 import { getSession } from '@/lib/auth'
 import { ClosingBand, MeetCta, PageTitle, Section, SectionTitle } from '@/components/site/Chrome'
 import { QuoteWidget } from '@/components/site/QuoteWidget'
-import { SERVICES } from '@/content/services'
+import { SERVICES, SITTING } from '@/content/services'
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'Dog walk and check-in prices in Oakwood, Ohio. Pay per visit or save with a weekly plan. Every fee listed, and the meet and greet is free.',
+  description: 'Private dog walks, drop-in visits and overnight stays in Oakwood, Ohio. Pay per visit or save with a weekly plan. Every fee listed; the introduction is complimentary.',
   alternates: { canonical: '/pricing' },
 }
 
@@ -22,7 +22,7 @@ export default async function PricingPage() {
   const s = cfg.surcharges
   const c = cfg.cancellation
   const r = cfg.recurring
-  const maxDogs = Math.max(...SERVICES.map((x) => cfg.prices[x.key].maxDogs))
+  const maxDogs = Math.max(...[...SERVICES, ...SITTING].map((x) => cfg.prices[x.key].maxDogs))
 
   const fees = [
     { title: 'Extra dog', body: `Up to ${maxDogs} dogs from your household on one visit. Each extra dog adds the extra-dog price shown under its service.` },
@@ -38,18 +38,64 @@ export default async function PricingPage() {
     { when: 'No one home at the door', pay: `${c.ownerNoShowFeePct}% of the visit price` },
   ]
 
+  const included = [
+    {
+      title: cfg.solo.enabled ? 'The same person, every visit' : 'An approved Oakwood walker',
+      body: cfg.solo.enabled
+        ? 'Our founder makes every visit personally. Your dog is never handed to a stranger.'
+        : 'Every walker lives in Oakwood and is approved and trained by us before their first walk.',
+    },
+    { title: 'A complimentary introduction', body: 'We meet you and your dog at home before anything is booked.' },
+    { title: 'Live GPS and a photo report', body: 'An arrival alert, the route as it happens, and photos with a note at drop-off.' },
+    { title: 'Your keys, protected', body: 'Door codes and key details are encrypted and visible only around your visit.' },
+    { title: 'Minutes away, never rushed', body: 'We care only for Oakwood homes, so no visit is squeezed between cross-town jobs.' },
+    {
+      title: 'No booking fee, no surprises',
+      body: `The price you see is the price you pay. Cancel free up to ${c.freeHours} hours ahead, and you are never charged for a visit we miss.`,
+    },
+  ]
+
   return (
     <>
       <Section>
         <PageTitle
-          eyebrow="Per visit"
+          eyebrow="The service menu"
           title="Pricing"
-          lead="Pay per visit, or less with a weekly plan. You always see the full price before you pay."
+          lead="One published rate, with everything included and no booking fee at checkout. Pay per visit, or less with a standing weekly plan, and always see the full price before you confirm."
         />
       </Section>
 
       <Section label="Prices per visit" className="pt-0 md:pt-0">
-        <Card padding="none" className="overflow-x-auto">
+        <SectionTitle eyebrow="Thirty or sixty minutes">Private walks</SectionTitle>
+        {/* Phones: one card per service, so nothing is squeezed into narrow columns. */}
+        <ul className="flex flex-col gap-sm md:hidden">
+          {SERVICES.map((svc) => {
+            const p = cfg.prices[svc.key]
+            return (
+              <li key={svc.key}>
+                <Card className="flex flex-col gap-sm">
+                  <div className="flex flex-col gap-xs">
+                    <h3 className="text-heading">{svc.name}</h3>
+                    <p className="text-small text-secondary">{svc.blurb}</p>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-sm border-t border-default pt-sm">
+                    <div className="flex flex-col">
+                      <dt className="text-small text-secondary">One-time visit</dt>
+                      <dd className="font-serif text-price">{formatCents(p.oneOff)}</dd>
+                      <dd className="text-small text-secondary">Extra dog +{formatCents(p.extraDogOneOff)}</dd>
+                    </div>
+                    <div className="flex flex-col rounded-control bg-accent-tint px-sm py-xs">
+                      <dt className="text-small text-secondary">On a plan</dt>
+                      <dd className="font-serif text-price">{formatCents(p.recurring)}</dd>
+                      <dd className="text-small text-secondary">Extra dog +{formatCents(p.extraDogRecurring)}</dd>
+                    </div>
+                  </dl>
+                </Card>
+              </li>
+            )
+          })}
+        </ul>
+        <Card padding="none" className="overflow-x-auto max-md:hidden">
           <table className="w-full border-collapse text-primary" data-testid="price-table">
             <caption className="sr-only">Prices per visit, one-time and on a recurring plan</caption>
             <thead>
@@ -91,18 +137,59 @@ export default async function PricingPage() {
             </tbody>
           </table>
         </Card>
-        <div className="flex flex-col gap-md md:flex-row md:items-center md:justify-between">
-          <p className="text-body">The meet and greet is free.</p>
-          {session ? null : <MeetCta cta="pricing" />}
+      </Section>
+
+      <Section tone="surface" label="Pet sitting prices">
+        <SectionTitle eyebrow="While you are away">Pet sitting at home</SectionTitle>
+        <ul className="grid gap-md md:grid-cols-2" data-testid="sitting-prices">
+          {SITTING.map((svc) => {
+            const p = cfg.prices[svc.key]
+            return (
+              <li key={svc.key} data-service={svc.key}>
+                <Card className="flex h-full flex-col gap-sm">
+                  <h3 className="text-heading">{svc.name}</h3>
+                  <p className="text-body text-secondary">{svc.blurb}</p>
+                  <p className="mt-auto flex items-baseline gap-xs border-t border-default pt-sm">
+                    <span className="font-serif text-price">{formatCents(p.oneOff)}</span>
+                    <span className="text-small text-secondary">
+                      {svc.unit}, extra dog +{formatCents(p.extraDogOneOff)}
+                    </span>
+                  </p>
+                </Card>
+              </li>
+            )
+          })}
+        </ul>
+        {session ? null : <MeetCta cta="pricing" />}
+      </Section>
+
+      <Section tone="tint" label="What every visit includes">
+        <div className="grid gap-2xl md:grid-cols-5">
+          <div className="md:col-span-2">
+            <SectionTitle
+              eyebrow="What your rate includes"
+              lead="Our rates sit above the app marketplaces, deliberately. They pay for one accountable person who knows your dog, not whoever accepts the job that day."
+            >
+              Care you never have to wonder about
+            </SectionTitle>
+          </div>
+          <ul className="flex flex-col md:col-span-3" data-testid="included">
+            {included.map((i) => (
+              <li key={i.title} className="flex flex-col gap-xs border-t border-accent py-md">
+                <h3 className="text-heading">{i.title}</h3>
+                <p className="text-body text-secondary">{i.body}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </Section>
 
-      <Section tone="surface" label="Weekly cost">
+      <Section label="Weekly cost">
         <SectionTitle>Your week, priced</SectionTitle>
         <QuoteWidget cfg={cfg} />
       </Section>
 
-      <Section label="Extras and fees">
+      <Section tone="surface" label="Extras and fees">
         <SectionTitle>Extras</SectionTitle>
         <ul className="grid gap-md md:grid-cols-2">
           {fees.map((f) => (
@@ -116,7 +203,7 @@ export default async function PricingPage() {
         </ul>
       </Section>
 
-      <Section tone="surface" label="Cancellations">
+      <Section label="Cancellations">
         <SectionTitle>If your plans change</SectionTitle>
         <Card padding="none" className="overflow-x-auto">
           <table className="w-full border-collapse text-primary" data-testid="cancel-table">
@@ -144,12 +231,12 @@ export default async function PricingPage() {
           </table>
         </Card>
         <p className="max-w-prose text-body">
-          Whatever you are not charged comes back to you as account credit, or as a refund to your card if you prefer. If we miss a walk, nobody takes it, or the weather
+          Whatever you are not charged comes back to you as account credit, or as a refund to your card if you prefer. If we miss a visit, or the weather
           cancels it, you are never charged: you are credited in full, and you can choose a card refund instead.
         </p>
       </Section>
 
-      <Section label="Plans and credit">
+      <Section tone="surface" label="Plans and credit">
         <div className="grid gap-lg md:grid-cols-2">
           <div className="flex flex-col gap-sm">
             <SectionTitle>Recurring plans</SectionTitle>
@@ -170,7 +257,7 @@ export default async function PricingPage() {
           </div>
         </div>
         <p>
-          <a href="/rates" className="text-body underline underline-offset-4">
+          <a href="/rates" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
             Printable rate sheet and terms
           </a>
         </p>

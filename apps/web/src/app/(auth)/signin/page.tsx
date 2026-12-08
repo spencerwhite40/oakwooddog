@@ -22,7 +22,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
       <h1 className="font-serif text-title">Sign in</h1>
       <SignInForm next={sp.next} notice={sp.reason ? NOTICES[sp.reason] : undefined} />
       <div className="flex flex-col gap-xs text-body">
-        <a href="/forgot" className="underline underline-offset-4">
+        <a href="/forgot" className="inline-flex min-h-tap items-center self-start underline underline-offset-4">
           Forgot your password?
         </a>
         <p>
