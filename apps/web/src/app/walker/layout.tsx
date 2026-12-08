@@ -12,6 +12,8 @@ export const dynamic = 'force-dynamic'
  */
 export default async function WalkerLayout({ children }: { children: ReactNode }) {
   const s = await requireRole('walker')
+  // The business owner walking their own clients gets the owner's shorter menu.
+  const owner = s.role === 'admin'
   return (
     <ToastProvider>
       <a href="#main" className="sr-only focus:not-sr-only">
@@ -36,12 +38,12 @@ export default async function WalkerLayout({ children }: { children: ReactNode }
         <GoldRule />
       </header>
       <div className="flex min-h-screen bg-page">
-        <WalkerRail />
+        <WalkerRail owner={owner} />
         <main id="main" className="mx-auto flex w-full min-w-0 max-w-content flex-col gap-lg px-md pt-lg pb-2xl md:pb-lg">
           {children}
         </main>
       </div>
-      <WalkerTabs />
+      <WalkerTabs owner={owner} />
     </ToastProvider>
   )
 }

@@ -16,6 +16,8 @@ const SORT_WORDS: Record<(typeof boardSorts)[number], string> = { soonest: 'Soon
 /** W-03 open board (WP-3.5). Rows come from board_shifts(): area and distance only, never the address. */
 export default async function BoardPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const s = await requireRole('walker')
+  // The business owner walking their own clients: these are walks nobody holds yet, not paid jobs.
+  const owner = s.role === 'admin'
   const cfg = await getConfig()
   const params = await searchParams
   const q = parseBoardQuery(params)
@@ -27,7 +29,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   if (block)
     return (
       <>
-        <PageHead title="Open board" />
+        <PageHead title={owner ? 'Unassigned walks' : 'Open board'} />
         <EmptyState
           icon={Lock}
           title="The board is locked for now"
@@ -44,7 +46,10 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
   const filtered = favOnly || shown.length !== rows.length
   return (
     <>
-      <PageHead title="Open board" lead="Claim a walk and the pay locks in. Pay goes up as the walk gets closer, so it may be higher later." />
+      <PageHead
+        title={owner ? 'Unassigned walks' : 'Open board'}
+        lead={owner ? 'Walks clients booked that are not on your list yet. Take one and it joins your day.' : 'Claim a walk and the pay locks in. Pay goes up as the walk gets closer, so it may be higher later.'}
+      />
       {status?.paused ? <Banner tone="info">You are on a break, so auto-book skips you. You can still claim walks here.</Banner> : null}
       <details open={filtered} className="group rounded-card border border-default bg-surface">
         <summary className="flex min-h-tap-lg cursor-pointer list-none items-center justify-between gap-sm px-md text-heading [&::-webkit-details-marker]:hidden">
@@ -76,7 +81,7 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
           defaultValue={q.maxSize ?? ''}
           options={[{ value: '', label: 'Any size' }, ...Object.entries(SIZE_WORDS).map(([value, label]) => ({ value, label: `Up to ${label.toLowerCase()}` }))]}
         />
-        <Select label="Sort" name="sort" defaultValue={q.sort} options={boardSorts.map((v) => ({ value: v, label: SORT_WORDS[v] }))} />
+        <Select label="Sort" name="sort" defaultValue={q.sort} options={boardSorts.filter((v) => !owner || v !== 'pay').map((v) => ({ value: v, label: SORT_WORDS[v] }))} />
         <Checkbox name="fav" value="1" label="Saved walks only" defaultChecked={favOnly} className="col-span-2 md:col-span-5" />
         <div className="col-span-2 flex flex-wrap gap-sm md:col-span-5">
           <button type="submit" className={buttonClasses('secondary')}>
@@ -96,14 +101,14 @@ export default async function BoardPage({ searchParams }: { searchParams: Promis
       {shown.length ? (
         <ul className="flex flex-col gap-md">
           {shown.map((r) => (
-            <ShiftCard key={r.id} shift={r} now={now} canClaim />
+            <ShiftCard key={r.id} shift={r} now={now} canClaim owner={owner} />
           ))}
         </ul>
       ) : (
         <EmptyState
           icon={ClipboardList}
-          title={rows.length ? 'No walks match these filters' : 'No open walks right now'}
-          body={rows.length ? 'Try another day or a wider distance.' : 'New walks show up here as owners book. Turn on auto-book and we can claim ones that fit you.'}
+          title={rows.length ? 'No walks match these filters' : owner ? 'Every walk is on your list' : 'No open walks right now'}
+          body={rows.length ? 'Try another day or a wider distance.' : owner ? 'New bookings go straight to you.' : 'New walks show up here as owners book. Turn on auto-book and we can claim ones that fit you.'}
           action={
             rows.length ? (
               <a href="/walker/board" className={buttonClasses('secondary', 'lg')}>

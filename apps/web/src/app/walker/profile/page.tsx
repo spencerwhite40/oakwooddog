@@ -14,6 +14,8 @@ const pct = (v: number | null | undefined) => (v == null ? 'Not yet' : `${Math.r
  */
 export default async function ProfilePage() {
   const s = await requireRole('walker')
+  const owner = s.role === 'admin'
+  const who = owner ? 'Clients' : 'Owners'
   const cfg = await getConfig()
   const { status, stats } = await loadProfile(s.userId, cfg)
   const name = status?.firstName ?? s.firstName ?? 'Walker'
@@ -23,7 +25,7 @@ export default async function ProfilePage() {
       <PageHead title="Profile" />
       <Card as="section" aria-labelledby="seen-h" className="flex flex-col gap-md">
         <h2 id="seen-h" className="text-heading">
-          What owners see
+          What {who.toLowerCase()} see
         </h2>
         <div className="flex items-center gap-md">
           <Avatar name={name} size="lg" />
@@ -34,17 +36,17 @@ export default async function ProfilePage() {
             </span>
           </div>
         </div>
-        <p className="text-small text-secondary">Owners see your photo, your first name and how many walks you have done. Nothing else.</p>
-        {!status?.avatarPath ? <p className="text-small text-secondary">You can add a photo in the walker app. Until then owners see your initial.</p> : null}
+        <p className="text-small text-secondary">{who} see your photo, your first name and how many walks you have done. Nothing else.</p>
+        {!status?.avatarPath ? <p className="text-small text-secondary">You can add a photo in the walker phone app. Until then {who.toLowerCase()} see your initial.</p> : null}
       </Card>
       <section aria-labelledby="mine-h" className="flex flex-col gap-sm">
         <h2 id="mine-h" className="text-heading">
           Just for you
         </h2>
-        <p className="text-small text-secondary">Only you and the Oakwood team see these.</p>
+        <p className="text-small text-secondary">{owner ? 'Only you see these.' : 'Only you and the Oakwood team see these.'}</p>
         <div className="grid grid-cols-2 gap-sm md:grid-cols-4">
           <StatTile
-            label="Owner rating"
+            label={owner ? 'Client rating' : 'Owner rating'}
             value={stats?.rating_avg != null ? stats.rating_avg.toFixed(1) : 'Not yet'}
             note={stats?.rating_count ? `from ${stats.rating_count} ${stats.rating_count === 1 ? 'rating' : 'ratings'}` : undefined}
           />

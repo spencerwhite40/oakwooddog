@@ -19,7 +19,7 @@ export default async function MorePage() {
   return (
     <>
       <PageHead title="More" />
-      <MoreList attention={attention} />
+      <MoreList attention={attention} owner={s.role === 'admin'} />
       <form action="/signout" method="post">
         <button type="submit" className={buttonClasses('secondary', 'lg')}>
           Sign out

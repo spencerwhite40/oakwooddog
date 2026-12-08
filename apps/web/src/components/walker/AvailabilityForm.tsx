@@ -1,13 +1,18 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { Banner, Button, Card, Checkbox, Select, Switch, TextField } from '@opc/ui'
+import { Plus, X } from 'lucide-react'
+import { Banner, Button, Card, Checkbox, Icon, Select, Switch, TextField, buttonClasses, cx, focusRing } from '@opc/ui'
 import { saveAvailabilityAction } from '@/server/walkerActions'
 import type { AvailabilityState } from '@/lib/walkerForms'
 import { keepValues } from './keepValues'
 
 const empty: AvailabilityState = {}
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** Monday first, the way people think about a working week. */
+const WEEK = [1, 2, 3, 4, 5, 6, 0]
+type Block = { start: string; end: string }
+type Hours = Block[][]
 const SIZES = [
   { value: 'small', label: 'Small (up to 25 lb)' },
   { value: 'medium', label: 'Medium (26 to 50 lb)' },
@@ -45,11 +50,20 @@ export type AvailabilityDefaults = {
  * pay. G1: when a change would leave a booked walk with nobody to take it, the server lists those walks
  * and asks once more before saving.
  */
-export function AvailabilityForm({ d }: { d: AvailabilityDefaults }) {
+export function AvailabilityForm({ d, owner = false }: { d: AvailabilityDefaults; owner?: boolean }) {
   const [state, action, pending] = useActionState(saveAvailabilityAction, empty)
   const [auto, setAuto] = useState(d.autoBook.enabled)
   const [paused, setPaused] = useState(d.paused)
-  const slot = (day: number, k: number) => d.windows.filter((w) => w.weekday === day)[k]
+  const [hours, setHours] = useState<Hours>(() =>
+    DAYS.map((_, day) => d.windows.filter((w) => w.weekday === day).slice(0, 2).map((w) => ({ start: w.start, end: w.end }))),
+  )
+  const setBlock = (day: number, k: number, v: Partial<Block>) =>
+    setHours((h) => h.map((blocks, i) => (i === day ? blocks.map((b, j) => (j === k ? { ...b, ...v } : b)) : blocks)))
+  const addBlock = (day: number) =>
+    setHours((h) => h.map((blocks, i) => (i === day ? [...blocks, blocks.length ? { start: '', end: '' } : { start: '09:00', end: '17:00' }] : blocks)))
+  const removeBlock = (day: number, k: number) => setHours((h) => h.map((blocks, i) => (i === day ? blocks.filter((_, j) => j !== k) : blocks)))
+  const copyFrom = (day: number, to: number[]) => setHours((h) => h.map((blocks, i) => (to.includes(i) ? h[day]!.map((b) => ({ ...b })) : blocks)))
+  const firstSet = WEEK.find((day) => hours[day]!.some((b) => b.start && b.end))
   const err = state.errors ?? {}
   return (
     <form action={action} onSubmit={keepValues(action)} className="flex flex-col gap-lg" noValidate>
@@ -79,37 +93,94 @@ export function AvailabilityForm({ d }: { d: AvailabilityDefaults }) {
       ) : null}
 
       <Card as="section" className="flex flex-col gap-md" aria-labelledby="hours-h">
-        <h2 id="hours-h" className="text-heading">
-          Weekly hours
-        </h2>
-        <p className="text-small text-secondary">Owners can book walks only in times some walker is free. Up to two blocks a day. Leave a day empty if you are not free.</p>
-        <div className="flex flex-col gap-md">
-          {DAYS.map((name, day) => (
-            <fieldset key={name} className="flex flex-col gap-sm border-t border-default pt-sm">
-              <legend className="text-body font-bold">{name}</legend>
-              {[0, 1].map((k) => (
-                <div key={k} className="grid grid-cols-2 gap-sm">
-                  <TextField
-                    type="time"
-                    label={`${name} block ${k + 1} start`}
-                    name={`w-${day}-${k}-start`}
-                    defaultValue={slot(day, k)?.start ?? ''}
-                    step={900}
-                    error={err[`w-${day}-${k}-start`]}
-                  />
-                  <TextField
-                    type="time"
-                    label={`${name} block ${k + 1} end`}
-                    name={`w-${day}-${k}-end`}
-                    defaultValue={slot(day, k)?.end ?? ''}
-                    step={900}
-                    error={err[`w-${day}-${k}-end`]}
-                  />
-                </div>
-              ))}
-            </fieldset>
-          ))}
+        <div className="flex flex-col gap-xs">
+          <h2 id="hours-h" className="text-heading">
+            Weekly hours
+          </h2>
+          <p className="text-small text-secondary">
+            {owner ? 'Clients can book only inside these hours.' : 'Owners can book you only inside these hours.'} Up to two blocks a day, for a break in the middle. A day with no hours is a day off.
+          </p>
         </div>
+        {firstSet != null ? (
+          <div className="flex flex-wrap gap-sm">
+            <button type="button" onClick={() => copyFrom(firstSet, [1, 2, 3, 4, 5])} className={cx(buttonClasses('secondary', 'md'), 'normal-case tracking-normal')}>
+              Copy {DAYS[firstSet]} to weekdays
+            </button>
+            <button type="button" onClick={() => copyFrom(firstSet, [0, 1, 2, 3, 4, 5, 6])} className={cx(buttonClasses('ghost', 'md'), 'normal-case tracking-normal')}>
+              Copy to every day
+            </button>
+          </div>
+        ) : null}
+        <ul className="flex flex-col">
+          {WEEK.map((day) => {
+            const name = DAYS[day]!
+            const blocks = hours[day]!
+            return (
+              <li key={name} className="flex flex-col gap-xs border-t border-default py-sm">
+                <div className="flex min-h-tap items-center justify-between gap-sm">
+                  <span className="text-body font-semibold">{name}</span>
+                  {blocks.length ? (
+                    <button
+                      type="button"
+                      onClick={() => setHours((h) => h.map((b, i) => (i === day ? [] : b)))}
+                      aria-label={`Make ${name} a day off`}
+                      className={cx('inline-flex min-h-tap items-center rounded-control px-xs text-small text-secondary underline-offset-4 hover:underline', focusRing)}
+                    >
+                      Day off
+                    </button>
+                  ) : (
+                    <span className="text-small text-secondary">Day off</span>
+                  )}
+                </div>
+                {blocks.map((b, k) => (
+                  <div key={k} className="flex items-end gap-sm">
+                    <TextField
+                      type="time"
+                      label="From"
+                      aria-label={`${name}${k ? ', second block,' : ''} from`}
+                      name={`w-${day}-${k}-start`}
+                      value={b.start}
+                      onChange={(e) => setBlock(day, k, { start: e.target.value })}
+                      step={900}
+                      error={err[`w-${day}-${k}-start`]}
+                      className="min-w-0 flex-1"
+                    />
+                    <TextField
+                      type="time"
+                      label="To"
+                      aria-label={`${name}${k ? ', second block,' : ''} to`}
+                      name={`w-${day}-${k}-end`}
+                      value={b.end}
+                      onChange={(e) => setBlock(day, k, { end: e.target.value })}
+                      step={900}
+                      error={err[`w-${day}-${k}-end`]}
+                      className="min-w-0 flex-1"
+                    />
+                    {k ? (
+                      <button
+                        type="button"
+                        onClick={() => removeBlock(day, k)}
+                        aria-label={`Remove ${name}'s second block`}
+                        className={cx('inline-flex size-tap shrink-0 items-center justify-center rounded-control text-secondary hover:bg-accent-tint', focusRing)}
+                      >
+                        <Icon icon={X} />
+                      </button>
+                    ) : null}
+                  </div>
+                ))}
+                {blocks.length < 2 ? (
+                  <button
+                    type="button"
+                    onClick={() => addBlock(day)}
+                    className={cx('inline-flex min-h-tap items-center gap-xs self-start rounded-control px-xs text-small font-semibold text-primary underline-offset-4 hover:underline', focusRing)}
+                  >
+                    <Icon icon={Plus} /> {blocks.length ? 'Add a second block' : `Work on ${name}`}
+                  </button>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
       </Card>
 
       <Card as="section" className="flex flex-col gap-md" aria-labelledby="limits-h">
@@ -126,11 +197,32 @@ export function AvailabilityForm({ d }: { d: AvailabilityDefaults }) {
           ]}
           error={err.maxDogs}
         />
-        <Select label="Largest dog you will walk" name="maxSizeClass" defaultValue={d.maxSizeClass} options={SIZES} error={err.maxSizeClass} />
-        <Switch label="Take a break from new walks" help="You keep the walks you have. The board and auto-book skip you until you switch this off." checked={paused} onChange={setPaused} />
+        <Select label={owner ? 'Largest dog you take' : 'Largest dog you will walk'} name="maxSizeClass" defaultValue={d.maxSizeClass} options={SIZES} error={err.maxSizeClass} />
+        <Switch
+          label={owner ? 'Pause new bookings' : 'Take a break from new walks'}
+          help={owner ? 'Clients cannot book new walks until you switch this off. Walks already booked stay booked.' : 'You keep the walks you have. The board and auto-book skip you until you switch this off.'}
+          checked={paused}
+          onChange={setPaused}
+        />
         {paused ? <input type="hidden" name="paused" value="on" /> : null}
       </Card>
 
+      {owner ? (
+        // The founder takes every walk already; the auto-book rules stay as they were.
+        <>
+          {d.autoBook.enabled ? <input type="hidden" name="ab-enabled" value="on" /> : null}
+          {d.autoBook.serviceCodes.map((c) => (
+            <input key={c} type="hidden" name="ab-services" value={c} />
+          ))}
+          <input type="hidden" name="ab-minRate" value={d.autoBook.minRateDollars} />
+          <input type="hidden" name="ab-maxMiles" value={String(d.autoBook.maxDistanceMiles)} />
+          <input type="hidden" name="ab-maxDogs" value={String(d.autoBook.maxDogs)} />
+          <input type="hidden" name="ab-maxSize" value={d.autoBook.maxSizeClass} />
+          <input type="hidden" name="ab-earliest" value={String(d.autoBook.earliestHoursAhead)} />
+          <input type="hidden" name="ab-maxPerDay" value={String(d.autoBook.maxShiftsPerDay)} />
+          {d.autoBook.onlyWithinAvailability ? <input type="hidden" name="ab-onlyAvail" value="on" /> : null}
+        </>
+      ) : (
       <Card as="section" className="flex flex-col gap-md" aria-labelledby="auto-h">
         <h2 id="auto-h" className="text-heading">
           Auto-book
@@ -205,10 +297,11 @@ export function AvailabilityForm({ d }: { d: AvailabilityDefaults }) {
         />
         <Checkbox name="ab-onlyAvail" label="Only inside my weekly hours" defaultChecked={d.autoBook.onlyWithinAvailability} />
       </Card>
+      )}
 
       {state.needsConfirm ? <input type="hidden" name="confirm" value="yes" /> : null}
       <Button type="submit" size="lg" loading={pending} className="self-start">
-        {state.needsConfirm ? 'Save anyway' : 'Save availability'}
+        {state.needsConfirm ? 'Save anyway' : owner ? 'Save hours' : 'Save availability'}
       </Button>
     </form>
   )

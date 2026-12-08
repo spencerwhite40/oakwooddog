@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
-import { TriangleAlert } from 'lucide-react'
-import { Badge, Banner, Card, buttonClasses } from '@opc/ui'
+import { MessageCircle, Navigation, TriangleAlert } from 'lucide-react'
+import { Badge, Banner, Card, Icon, buttonClasses } from '@opc/ui'
 import { formatCents } from '@opc/core'
 import { requireRole } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
@@ -11,6 +11,7 @@ import { ReleaseButton } from '@/components/walker/ReleaseButton'
 import { WalkRunner } from '@/components/walker/WalkRunner'
 import { FavoriteButton, PageHead, PayBreakdownView } from '@/components/walker/WalkerParts'
 import { AddToCalendar } from '@/components/schedule/AddToCalendar'
+import { listThreads } from '@/server/chat'
 
 export const metadata = { title: 'Walk details' }
 
@@ -119,13 +120,16 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
   const live = ['arrived', 'walking', 'dropping_off'].includes(m.state)
   // The walk controls open a few hours ahead, so a walker can check in early on a tight day.
   const runnable = live || (m.state === 'claimed' && m.start.getTime() - now.getTime() < RUN_WINDOW_MS)
+  const thread = (await listThreads(s)).find((t) => t.shiftId === m.id)
   return (
     <>
       <PageHead title={m.serviceName} lead={`${when(m.start, now)} (${untilWords(m.start, now)})`}>
-        <div className="flex flex-wrap gap-xs">
-          <Badge tone="accent">{m.state === 'claimed' ? 'Yours' : m.state === 'complete' ? 'Done' : m.state === 'cancelled' ? 'Cancelled' : 'In progress'}</Badge>
-          {m.claimSource === 'auto_book' && !owner ? <Badge>Auto-booked for you</Badge> : null}
-        </div>
+        {m.state !== 'claimed' || (m.claimSource === 'auto_book' && !owner) ? (
+          <div className="flex flex-wrap gap-xs">
+            {m.state !== 'claimed' ? <Badge tone="accent">{m.state === 'complete' ? 'Done' : m.state === 'cancelled' ? 'Cancelled' : 'In progress'}</Badge> : null}
+            {m.claimSource === 'auto_book' && !owner ? <Badge>Auto-booked for you</Badge> : null}
+          </div>
+        ) : null}
       </PageHead>
       {runnable ? (
         <WalkRunner
@@ -151,13 +155,24 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           <br />
           {m.address.city} {m.address.zip}
         </address>
-        {runnable ? null : (
-          <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
-            Directions
-          </a>
-        )}
-        {m.ownerFirstName ? <p className="text-small text-secondary">Owner: {m.ownerFirstName}</p> : null}
-        {m.state === 'claimed' && m.start > now ? (
+        {m.ownerFirstName ? (
+          <p className="text-small text-secondary">
+            {owner ? 'Client' : 'Owner'}: {m.ownerFirstName}
+          </p>
+        ) : null}
+        <div className={!runnable && thread ? 'grid grid-cols-2 gap-sm' : 'grid grid-cols-1 gap-sm sm:grid-cols-2'}>
+          {runnable ? null : (
+            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'lg', true)}>
+              <Icon icon={Navigation} /> Directions
+            </a>
+          )}
+          {thread ? (
+            <a href={`/walker/messages?thread=${thread.id}`} className={buttonClasses('secondary', 'lg', true)}>
+              <Icon icon={MessageCircle} /> {thread.isOpen ? `Message ${m.ownerFirstName ?? 'the owner'}` : 'See messages'}
+            </a>
+          ) : null}
+        </div>
+        {m.state === 'claimed' && m.start > now && !runnable ? (
           <AddToCalendar
             shiftId={m.id}
             start={m.start}
@@ -175,7 +190,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           <span className="font-bold">Getting in: </span>
           {ACCESS_WORDS[m.accessMethod ?? 'other'] ?? 'See the notes'}
         </p>
-        <p className="text-small text-secondary">Codes and key spots show in the walk controls above, from 3 hours before the start.</p>
+        <p className="text-small text-secondary">
+          {runnable ? 'Tap Show how to get in, above, for codes and key spots.' : 'Codes and key spots show in the walk controls above, from 3 hours before the start.'}
+        </p>
         {m.accessNotes ? (
           <dl className="grid grid-cols-1 gap-xs md:grid-cols-2">
             {Object.entries(m.accessNotes)
