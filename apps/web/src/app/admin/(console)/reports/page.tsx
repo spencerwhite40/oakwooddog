@@ -8,6 +8,7 @@ import { ALERT_RULE_WORDS, type AlertRule } from '@/lib/alerts'
 import { getConfig } from '@/lib/config'
 import { loadScorecards } from '@/lib/walkerMetrics'
 import { DataTable, nyDateTime } from '@/components/admin/DataTable'
+import { TabLinks } from '@/components/admin/TabLinks'
 import { resolveAlertAction } from '@/server/adminReports'
 import { loadAlerts, loadMargin, pickRange } from '@/server/adminReportsData'
 
@@ -41,13 +42,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   return (
     <>
       <h1 className="font-serif text-title">Reports</h1>
-      <nav aria-label="Reports" className="flex flex-wrap gap-sm">
-        {TABS.map((t) => (
-          <a key={t.key} href={`/admin/reports?tab=${t.key}`} aria-current={t.key === tab ? 'page' : undefined} className={buttonClasses(t.key === tab ? 'primary' : 'secondary')}>
-            {t.label}
-          </a>
-        ))}
-      </nav>
+      <TabLinks label="Reports" current={tab} tabs={TABS.map((t) => ({ key: t.key, label: t.label, href: `/admin/reports?tab=${t.key}` }))} />
       {tab === 'margin' ? await MarginTab({ adminId: s.userId, range, cfg }) : null}
       {tab === 'scorecards' ? await ScorecardsTab({ adminId: s.userId, cfg }) : null}
       {tab === 'alerts' ? await AlertsTab({ adminId: s.userId }) : null}
@@ -61,7 +56,7 @@ async function MarginTab({ adminId, range, cfg }: { adminId: string; range: { fr
   const scale = Math.max(m.targetCentsPerHr * 2, ...m.byService.map((g) => g.takePerHourCents ?? 0))
   return (
     <>
-      <form method="get" action="/admin/reports" aria-label="Date range" className={cx(cardClasses(), 'flex flex-wrap items-end gap-sm p-md')}>
+      <form method="get" action="/admin/reports" aria-label="Date range" className={cx(cardClasses(), 'grid grid-cols-2 items-end gap-sm p-md md:flex md:flex-wrap')}>
         <input type="hidden" name="tab" value="margin" />
         <TextField label="From" name="from" type="date" defaultValue={range.from} />
         <TextField label="To" name="to" type="date" defaultValue={range.to} />

@@ -52,6 +52,12 @@ export default async function PayoutsAdmin({ searchParams }: { searchParams: Pro
   return (
     <>
       <h1 className="font-serif text-title">Payouts and pay</h1>
+      {cfg.solo.enabled ? (
+        <Banner tone="info" title="You make every visit yourself">
+          Customer payments go straight to your Stripe balance, so there is nothing to pay out here. This page matters once other walkers join; until then, use Reports for
+          revenue and the exports below for your accountant.
+        </Banner>
+      ) : null}
       {msg ? <Banner tone={msg.tone}>{msg.text}</Banner> : null}
 
       <Card as="section" aria-labelledby="batch" className="flex flex-col gap-sm">

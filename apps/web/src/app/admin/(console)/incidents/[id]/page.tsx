@@ -90,8 +90,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
       ) : null}
       {resolved ? (
         <Banner tone="success" title={`Resolved ${nyDateTime(i.resolvedAt)}`}>
-          {outcomeLabel(i.outcome)}. {i.resolutionNote}
-          {i.followUp ? ' A follow-up task was added.' : ''} This record cannot be changed.
+          {[outcomeLabel(i.outcome), i.resolutionNote].map((x) => (x ?? '').trim().replace(/[.]+$/, '')).filter(Boolean).join('. ')}
+          {i.followUp ? '. A follow-up task was added.' : '.'} This record cannot be changed.
         </Banner>
       ) : null}
 
@@ -134,7 +134,8 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
             <h2 id="log-heading" className="text-heading">
               Timeline
             </h2>
-            <ol className="flex flex-col gap-sm border-l border-default pl-md">
+            {i.actions.length === 0 ? <p className="text-small text-secondary">Nothing logged yet. Calls, messages and checklist ticks appear here as they happen.</p> : null}
+            <ol className="flex flex-col gap-sm border-l border-default pl-md empty:hidden">
               {i.actions.map((a) => (
                 <li key={a.id} className="flex flex-col">
                   <span className="text-small font-bold">

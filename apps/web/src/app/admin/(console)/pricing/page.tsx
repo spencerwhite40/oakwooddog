@@ -17,7 +17,10 @@ export default async function PricingAdmin() {
   const cfg = await getConfig()
   const holidays = await withUser(s.userId, async (c) => (await c.query(`select date::text as date, name from public.holidays where date >= current_date - 30 order by date`)).rows)
   const prices = describeSection(cfg, 'prices')
-  const rest = CONFIG_KEYS.filter((k) => k !== 'prices').map((k) => describeSection(cfg, k))
+  // The settings a solo business changes; the rest (walker pay, tracking, retention) sit under Advanced.
+  const COMMON = ['surcharges', 'service', 'cancellation', 'recurring', 'credits'] as const
+  const common = COMMON.map((k) => describeSection(cfg, k))
+  const rest = CONFIG_KEYS.filter((k) => k !== 'prices' && !(COMMON as readonly string[]).includes(k)).map((k) => describeSection(cfg, k))
   return (
     <>
       <div className="flex flex-col gap-xs">
@@ -32,8 +35,15 @@ export default async function PricingAdmin() {
           label: new Date(`${h.date}T12:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }),
         }))}
       />
+      {common.map((sec) => (
+        <ConfigSectionForm key={sec.key} section={sec} collapsible />
+      ))}
+      <div className="flex flex-col gap-xs pt-md">
+        <h2 className="text-heading">Advanced</h2>
+        <p className="text-small text-secondary">Walker pay, tracking and record keeping. These rarely need to change.</p>
+      </div>
       {rest.map((sec) => (
-        <ConfigSectionForm key={sec.key} section={sec} />
+        <ConfigSectionForm key={sec.key} section={sec} collapsible />
       ))}
     </>
   )
