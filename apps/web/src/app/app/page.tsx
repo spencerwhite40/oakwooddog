@@ -4,11 +4,13 @@ import { Badge, Card, EmptyState, ProgressBar, buttonClasses } from '@opc/ui'
 import { requireRole } from '@/lib/auth'
 import { INTAKE_STEPS, intakeDoneCount, loadOwnerHome } from '@/lib/owner'
 import { WALK_STATE_WORDS, dogList, shortDate, walkWhen } from '@/lib/format'
+import { WaitlistList } from '@/components/booking/TakenTime'
+import { myWaitlist } from '@/server/waitlist'
 
 /** O-01 owner home (WP-2.2). */
 export default async function OwnerHome() {
   const s = await requireRole('owner')
-  const h = await loadOwnerHome(s)
+  const [h, waitlist] = await Promise.all([loadOwnerHome(s), myWaitlist(s.userId)])
   const done = h?.intake.completedAt != null
   const steps = intakeDoneCount(h?.intake.completed ?? [])
   return (
@@ -75,6 +77,8 @@ export default async function OwnerHome() {
           />
         )}
       </section>
+
+      {waitlist.length ? <WaitlistList entries={waitlist} /> : null}
 
       {h?.plan || (h?.creditCents ?? 0) > 0 ? (
         <section aria-labelledby="plan" className="flex flex-col gap-sm">

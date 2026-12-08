@@ -3,7 +3,7 @@ import { ErrorCode, err, ok, type Result } from '@opc/core'
 import { z } from 'zod'
 import { takesWalks, type Session } from '@/lib/auth'
 import { withUser } from '@/lib/db'
-import { URGENT_KINDS } from '@/lib/notify'
+import { URGENT_KINDS, waitlistLink } from '@/lib/notify'
 
 /**
  * WP-5.2 owner notifications: the O-19 list, the G-15 bell and the O-15 preferences. The rows are written by
@@ -29,6 +29,7 @@ export function linkFor(kind: string, data: Record<string, unknown>, role: 'owne
   if (kind === 'chat_message' && thread) return `/app/messages?thread=${thread}`
   if (kind === 'rate_walker' && shift) return `/app/walks/${shift}#rate`
   if (['walker_arrived', 'walk_started', 'halfway_update'].includes(kind) && shift) return `/app/walks/${shift}/live`
+  if (kind === 'waitlist_open') return waitlistLink(data)
   if (kind === 'credit_issued') return '/app/credit'
   if (['receipt', 'payment_failed'].includes(kind) || id(data.order_id)) return '/app/billing'
   if (kind.startsWith('plan_')) return '/app/plans'
@@ -117,6 +118,7 @@ export const OWNER_MUTABLE: { kind: string; label: string }[] = [
   { kind: 'chat_message', label: 'New messages' },
   { kind: 'credit_issued', label: 'Credit added' },
   { kind: 'receipt', label: 'Receipts' },
+  { kind: 'waitlist_open', label: 'Waitlist times opening' },
 ].filter((k) => !URGENT_KINDS.has(k.kind))
 
 export type NotificationPrefs = { push: boolean; sms: boolean; email: boolean; muted: string[]; quietStart: string | null; quietEnd: string | null }

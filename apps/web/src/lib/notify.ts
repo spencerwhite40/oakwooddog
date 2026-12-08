@@ -69,6 +69,9 @@ async function catalogVars(c: Tx, data: Record<string, unknown>) {
     body: str(data.body),
     start: str(data.start),
     end: str(data.end),
+    day: str(data.day),
+    time: str(data.time),
+    service: str(data.service),
   }
   const shiftId = str(data.shift_id)
   if (shiftId) {
@@ -86,6 +89,16 @@ async function catalogVars(c: Tx, data: Record<string, unknown>) {
     }
   }
   return vars
+}
+
+/** /app/book opened on the time that came free, with the same service and dogs. */
+export function waitlistLink(d: Record<string, unknown>): string {
+  const q = new URLSearchParams()
+  if (str(d.book_service)) q.set('service', str(d.book_service)!)
+  if (str(d.book_date)) q.set('date', str(d.book_date)!)
+  if (str(d.book_time)) q.set('time', str(d.book_time)!)
+  if (Array.isArray(d.dog_ids)) q.set('dogs', (d.dog_ids as unknown[]).filter((x): x is string => typeof x === 'string').join(','))
+  return `/app/book?${q.toString()}`
 }
 
 const homeFor = (role: string | null) => (role === 'walker' ? `${site()}/walker` : role === 'admin' ? `${site()}/admin` : `${site()}/app`)
@@ -172,6 +185,10 @@ async function buildEmail(c: Tx, row: OutboxRow, to: Recipient): Promise<{ mail:
   const entry = notifications[row.kind]
   if (row.audience === 'user' && !(entry.channels as readonly string[]).includes('email')) return { skip: 'no email for this kind' }
   const { title, body } = renderNotification(row.kind, await catalogVars(c, d))
+  // A waitlisted time opened: the link opens the booking page on that day and time.
+  if (row.kind === 'waitlist_open' && to.role === 'owner') {
+    return render('notice', { firstName, title, body, link: `${site()}${waitlistLink(d)}`, linkLabel: 'Book this time' })
+  }
   // A weather-cancelled walk links the owner straight to the choice page (O-18).
   if (row.kind === 'weather_hold' && to.role === 'owner' && str(d.shift_id)) {
     return render('notice', { firstName, title, body: `${body} Choose a refund or a new time within 24 hours, or keep the credit.`, link: `${site()}/app/walks/${str(d.shift_id)}/hold`, linkLabel: 'Choose what to do' })

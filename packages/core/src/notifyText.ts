@@ -34,6 +34,12 @@ export const notifications = {
   halfway_update: { to: ['owner'], channels: ['push'], title: 'Halfway update', text: (v) => `Halfway update for ${v.dog}: see the photo.` },
   walk_complete: { to: ['owner'], channels: ['push', 'email'], title: 'Walk done', text: (v) => `${cap(v.dog)}'s walk is done. See the route and photos.` },
   rate_walker: { to: ['owner'], channels: ['push'], title: 'Rate your walk', text: () => 'How did the walk go?' },
+  waitlist_open: {
+    to: ['owner'],
+    channels: ['push', 'sms', 'email'],
+    title: 'Your time just opened',
+    text: (v) => `Good news: ${v.day} at ${v.time} is now open for a ${v.service}. It goes to whoever books first, so book it now if you still want it.`,
+  },
   shift_cancelled_by_owner: { to: ['walker'], channels: ['push', 'sms'], title: 'Shift cancelled', text: (v) => `${v.day} ${v.time} was cancelled by the owner.` },
   shift_released: { to: ['owner'], channels: ['push'], title: 'Walker changed', text: () => 'Your walker changed. We are finding a new one.' },
   shift_released_no_penalty: { to: ['walker'], channels: ['push', 'email'], title: 'Shift changed', text: () => 'The owner changed this walk, so it was released from your schedule with no penalty.' },

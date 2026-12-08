@@ -31,6 +31,8 @@ import { saveHomeAccessAction } from '@/server/intakeActions'
 import { AddCardDialog } from '@/components/billing/PaymentMethods'
 import { HomeAccessForm, type AccessView } from '@/components/intake/HomeAccessForm'
 import { checkoutLines, type QuoteLine } from './quoteLines'
+import { TakenTime, WaitlistList } from './TakenTime'
+import type { WaitlistEntry } from '@/server/waitlist'
 
 export type WalkCode = 'walk30' | 'walk60' | 'checkin15'
 export type SitCode = 'dropin30' | 'overnight'
@@ -61,6 +63,11 @@ export type BookFlowProps = {
   /** Rebook from a walk report (O-05): the same service and dogs, still ready ones only. */
   initialService?: BookService['code']
   initialDogIds?: string[]
+  /** From a waitlist message: open on this day and time. */
+  initialDate?: string
+  initialTime?: string
+  /** The owner's live waitlist requests. */
+  waitlist?: WaitlistEntry[]
 }
 
 type Step = 'what' | 'when' | 'access' | 'pay'
@@ -143,14 +150,18 @@ export function BookFlow(p: BookFlowProps) {
   const readyDogs = p.dogs.filter((d) => d.ready)
   const initialSvc = p.services.find((s) => s.code === p.initialService)
   const [category, setCategory] = useState<'walk' | 'sitting'>(initialSvc?.category ?? p.initialCategory ?? 'walk')
-  const [step, setStep] = useState<Step>('what')
+  const deepLink = Boolean(p.initialDate && p.initialTime && initialSvc?.category === 'walk' && (p.initialDogIds ?? []).length)
+  const [step, setStep] = useState<Step>(deepLink ? 'when' : 'what')
   const [service, setService] = useState<BookService['code']>(initialSvc?.code ?? (p.initialCategory === 'sitting' ? 'dropin30' : 'walk30'))
   const rebookDogs = (p.initialDogIds ?? []).filter((id) => readyDogs.some((d) => d.id === id))
   const [dogIds, setDogIds] = useState<string[]>(rebookDogs.length ? rebookDogs : readyDogs.length <= 2 ? readyDogs.map((d) => d.id) : [])
   const [recurring, setRecurring] = useState(p.startRecurring && !p.hasLivePlan)
 
   // Walks, one time.
-  const [date, setDate] = useState(p.today)
+  const [date, setDate] = useState(p.initialDate && p.initialDate >= p.today && p.initialDate <= p.maxDate ? p.initialDate : p.today)
+  // A time to select once the day's times load (a suggestion on another day, or a waitlist link).
+  const [pending, setPending] = useState<string | null>(deepLink ? (p.initialTime ?? null) : null)
+  const [taken, setTaken] = useState<{ value: string; start: string; label: string; canWait: boolean } | null>(null)
   const [slots, setSlots] = useState<Slot[]>([])
   const [slotsLoading, setSlotsLoading] = useState(false)
   const [slotsError, setSlotsError] = useState<string | null>(null)
@@ -233,6 +244,24 @@ export function BookFlow(p: BookFlowProps) {
       live = false
     }
   }, [sitting, isPlan, step, service, dogIds, date])
+
+  // Select the pending time once its day has loaded; if it is taken again, show the alternatives.
+  useEffect(() => {
+    if (!pending || slotsLoading || !slots.length) return
+    const hit = slots.find((x) => x.value === pending || x.start === pending)
+    setPending(null)
+    if (!hit) return
+    if (hit.available) {
+      setStart(hit.start)
+      setTaken(null)
+    } else openTaken(hit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, slots, slotsLoading])
+
+  function openTaken(x: Slot) {
+    if (x.reason?.startsWith('Book at least')) return setTaken(null)
+    setTaken({ value: x.value, start: x.start, label: x.label, canWait: Boolean(x.reason?.startsWith('No walker')) })
+  }
 
   // A live stay quote while choosing days, so the total and any closed visits show as they pick.
   const stayKey = JSON.stringify(stayInput)
@@ -489,6 +518,7 @@ export function BookFlow(p: BookFlowProps) {
 
       {step === 'when' && !sitting && !isPlan ? (
         <Section id="when" title="Pick a day and time" intro={`${svc.name} for ${names(chosenDogs.map((d) => d.name))}.`}>
+          {p.waitlist?.length ? <WaitlistList entries={p.waitlist} onChange={() => router.refresh()} /> : null}
           <div className="-mx-md flex gap-sm overflow-x-auto px-md pb-xs" role="radiogroup" aria-label="Day">
             {dateStrip.map((d) => {
               const on = d === date
@@ -503,6 +533,7 @@ export function BookFlow(p: BookFlowProps) {
                   onClick={() => {
                     setDate(d)
                     setStart(null)
+                    setTaken(null)
                   }}
                   className={cx(
                     'flex min-w-16 shrink-0 flex-col items-center rounded-card border px-sm py-sm transition-colors',
@@ -528,6 +559,7 @@ export function BookFlow(p: BookFlowProps) {
                 if (!d) return
                 setDate(d)
                 setStart(null)
+                setTaken(null)
               }}
             />
           </details>
@@ -537,9 +569,44 @@ export function BookFlow(p: BookFlowProps) {
             loading={slotsLoading}
             slots={slots.map<TimeSlot>((s) => ({ value: s.value, label: s.label, available: s.available, reason: s.reason, note: s.bestFit ? 'Best fit' : undefined }))}
             value={chosenSlot?.value}
-            onChange={(v) => setStart(slots.find((s) => s.value === v)?.start ?? null)}
-            help={slots.some((s) => s.bestFit) ? 'Best fit times slot neatly into our route that day. Grayed-out times are taken; tap one to see why.' : 'Grayed-out times are taken. Tap one to see why.'}
+            onChange={(v) => {
+              setTaken(null)
+              setStart(slots.find((s) => s.value === v)?.start ?? null)
+            }}
+            onUnavailable={(v) => {
+              const x = slots.find((s) => s.value === v)
+              if (x) openTaken(x)
+            }}
+            wanted={taken?.value}
+            help={
+              slots.length && !slots.some((s) => s.available)
+                ? 'This day is fully booked. Tap the time you would like to see the nearest openings, or join its waitlist.'
+                : slots.some((s) => s.bestFit)
+                  ? 'Best fit times slot neatly into our route that day. Crossed-out times are taken: tap one for the nearest alternatives or to join its waitlist.'
+                  : 'Crossed-out times are taken: tap one for the nearest alternatives or to join its waitlist.'
+            }
           />
+          {taken ? (
+            <TakenTime
+              service={service}
+              dogIds={dogIds}
+              wanted={taken.start}
+              wantedLabel={taken.label}
+              dayLabel={longDay(date)}
+              canWait={taken.canWait}
+              onClose={() => setTaken(null)}
+              onJoined={() => router.refresh()}
+              onPick={(o) => {
+                setTaken(null)
+                if (o.date === date) setStart(o.start)
+                else {
+                  setStart(null)
+                  setDate(o.date)
+                  setPending(o.start)
+                }
+              }}
+            />
+          ) : null}
           {chosenSlot?.sameDay ? (
             <Banner tone="warning" title="Same-day booking">
               This walk starts in under 12 hours, so a same-day fee of {formatCents(p.sameDayCents)} applies.

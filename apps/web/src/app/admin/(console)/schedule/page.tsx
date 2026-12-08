@@ -8,6 +8,7 @@ import { nyDateTime } from '@/components/admin/DataTable'
 import { BoostPayForm, SendOfferForm } from '@/components/admin/ops/ScheduleForms'
 import { RoutePlan } from '@/components/schedule/RoutePlan'
 import { loadDayRoute } from '@/server/dayRoute'
+import { waitlistDemand } from '@/server/waitlist'
 
 export const metadata: Metadata = { title: 'Schedule', robots: { index: false } }
 
@@ -77,6 +78,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const routeWalkers = view === 'day' ? [...new Map(data.shifts.filter((x) => x.walkerId && !['cancelled', 'no_show'].includes(x.state)).map((x) => [x.walkerId!, x.walker ?? 'Walker'])).entries()] : []
   const routes = await Promise.all(routeWalkers.map(async ([id, name]) => ({ name, route: await loadDayRoute(id, date, cfg.timezone) })))
   const tight = routes.reduce((n, r) => n + r.route.plan.lateCount, 0)
+  const demand = await waitlistDemand()
 
   const byDay = new Map<string, ScheduleShift[]>(data.days.map((d) => [d, []]))
   for (const sh of data.shifts) {
@@ -206,6 +208,33 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               {routes.map((r) => (
                 <RoutePlan key={r.route.walkerId} route={r.route} title={`${r.name}'s route`} visitHref={(id) => href(base, { shift: id })} />
               ))}
+            </section>
+          ) : null}
+          {demand.length ? (
+            <section aria-labelledby="demand-h" className="flex flex-col gap-sm">
+              <div className="flex flex-col gap-xs">
+                <h2 id="demand-h" className="text-heading">
+                  Waitlist ({demand.length})
+                </h2>
+                <p className="text-small text-secondary">Owners waiting for a time that was full. Opening one of these times (more hours, a moved visit) tells them straight away.</p>
+              </div>
+              <ul className="flex flex-col">
+                {demand.map((w) => (
+                  <li key={w.id} className="flex flex-wrap items-baseline justify-between gap-sm border-t border-default py-sm">
+                    <span className="text-body">
+                      <a className="underline underline-offset-4" href={`/admin/customers/${w.householdId}`}>
+                        {w.owner}
+                      </a>
+                      , {w.service}
+                    </span>
+                    <span className="text-small text-secondary">
+                      {w.when}
+                      {w.flexMinutes ? `, give or take ${w.flexMinutes} min` : ''}
+                      {w.status === 'notified' ? ' · told it opened' : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </section>
           ) : null}
         </div>

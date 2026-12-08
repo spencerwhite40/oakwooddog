@@ -12,6 +12,7 @@ import { loadHomeAccess } from '@/server/homeAccess'
 import { DROPIN_TIMES, MAX_STAY_NIGHTS, OVERNIGHT_TIMES } from '@/server/sitting'
 import { loadPlans } from '@/server/plans'
 import { serviceName } from '@/components/booking/quoteLines'
+import { myWaitlist } from '@/server/waitlist'
 import { BookFlow, type BookCard, type BookService } from '@/components/booking/BookFlow'
 
 export const dynamic = 'force-dynamic'
@@ -27,7 +28,7 @@ const BLURBS: Record<(typeof SERVICES)[number], string> = {
 }
 
 /** O-02 Book a walk. The server works out readiness from the data, then hands plain values to the flow. */
-export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string; service?: string; dogs?: string; welcome?: string; category?: string }> }) {
+export default async function BookPage({ searchParams }: { searchParams: Promise<{ recurring?: string; service?: string; dogs?: string; welcome?: string; category?: string; date?: string; time?: string }> }) {
   const s = await requireRole('owner')
   const sp = await searchParams
   const cfg = await getConfig()
@@ -74,13 +75,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
     planCents: cfg.prices[code].recurring,
   }))
   const access = await loadHomeAccess(s.userId)
+  const waitlist = await myWaitlist(s.userId)
   const today = localDate(new Date(), cfg.timezone)
 
   return (
     <>
       <div className="flex flex-col gap-xs">
         <h1 className="font-serif text-title">{sp.welcome === '1' ? 'Book your first visit' : 'Book'}</h1>
-        <p className="text-body text-secondary">Walks and pet sitting from a local Oakwood walker. You see the full price before you pay.</p>
+        <p className="text-body text-secondary">Walks and in-home care, arranged around your dog. You see the full price before you confirm.</p>
       </div>
       <BookFlow
         dogs={r.readiness.dogs.map((d) => ({ id: d.id, name: d.name, ready: d.ready, missing: d.missing }))}
@@ -103,6 +105,9 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
         welcome={sp.welcome === '1'}
         initialCategory={sp.category === 'sitting' ? 'sitting' : undefined}
         initialDogIds={(sp.dogs ?? '').split(',').filter((d) => /^[0-9a-f-]{36}$/.test(d)).slice(0, 4)}
+        initialDate={/^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? '') ? sp.date : undefined}
+        initialTime={/^\d{2}:\d{2}$/.test(sp.time ?? '') ? sp.time : undefined}
+        waitlist={waitlist}
       />
     </>
   )

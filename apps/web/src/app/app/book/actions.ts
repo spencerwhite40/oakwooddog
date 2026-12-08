@@ -10,6 +10,7 @@ import { bookOneOff, offeredTimes, quoteBooking, type BookResult, type BookingQu
 import { accessIsSet, confirmAccess } from '@/server/homeAccess'
 import { previewPlan, startPlan, type PlanPreview, type StartPlanResult } from '@/server/plans'
 import { bookStay, quoteStay, type StayQuote, type StayResult } from '@/server/sitting'
+import { alternatives, joinWaitlist, leaveWaitlist, type Alternatives } from '@/server/waitlist'
 
 /** O-02 server actions. The domain functions validate every field with zod; these add the session and limits. */
 
@@ -101,4 +102,32 @@ export async function bookStayAction(raw: unknown): Promise<StayResult> {
   revalidatePath('/app')
   revalidatePath('/app/billing')
   return r
+}
+
+// ---------- taken times: suggestions and the waitlist ----------
+
+export async function alternativesAction(raw: unknown): Promise<Answer<Alternatives>> {
+  const s = await requireRole('owner')
+  if (!obj.safeParse(raw).success) return { ok: false, code: 'INVALID_INPUT', message: 'Choose a time.' }
+  if (!(await underLimit('book_alts', s.userId, 120, 3600))) return busy
+  return alternatives(s, raw)
+}
+
+export async function joinWaitlistAction(raw: unknown): Promise<Answer<{ id: string }>> {
+  const s = await requireRole('owner')
+  if (!obj.safeParse(raw).success) return { ok: false, code: 'INVALID_INPUT', message: 'Choose a time.' }
+  if (!(await underLimit('waitlist_join', s.userId, 30, 3600))) return busy
+  const r = await joinWaitlist(s, raw)
+  revalidatePath('/app')
+  revalidatePath('/app/book')
+  return r
+}
+
+export async function leaveWaitlistAction(id: string): Promise<Answer<null>> {
+  const s = await requireRole('owner')
+  if (!(await underLimit('waitlist_leave', s.userId, 60, 3600))) return busy
+  const done = await leaveWaitlist(s.userId, id)
+  revalidatePath('/app')
+  revalidatePath('/app/book')
+  return done ? { ok: true, data: null } : { ok: false, code: 'NOT_FOUND', message: 'That request is already gone.' }
 }

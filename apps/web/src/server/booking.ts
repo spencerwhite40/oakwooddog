@@ -192,7 +192,7 @@ export function visitFor(place: HouseholdPlace, service: ServiceCode, dogs: read
   }
 }
 
-async function householdPlace(c: Tx, householdId: string): Promise<HouseholdPlace> {
+export async function householdPlace(c: Tx, householdId: string): Promise<HouseholdPlace> {
   const h = (await c.query(`select id, lat, lng, in_service_area, distance_miles_from_oakwood from public.households where id = $1`, [householdId])).rows[0]
   return {
     householdId: h.id,
@@ -624,6 +624,12 @@ export async function bookOneOff(s: Session, raw: unknown, now = new Date()): Pr
     await insertLines(c, order, lines, shiftId)
     await markPaid(c, order, outcome)
     await notifyReceipt(c, s.userId, order, quote.customerPriceCents)
+    // A waitlist request this booking satisfies is done (server/waitlist.ts).
+    await c.query(
+      `update public.slot_waitlist set status = 'booked' where household_id = $1 and service = $2 and status in ('waiting', 'notified')
+          and abs(extract(epoch from (coalesce(opened_start, starts_at) - $3::timestamptz))) <= greatest(flex_minutes, 0) * 60`,
+      [prep.place.householdId, i.data.service, start],
+    )
     return { ok: true, orderId: order, shiftId, chargedCents: outcome.cardCents, creditCents: outcome.appliedCents }
   })
 }

@@ -51,6 +51,10 @@ export interface TimePickerProps {
   error?: ReactNode
   /** Shown when there are no slots at all. */
   emptyText?: ReactNode
+  /** Called when a taken time is tapped, so the page can offer other times or a waitlist. */
+  onUnavailable?: (value: string) => void
+  /** A taken time the person asked about: outlined so they can see which one the suggestions are for. */
+  wanted?: string
   id?: string
   className?: string
 }
@@ -59,7 +63,7 @@ export interface TimePickerProps {
  * Start time. Only bookable times can be chosen; unavailable times stay visible and say why
  * when tapped. A radio group: arrow keys move, Space or Enter picks.
  */
-export function TimePicker({ label, slots, value, onChange, loading = false, help, error, emptyText = 'No times are open that day. Try another day.', id, className }: TimePickerProps) {
+export function TimePicker({ label, slots, value, onChange, loading = false, help, error, emptyText = 'No times are open that day. Try another day.', onUnavailable, wanted, id, className }: TimePickerProps) {
   const ids = useFieldIds(id)
   const [why, setWhy] = useState<string | null>(null)
   const refs = useRef<(HTMLButtonElement | null)[]>([])
@@ -69,6 +73,7 @@ export function TimePicker({ label, slots, value, onChange, loading = false, hel
   const choose = (s: TimeSlot) => {
     if (!s.available) {
       setWhy(s.reason ?? `${s.label} is not available.`)
+      onUnavailable?.(s.value)
       return
     }
     setWhy(null)
@@ -129,7 +134,9 @@ export function TimePicker({ label, slots, value, onChange, loading = false, hel
                     ? 'border-primary border-2 bg-accent-tint text-primary'
                     : s.available
                       ? 'border-control bg-surface text-primary hover:bg-accent-tint'
-                      : 'border-default bg-page text-secondary line-through cursor-not-allowed',
+                      : s.value === wanted
+                        ? 'border-2 border-dashed border-accent bg-page text-secondary line-through'
+                        : cx('border-default bg-page text-secondary line-through', onUnavailable ? 'cursor-pointer' : 'cursor-not-allowed'),
                 )}
               >
                 {s.label}

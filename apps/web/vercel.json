@@ -22,6 +22,10 @@
       "schedule": "*/5 * * * *"
     },
     {
+      "path": "/api/cron/waitlist",
+      "schedule": "*/5 * * * *"
+    },
+    {
       "path": "/api/cron/no-shows",
       "schedule": "*/5 * * * *"
     },

@@ -89,6 +89,7 @@ const MATRIX: Record<string, Entry> = {
   holidays: { select: PUBLIC_READ, ...ADMIN_WRITES },
   site_photos: { select: NONE, ...NO_WRITES },
   site_testimonials: { select: NONE, ...NO_WRITES },
+  slot_waitlist: { select: ownerOwn(mine('owner_id')), ...NO_WRITES },
   home_access: { select: ownerOwn(myHousehold()), ...NO_WRITES },
   household_walker_blocks: { select: own(myHousehold(), mine('walker_id')), ...NO_WRITES },
   households: { select: ownerOwn(mine('owner_id')), insert: NONE, update: ownerOwn(mine('owner_id')), delete: NONE },
@@ -290,6 +291,7 @@ async function seed() {
     await q(`insert into public.pay_history (shift_id, rate_cents_per_hr, pay_cents) values ($1, 2000, 1167)`, [x.open])
     await q(`insert into public.shift_favorites (walker_id, shift_id) values ($1, $2)`, [x.w, x.open])
     await q(`insert into public.household_walker_blocks (household_id, walker_id, blocked_by) values ($1, $2, 'owner')`, [x.hh, x.ow])
+    await q(`insert into public.slot_waitlist (household_id, owner_id, service, dog_ids, starts_at) values ($1, $2, 'walk30', array[$3::uuid], now() + interval '3 days')`, [x.hh, x.o, x.dog])
     await q(`insert into public.training_progress (walker_id, version) values ($1, 1) on conflict do nothing`, [x.w])
     await q(`insert into public.training_attempts (walker_id, version, score_pct, passed) values ($1, 1, 90, true)`, [x.w])
     await q(`insert into public.walker_admin_notes (walker_id) values ($1)`, [x.w])
