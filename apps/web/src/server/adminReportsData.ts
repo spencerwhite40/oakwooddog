@@ -10,9 +10,15 @@ export type DateRange = { from: string; to: string }
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 /** Local dates from the query, defaulting to the last 28 days, never more than a year and never reversed. */
-export function pickRange(fromRaw: string | undefined, toRaw: string | undefined, now: Date, tz: string): DateRange {
+export function pickRange(
+  fromRaw: string | undefined,
+  toRaw: string | undefined,
+  now: Date,
+  tz: string,
+): DateRange {
   const today = localDate(now, tz)
-  const ok = (v: string | undefined) => (v && ISO.test(v) && !Number.isNaN(Date.parse(v)) ? v : null)
+  const ok = (v: string | undefined) =>
+    v && ISO.test(v) && !Number.isNaN(Date.parse(v)) ? v : null
   let to = ok(toRaw) ?? today
   if (to > today) to = today
   let from = ok(fromRaw) ?? addLocalDays(to, -27)
@@ -22,7 +28,11 @@ export function pickRange(fromRaw: string | undefined, toRaw: string | undefined
 }
 
 /** Completed walks scheduled in the range. The rolling 7 and 28 day figures end on the range's last day. */
-export async function loadMargin(adminId: string, r: DateRange, cfg: Config): Promise<MarginReport> {
+export async function loadMargin(
+  adminId: string,
+  r: DateRange,
+  cfg: Config,
+): Promise<MarginReport> {
   const start = zonedToUtc(r.from, '00:00', cfg.timezone)
   const end = new Date(zonedToUtc(addLocalDays(r.to, 1), '00:00', cfg.timezone).getTime() - 1)
   const rows = await withUser(adminId, (c) => marginRows(c, start, end))
@@ -31,13 +41,17 @@ export async function loadMargin(adminId: string, r: DateRange, cfg: Config): Pr
 
 const csvCell = (v: string | number) => {
   const s = String(v)
-  return /[",\n\r]/.test(s) || /^[=+\-@\t]/.test(s) ? `"${s.replace(/"/g, '""').replace(/^([=+\-@\t])/, "'$1")}"` : s
+  return /[",\n\r]/.test(s) || /^[=+\-@\t]/.test(s)
+    ? `"${s.replace(/"/g, '""').replace(/^([=+\-@\t])/, "'$1")}"`
+    : s
 }
 const dollars = (cents: number) => (cents / 100).toFixed(2)
 
 /** D-15 export: one row per walk with its take, then the totals. */
 export function marginCsv(m: MarginReport, tz: string): string {
-  const out = ['Date,Service,Hours out at claim,Bucket,Price (USD),Walker pay (USD),Take (USD),Walker minutes,Take per walker-hour (USD),Under target,Under floor']
+  const out = [
+    'Date,Service,Hours out at claim,Bucket,Price (USD),Walker pay (USD),Take (USD),Walker minutes,Take per walker-hour (USD),Under target,Under floor',
+  ]
   for (const s of m.shifts) {
     out.push(
       [
@@ -56,11 +70,65 @@ export function marginCsv(m: MarginReport, tz: string): string {
     )
   }
   const t = m.total
-  out.push(['Total', '', '', '', dollars(t.revenueCents), dollars(t.payCents), dollars(t.takeCents), String(Math.round(t.hours * 60)), t.takePerHourCents == null ? '' : dollars(t.takePerHourCents), String(m.belowTarget), String(m.belowFloor)].join(','))
+  out.push(
+    [
+      'Total',
+      '',
+      '',
+      '',
+      dollars(t.revenueCents),
+      dollars(t.payCents),
+      dollars(t.takeCents),
+      String(Math.round(t.hours * 60)),
+      t.takePerHourCents == null ? '' : dollars(t.takePerHourCents),
+      String(m.belowTarget),
+      String(m.belowFloor),
+    ].join(','),
+  )
   return out.join('\r\n') + '\r\n'
 }
 
-export type AlertRow = { id: string; rule: string; title: string; body: string; entity: string | null; entityId: string | null; createdAt: string; emailedAt: string | null; emailError: string | null; resolvedAt: string | null }
+/** Solo export: the founder makes every visit, so there is no walker pay to subtract. One row per visit. */
+export function earningsCsv(m: MarginReport, tz: string): string {
+  const out = ['Date,Service,Price (USD),Minutes,Earned per hour (USD)']
+  for (const s of m.shifts) {
+    const perHour = s.walkerMinutes > 0 ? Math.round((s.priceCents * 60) / s.walkerMinutes) : null
+    out.push(
+      [
+        csvCell(localDate(s.start, tz)),
+        csvCell(s.service),
+        dollars(s.priceCents),
+        String(s.walkerMinutes),
+        perHour == null ? '' : dollars(perHour),
+      ].join(','),
+    )
+  }
+  const t = m.total
+  const perHour = t.hours > 0 ? Math.round(t.revenueCents / t.hours) : null
+  out.push(
+    [
+      'Total',
+      String(t.shifts),
+      dollars(t.revenueCents),
+      String(Math.round(t.hours * 60)),
+      perHour == null ? '' : dollars(perHour),
+    ].join(','),
+  )
+  return out.join('\r\n') + '\r\n'
+}
+
+export type AlertRow = {
+  id: string
+  rule: string
+  title: string
+  body: string
+  entity: string | null
+  entityId: string | null
+  createdAt: string
+  emailedAt: string | null
+  emailError: string | null
+  resolvedAt: string | null
+}
 
 export async function loadAlerts(adminId: string, open = true): Promise<AlertRow[]> {
   return withUser(adminId, async (c) =>

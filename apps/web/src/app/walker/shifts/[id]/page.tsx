@@ -5,7 +5,14 @@ import { formatCents } from '@opc/core'
 import { requireRole } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { RELEASE_REASONS, loadShiftDetail } from '@/lib/walkerShift'
-import { SERVICE_WORDS, SIZE_WORDS, localDay, minutesWords, untilWords, when } from '@/lib/walkerFormat'
+import {
+  SERVICE_WORDS,
+  SIZE_WORDS,
+  localDay,
+  minutesWords,
+  untilWords,
+  when,
+} from '@/lib/walkerFormat'
 import { ClaimButton } from '@/components/walker/ClaimButton'
 import { ReleaseButton } from '@/components/walker/ReleaseButton'
 import { WalkRunner } from '@/components/walker/WalkRunner'
@@ -34,7 +41,11 @@ const NOTE_WORDS: Record<string, string> = {
   water_food: 'Water and food',
   other_pets: 'Other pets',
 }
-const LEASH_WORDS: Record<string, string> = { loose: 'Walks on a loose leash', pulls: 'Pulls on the leash', reactive: 'Reactive on the leash' }
+const LEASH_WORDS: Record<string, string> = {
+  loose: 'Walks on a loose leash',
+  pulls: 'Pulls on the leash',
+  reactive: 'Reactive on the leash',
+}
 
 /**
  * W-04 shift detail (walker_shift_detail). An open walk shows the area only. Once it is theirs the
@@ -53,10 +64,15 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
   if (d.kind === 'past')
     return (
       <>
-        <PageHead title="Walk details" lead="This walk ended more than a day ago, so the address and home details are no longer shown." />
-        <a href={`/walker/earnings/${id}`} className={buttonClasses('primary', 'lg')}>
-          See the pay for this walk
-        </a>
+        <PageHead
+          title="Walk details"
+          lead="This walk ended more than a day ago, so the address and home details are no longer shown."
+        />
+        {s.role === 'admin' ? null : (
+          <a href={`/walker/earnings/${id}`} className={buttonClasses('primary', 'lg')}>
+            See the pay for this walk
+          </a>
+        )}
       </>
     )
 
@@ -64,15 +80,21 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
     const o = d.shift
     return (
       <>
-        <PageHead title={SERVICE_WORDS[o.serviceCode] ?? o.serviceName} lead={`${when(o.start, now)} (${untilWords(o.start, now)})`} />
+        <PageHead
+          title={SERVICE_WORDS[o.serviceCode] ?? o.serviceName}
+          lead={`${when(o.start, now)} (${untilWords(o.start, now)})`}
+        />
         <Card className="flex flex-col gap-sm">
           <p className="text-body">
             {o.area || 'Oakwood'}
             {o.distanceMiles != null ? `, ${o.distanceMiles.toFixed(1)} miles from you` : ''}
           </p>
-          <p className="text-small text-secondary">The street address shows once the walk is yours.</p>
+          <p className="text-small text-secondary">
+            The street address shows once the walk is yours.
+          </p>
           <p className="text-body">
-            {o.dogCount} {o.dogCount === 1 ? 'dog' : 'dogs'}: {o.dogSizes.map((z) => SIZE_WORDS[z]).join(', ')}
+            {o.dogCount} {o.dogCount === 1 ? 'dog' : 'dogs'}:{' '}
+            {o.dogSizes.map((z) => SIZE_WORDS[z]).join(', ')}
           </p>
           <p className="text-body">
             {o.durationMin}-minute walk, paid for {minutesWords(o.walkerMinutes)}
@@ -88,7 +110,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
                 Reactive to {o.reactiveTo.join(', ')}
               </Badge>
             ) : null}
-            {o.ratingAvg != null ? <Badge>{`Walkers rate this dog ${o.ratingAvg.toFixed(1)} of 5`}</Badge> : null}
+            {o.ratingAvg != null ? (
+              <Badge>{`Walkers rate this dog ${o.ratingAvg.toFixed(1)} of 5`}</Badge>
+            ) : null}
           </div>
           {o.recentNotes.length ? (
             <div className="flex flex-col gap-xs">
@@ -101,7 +125,12 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
             </div>
           ) : null}
         </Card>
-        {o.rising ? <Banner tone="info">The pay on this walk is still rising as the start gets closer. Claiming now locks today’s rate.</Banner> : null}
+        {o.rising ? (
+          <Banner tone="info">
+            The pay on this walk is still rising as the start gets closer. Claiming now locks
+            today’s rate.
+          </Banner>
+        ) : null}
         <PayBreakdownView b={d.breakdown} locked={false} />
         <div className="flex flex-wrap items-center gap-sm">
           <ClaimButton shiftId={o.id} pay={formatCents(o.payCents)} />
@@ -119,14 +148,23 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addressLine)}`
   const live = ['arrived', 'walking', 'dropping_off'].includes(m.state)
   // The walk controls open a few hours ahead, so a walker can check in early on a tight day.
-  const runnable = live || (m.state === 'claimed' && m.start.getTime() - now.getTime() < RUN_WINDOW_MS)
+  const runnable =
+    live || (m.state === 'claimed' && m.start.getTime() - now.getTime() < RUN_WINDOW_MS)
   const thread = (await listThreads(s)).find((t) => t.shiftId === m.id)
   return (
     <>
       <PageHead title={m.serviceName} lead={`${when(m.start, now)} (${untilWords(m.start, now)})`}>
         {m.state !== 'claimed' || (m.claimSource === 'auto_book' && !owner) ? (
           <div className="flex flex-wrap gap-xs">
-            {m.state !== 'claimed' ? <Badge tone="accent">{m.state === 'complete' ? 'Done' : m.state === 'cancelled' ? 'Cancelled' : 'In progress'}</Badge> : null}
+            {m.state !== 'claimed' ? (
+              <Badge tone="accent">
+                {m.state === 'complete'
+                  ? 'Done'
+                  : m.state === 'cancelled'
+                    ? 'Cancelled'
+                    : 'In progress'}
+              </Badge>
+            ) : null}
             {m.claimSource === 'auto_book' && !owner ? <Badge>Auto-booked for you</Badge> : null}
           </div>
         ) : null}
@@ -143,7 +181,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           directionsUrl={directionsUrl}
         />
       ) : m.state === 'claimed' ? (
-        <Banner tone="info">The check-in and walk buttons appear here 3 hours before the start.</Banner>
+        <Banner tone="info">
+          The check-in and walk buttons appear here 3 hours before the start.
+        </Banner>
       ) : null}
       <Card as="section" aria-labelledby="where-h" className="flex flex-col gap-sm">
         <h2 id="where-h" className="text-heading">
@@ -160,15 +200,30 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
             {owner ? 'Client' : 'Owner'}: {m.ownerFirstName}
           </p>
         ) : null}
-        <div className={!runnable && thread ? 'grid grid-cols-2 gap-sm' : 'grid grid-cols-1 gap-sm sm:grid-cols-2'}>
+        <div
+          className={
+            !runnable && thread
+              ? 'grid grid-cols-2 gap-sm'
+              : 'grid grid-cols-1 gap-sm sm:grid-cols-2'
+          }
+        >
           {runnable ? null : (
-            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" className={buttonClasses('secondary', 'lg', true)}>
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClasses('secondary', 'lg', true)}
+            >
               <Icon icon={Navigation} /> Directions
             </a>
           )}
           {thread ? (
-            <a href={`/walker/messages?thread=${thread.id}`} className={buttonClasses('secondary', 'lg', true)}>
-              <Icon icon={MessageCircle} /> {thread.isOpen ? `Message ${m.ownerFirstName ?? 'the owner'}` : 'See messages'}
+            <a
+              href={`/walker/messages?thread=${thread.id}`}
+              className={buttonClasses('secondary', 'lg', true)}
+            >
+              <Icon icon={MessageCircle} />{' '}
+              {thread.isOpen ? `Message ${m.ownerFirstName ?? 'the owner'}` : 'See messages'}
             </a>
           ) : null}
         </div>
@@ -183,7 +238,10 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
             subscribeHref="/walker/calendar"
           />
         ) : null}
-        <a href={`/walker/route?date=${localDay(m.start)}`} className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+        <a
+          href={`/walker/route?date=${localDay(m.start)}`}
+          className="inline-flex min-h-tap items-center text-body underline underline-offset-4"
+        >
           See this day's route and drive times
         </a>
         <p className="text-body">
@@ -191,7 +249,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
           {ACCESS_WORDS[m.accessMethod ?? 'other'] ?? 'See the notes'}
         </p>
         <p className="text-small text-secondary">
-          {runnable ? 'Tap Show how to get in, above, for codes and key spots.' : 'Codes and key spots show in the walk controls above, from 3 hours before the start.'}
+          {runnable
+            ? 'Tap Show how to get in, above, for codes and key spots.'
+            : 'Codes and key spots show in the walk controls above, from 3 hours before the start.'}
         </p>
         {m.accessNotes ? (
           <dl className="grid grid-cols-1 gap-xs md:grid-cols-2">
@@ -216,7 +276,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
             <Card as="li" key={dog.id} className="flex flex-col gap-xs">
               <p className="text-heading">{dog.name}</p>
               <p className="text-small text-secondary">
-                {[dog.breed, dog.sizeClass ? SIZE_WORDS[dog.sizeClass] : null].filter(Boolean).join(', ')}
+                {[dog.breed, dog.sizeClass ? SIZE_WORDS[dog.sizeClass] : null]
+                  .filter(Boolean)
+                  .join(', ')}
               </p>
               <div className="flex flex-wrap gap-xs">
                 {dog.biteHistory ? (
@@ -229,7 +291,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
                     Reactive to {dog.reactiveTo.join(', ')}
                   </Badge>
                 ) : null}
-                {dog.leashBehavior ? <Badge>{LEASH_WORDS[dog.leashBehavior] ?? dog.leashBehavior}</Badge> : null}
+                {dog.leashBehavior ? (
+                  <Badge>{LEASH_WORDS[dog.leashBehavior] ?? dog.leashBehavior}</Badge>
+                ) : null}
                 {dog.goodWithKids === 'no' ? (
                   <Badge tone="warning" icon={TriangleAlert}>
                     Not good with kids
@@ -238,8 +302,12 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
                   <Badge>Good with kids</Badge>
                 ) : null}
               </div>
-              {dog.specialInstructions ? <p className="text-body">{dog.specialInstructions}</p> : null}
-              {dog.medications ? <p className="text-small">Medications: {dog.medications}</p> : null}
+              {dog.specialInstructions ? (
+                <p className="text-body">{dog.specialInstructions}</p>
+              ) : null}
+              {dog.medications ? (
+                <p className="text-small">Medications: {dog.medications}</p>
+              ) : null}
             </Card>
           ))}
         </ul>
@@ -262,8 +330,9 @@ export default async function ShiftDetailPage({ params }: { params: Promise<{ id
             Can’t make it?
           </h2>
           <p className="text-body text-secondary">
-            Releasing more than {hoursFree} hours ahead is free. Later than that costs {formatCents(cfg.penalties.lateCancelCents)} and 1 strike, unless someone else claims it at least{' '}
-            {cfg.penalties.waiverHoursBeforeStart} hours before the start.
+            Releasing more than {hoursFree} hours ahead is free. Later than that costs{' '}
+            {formatCents(cfg.penalties.lateCancelCents)} and 1 strike, unless someone else claims it
+            at least {cfg.penalties.waiverHoursBeforeStart} hours before the start.
           </p>
           <ReleaseButton
             shiftId={m.id}

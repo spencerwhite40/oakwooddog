@@ -6,6 +6,7 @@ import { APPLICATION_STATUS_LABEL, DEACTIVATION_LABEL } from '@/server/adminReco
 import { DataTable, nyDate, nyDateTime } from '@/components/admin/DataTable'
 import { TabLinks } from '@/components/admin/TabLinks'
 import { ApplicationDecision, ApproveAccountButton } from '@/components/admin/WalkerActions'
+import { formatPhone } from '@/lib/format'
 
 export const metadata: Metadata = { title: 'Walkers', robots: { index: false } }
 
@@ -16,17 +17,31 @@ const TABS: { key: WalkersTab; label: string }[] = [
 ]
 
 /** D-06 walkers: applications to review, active walkers and inactive (suspended or struck out) walkers. */
-export default async function WalkersAdmin({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
+export default async function WalkersAdmin({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string; q?: string }>
+}) {
   const s = await requireAdmin()
   const sp = await searchParams
-  const tab: WalkersTab = TABS.some((t) => t.key === sp.tab) ? (sp.tab as WalkersTab) : 'applications'
+  const tab: WalkersTab = TABS.some((t) => t.key === sp.tab)
+    ? (sp.tab as WalkersTab)
+    : 'applications'
   const q = (sp.q ?? '').slice(0, 100)
 
   return (
     <>
       <h1 className="font-serif text-title">Walkers</h1>
-      <TabLinks label="Walker lists" current={tab} tabs={TABS.map((t) => ({ ...t, href: `/admin/walkers?tab=${t.key}` }))} />
-      {tab === 'applications' ? <Applications adminId={s.userId} /> : <WalkerList adminId={s.userId} tab={tab} q={q} />}
+      <TabLinks
+        label="Walker lists"
+        current={tab}
+        tabs={TABS.map((t) => ({ ...t, href: `/admin/walkers?tab=${t.key}` }))}
+      />
+      {tab === 'applications' ? (
+        <Applications adminId={s.userId} />
+      ) : (
+        <WalkerList adminId={s.userId} tab={tab} q={q} />
+      )}
     </>
   )
 }
@@ -40,13 +55,24 @@ async function Applications({ adminId }: { adminId: string }) {
         <h2 id="open-apps" className="text-heading">
           To review ({open.length})
         </h2>
-        {open.length === 0 ? <p className="text-body text-secondary">No applications waiting. New ones come from the Work with us page.</p> : null}
+        {open.length === 0 ? (
+          <p className="text-body text-secondary">
+            No applications waiting. New ones come from the Work with us page.
+          </p>
+        ) : null}
         {open.map((a) => (
-          <Card key={a.id} as="article" aria-labelledby={`app-${a.id}`} className="flex flex-col gap-md">
+          <Card
+            key={a.id}
+            as="article"
+            aria-labelledby={`app-${a.id}`}
+            className="flex flex-col gap-md"
+          >
             <div className="flex flex-col gap-xs">
               <h3 id={`app-${a.id}`} className="flex flex-wrap items-center gap-sm text-heading">
                 {a.name}
-                <Badge tone={a.status === 'interview' ? 'accent' : 'neutral'}>{APPLICATION_STATUS_LABEL[a.status]}</Badge>
+                <Badge tone={a.status === 'interview' ? 'accent' : 'neutral'}>
+                  {APPLICATION_STATUS_LABEL[a.status]}
+                </Badge>
                 {a.userId ? <Badge tone="success">Has an account</Badge> : null}
               </h3>
               <p className="flex flex-wrap gap-sm text-small text-secondary">
@@ -54,7 +80,7 @@ async function Applications({ adminId }: { adminId: string }) {
                   {a.email}
                 </a>
                 <a href={`tel:${a.phone}`} className="underline underline-offset-4">
-                  {a.phone}
+                  {formatPhone(a.phone)}
                 </a>
                 <span>Applied {nyDate(a.createdAt)}</span>
                 {a.interviewAt ? <span>Interview {nyDateTime(a.interviewAt)}</span> : null}
@@ -69,7 +95,11 @@ async function Applications({ adminId }: { adminId: string }) {
             <details className="flex flex-col gap-md">
               <summary className="min-h-tap cursor-pointer text-label">Decide</summary>
               <div className="pt-md">
-                <ApplicationDecision applicationId={a.id} name={a.name} hasAccount={Boolean(a.userId)} />
+                <ApplicationDecision
+                  applicationId={a.id}
+                  name={a.name}
+                  hasAccount={Boolean(a.userId)}
+                />
               </div>
             </details>
           </Card>
@@ -83,7 +113,11 @@ async function Applications({ adminId }: { adminId: string }) {
           rows={pendingAccounts.map((w) => ({
             key: w.id,
             cells: [
-              <a key="n" href={`/admin/walkers/${w.id}`} className="font-bold underline underline-offset-4">
+              <a
+                key="n"
+                href={`/admin/walkers/${w.id}`}
+                className="font-bold underline underline-offset-4"
+              >
                 {w.name}
               </a>,
               nyDate(w.joinedAt),
@@ -102,7 +136,10 @@ async function Applications({ adminId }: { adminId: string }) {
           cells: [
             <span key="n" className="flex flex-col">
               {a.userId ? (
-                <a href={`/admin/walkers/${a.userId}`} className="font-bold underline underline-offset-4">
+                <a
+                  href={`/admin/walkers/${a.userId}`}
+                  className="font-bold underline underline-offset-4"
+                >
                   {a.name}
                 </a>
               ) : (
@@ -128,7 +165,14 @@ async function WalkerList({ adminId, tab, q }: { adminId: string; tab: WalkersTa
     <>
       <form method="get" role="search" className="flex flex-col gap-sm md:flex-row md:items-end">
         <input type="hidden" name="tab" value={tab} />
-        <TextField id="walker-q" name="q" type="search" label="Search" help="Name, email or phone." defaultValue={q} />
+        <TextField
+          id="walker-q"
+          name="q"
+          type="search"
+          label="Search"
+          help="Name, email or phone."
+          defaultValue={q}
+        />
         <div>
           <Button type="submit" variant="secondary">
             Search
@@ -137,8 +181,18 @@ async function WalkerList({ adminId, tab, q }: { adminId: string; tab: WalkersTa
       </form>
       <DataTable
         caption={`${tab === 'active' ? 'Active' : 'Inactive'} walkers (${rows.length})`}
-        headers={tab === 'active' ? ['Walker', 'Walks done', 'Strikes', 'Can claim', 'Joined'] : ['Walker', 'Walks done', 'Why inactive', 'Joined']}
-        empty={q ? 'No walker matches that search.' : tab === 'active' ? 'No active walkers yet.' : 'No inactive walkers.'}
+        headers={
+          tab === 'active'
+            ? ['Walker', 'Walks done', 'Strikes', 'Can claim', 'Joined']
+            : ['Walker', 'Walks done', 'Why inactive', 'Joined']
+        }
+        empty={
+          q
+            ? 'No walker matches that search.'
+            : tab === 'active'
+              ? 'No active walkers yet.'
+              : 'No inactive walkers.'
+        }
         rows={rows.map((w) => ({
           key: w.id,
           cells: [
@@ -147,15 +201,33 @@ async function WalkerList({ adminId, tab, q }: { adminId: string; tab: WalkersTa
                 {w.name}
               </a>
               {w.email ? <span className="text-secondary">{w.email}</span> : null}
-              {w.phone ? <span className="text-secondary">{w.phone}</span> : null}
+              {w.phone ? <span className="text-secondary">{formatPhone(w.phone)}</span> : null}
             </span>,
             String(w.walks),
             ...(tab === 'active'
               ? [
-                  w.activeStrikes ? <Badge key="st" tone={w.activeStrikes >= 2 ? 'warning' : 'neutral'}>{w.activeStrikes}</Badge> : '0',
-                  w.claimBlock ? <Badge key="cb" tone="warning">Blocked</Badge> : <Badge key="cb" tone="success">Yes</Badge>,
+                  w.activeStrikes ? (
+                    <Badge key="st" tone={w.activeStrikes >= 2 ? 'warning' : 'neutral'}>
+                      {w.activeStrikes}
+                    </Badge>
+                  ) : (
+                    '0'
+                  ),
+                  w.claimBlock ? (
+                    <Badge key="cb" tone="warning">
+                      Blocked
+                    </Badge>
+                  ) : (
+                    <Badge key="cb" tone="success">
+                      Yes
+                    </Badge>
+                  ),
                 ]
-              : [DEACTIVATION_LABEL[w.deactivationReason ?? ''] ?? w.deactivationReason ?? 'Not given']),
+              : [
+                  DEACTIVATION_LABEL[w.deactivationReason ?? ''] ??
+                    w.deactivationReason ??
+                    'Not given',
+                ]),
             nyDate(w.joinedAt),
           ],
         }))}

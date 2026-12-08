@@ -31,16 +31,22 @@ export async function seedAdmin(
   createAuthUser?: CreateAuthUser,
   opts: SeedAdminOptions = {},
 ): Promise<{ id: string; created: boolean; walks: boolean }> {
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error('ADMIN_EMAIL is not an email address')
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    throw new Error('ADMIN_EMAIL is not an email address')
   if (password.length < 12) throw new Error('ADMIN_PASSWORD must be at least 12 characters')
-  const found = (await db.query(`select id from auth.users where lower(email) = lower($1)`, [email])).rows[0] as { id: string } | undefined
+  const found = (
+    await db.query(`select id from auth.users where lower(email) = lower($1)`, [email])
+  ).rows[0] as { id: string } | undefined
   let id = found?.id
   const created = !id
   if (!id) {
     if (createAuthUser) id = await createAuthUser({ email, password })
     else {
       id = (
-        await db.query(`insert into auth.users (email, raw_user_meta_data) values ($1, '{"first_name":"Admin"}'::jsonb) returning id`, [email])
+        await db.query(
+          `insert into auth.users (email, raw_user_meta_data) values ($1, '{"first_name":"Admin"}'::jsonb) returning id`,
+          [email],
+        )
       ).rows[0].id as string
     }
   }
@@ -50,29 +56,7 @@ export async function seedAdmin(
   if (first) await db.query(`update public.profiles set first_name = $2 where id = $1`, [id, first])
   if (last) await db.query(`update public.profiles set last_name = $2 where id = $1`, [id, last])
   const walks = opts.walks ?? false
-  if (walks) {
-    await db.query(
-      `insert into public.walker_profiles (user_id, approved_at, approved_by, agreement_version, agreement_signed_at, training_completed_at, training_version, is_oakwood_resident)
-       values ($1, now(), $1, coalesce(public.cfg_int('legal', 'walkerAgreementVersion'), 1), now(), now(), coalesce(public.cfg_int('training', 'version'), 1), true)
-       on conflict (user_id) do update set
-         approved_at = coalesce(public.walker_profiles.approved_at, now()),
-         agreement_version = excluded.agreement_version,
-         training_completed_at = coalesce(public.walker_profiles.training_completed_at, now()),
-         training_version = excluded.training_version`,
-      [id],
-    )
-    await db.query(`update public.config set value = jsonb_set(value, '{enabled}', 'true') where key = 'solo'`)
-    // Without hours and a home the booking guard cannot use this walker, so nothing would be bookable.
-    // Fill only what is missing; hours or a home set in the walker app are kept.
-    const home = opts.home ?? OAKWOOD_MIDDLE
-    await db.query(`update public.walker_profiles set home_lat = coalesce(home_lat, $2), home_lng = coalesce(home_lng, $3) where user_id = $1`, [id, home.lat, home.lng])
-    await db.query(
-      `insert into public.availability (walker_id, weekday, start_local_time, end_local_time)
-       select $1, d, $2::time, $3::time from generate_series(0, 6) d
-        where not exists (select 1 from public.availability a where a.walker_id = $1)`,
-      [id, DEFAULT_HOURS.start, DEFAULT_HOURS.end],
-    )
-  }
+  if (walks) await makeAdminWalker(db, id, opts.home)
   await db.query(
     `delete from public.households h where h.owner_id = $1
        and not exists (select 1 from public.dogs d where d.household_id = h.id)
@@ -85,4 +69,42 @@ export async function seedAdmin(
     [id],
   )
   return { id, created, walks }
+}
+
+/**
+ * Solo launch: make an admin the business's only walker. Gives the account an approved walker profile,
+ * turns on solo mode, and fills working hours and a home only where none are set. Safe to run again.
+ * Used by the seed:admin command and by the dashboard's "Set me up as the walker" button.
+ */
+export async function makeAdminWalker(
+  db: ClientBase,
+  id: string,
+  home?: { lat: number; lng: number },
+): Promise<void> {
+  await db.query(
+    `insert into public.walker_profiles (user_id, approved_at, approved_by, agreement_version, agreement_signed_at, training_completed_at, training_version, is_oakwood_resident)
+     values ($1, now(), $1, coalesce(public.cfg_int('legal', 'walkerAgreementVersion'), 1), now(), now(), coalesce(public.cfg_int('training', 'version'), 1), true)
+     on conflict (user_id) do update set
+       approved_at = coalesce(public.walker_profiles.approved_at, now()),
+       agreement_version = excluded.agreement_version,
+       training_completed_at = coalesce(public.walker_profiles.training_completed_at, now()),
+       training_version = excluded.training_version`,
+    [id],
+  )
+  await db.query(
+    `update public.config set value = jsonb_set(value, '{enabled}', 'true') where key = 'solo'`,
+  )
+  // Without hours and a home the booking guard cannot use this walker, so nothing would be bookable.
+  // Fill only what is missing; hours or a home set in the walker app are kept.
+  const at = home ?? OAKWOOD_MIDDLE
+  await db.query(
+    `update public.walker_profiles set home_lat = coalesce(home_lat, $2), home_lng = coalesce(home_lng, $3) where user_id = $1`,
+    [id, at.lat, at.lng],
+  )
+  await db.query(
+    `insert into public.availability (walker_id, weekday, start_local_time, end_local_time)
+     select $1, d, $2::time, $3::time from generate_series(0, 6) d
+      where not exists (select 1 from public.availability a where a.walker_id = $1)`,
+    [id, DEFAULT_HOURS.start, DEFAULT_HOURS.end],
+  )
 }

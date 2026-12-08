@@ -8,28 +8,82 @@ import { centsToDollars, dollarsToCents, issuesToFields, type FieldErrors } from
  */
 export type ConfigKey = Exclude<keyof Config, 'timezone'>
 export type FieldKind = 'cents' | 'number' | 'boolean' | 'text' | 'json' | 'readonly'
-export type ConfigField = { path: string; label: string; kind: FieldKind; value: string; help?: string }
+export type ConfigField = {
+  path: string
+  label: string
+  kind: FieldKind
+  value: string
+  help?: string
+}
 export type ConfigSection = { key: ConfigKey; title: string; help: string; fields: ConfigField[] }
 
 export const SECTIONS: { key: ConfigKey; title: string; help: string }[] = [
-  { key: 'prices', title: 'Visit prices', help: 'Changes apply to quotes from now on. Visits already booked keep their price.' },
-  { key: 'surcharges', title: 'Surcharges', help: 'Added on top of the visit price. Promotions never lower these.' },
-  { key: 'cancellation', title: 'Cancellation fees and walker bonus', help: 'Owner fees by notice given, and the bonus a walker earns when an owner cancels late.' },
-  { key: 'credits', title: 'Credit rules', help: 'How returned money is kept and when an admin grant needs a typed confirmation.' },
+  {
+    key: 'prices',
+    title: 'Visit prices',
+    help: 'Changes apply to quotes from now on. Visits already booked keep their price.',
+  },
+  {
+    key: 'surcharges',
+    title: 'Surcharges',
+    help: 'Added on top of the visit price. Promotions never lower these.',
+  },
+  {
+    key: 'cancellation',
+    title: 'Cancellation fees and walker bonus',
+    help: 'Owner fees by notice given, and the bonus a walker earns when an owner cancels late.',
+  },
+  {
+    key: 'credits',
+    title: 'Credit rules',
+    help: 'How returned money is kept and when an admin grant needs a typed confirmation.',
+  },
   { key: 'recurring', title: 'Recurring plans', help: 'Plan minimums.' },
-  { key: 'unclaimed', title: 'Unclaimed walks', help: 'When admin is alerted, the owner is told, and the walk is cancelled with full credit.' },
-  { key: 'pay', title: 'Walker pay band and ramp', help: 'The pay engine inputs. The ramp is a list of hours out and cents per hour, most hours first.' },
-  { key: 'penalties', title: 'Walker penalties', help: 'Late cancel and no-show deductions and the strike rule.' },
+  {
+    key: 'unclaimed',
+    title: 'Unclaimed walks',
+    help: 'When admin is alerted, the owner is told, and the walk is cancelled with full credit.',
+  },
+  {
+    key: 'pay',
+    title: 'Walker pay band and ramp',
+    help: 'The pay engine inputs. The ramp is a list of hours out and cents per hour, most hours first.',
+  },
+  {
+    key: 'penalties',
+    title: 'Walker penalties',
+    help: 'Late cancel and no-show deductions and the strike rule.',
+  },
   { key: 'support', title: 'Support', help: 'Reply target in business days.' },
-  { key: 'incidents', title: 'Incidents', help: 'Minutes before an unacknowledged incident escalates.' },
-  { key: 'training', title: 'Walker training', help: 'Raising the version sends every walker back through training.' },
-  { key: 'service', title: 'Service area', help: 'Oakwood homes only uses the official list of every City of Oakwood address. Turn it off to accept nearby homes again, with the out-of-area fee. Leave the center blank to use the middle of Oakwood.' },
-  { key: 'access', title: 'Home access', help: 'How long after a walk the walker can still see access details.' },
+  {
+    key: 'incidents',
+    title: 'Incidents',
+    help: 'Minutes before an unacknowledged incident escalates.',
+  },
+  {
+    key: 'training',
+    title: 'Walker training',
+    help: 'Raising the version sends every walker back through training.',
+  },
+  {
+    key: 'service',
+    title: 'Service area',
+    help: 'Oakwood homes only uses the official list of every City of Oakwood address. Turn it off to accept nearby homes again, with the out-of-area fee; the center and radius settings then appear here.',
+  },
+  {
+    key: 'access',
+    title: 'Home access',
+    help: 'How long after a walk the walker can still see access details.',
+  },
   { key: 'chat', title: 'Chat', help: 'How long after a walk the chat stays open.' },
   { key: 'geo', title: 'Walk tracking', help: 'Arrival and tracking thresholds.' },
   { key: 'routes', title: 'Route suggestions', help: 'Suggested route lengths.' },
   { key: 'retention', title: 'Data retention', help: 'Months to keep routes and chat.' },
-  { key: 'deletion', title: 'Account deletion', help: 'Days before erasing, and years to keep money records.' },
+  {
+    key: 'deletion',
+    title: 'Account deletion',
+    help: 'Days before erasing, and years to keep money records.',
+  },
   { key: 'payouts', title: 'Payouts', help: 'Payout weekday, 0 is Sunday.' },
 ]
 export const CONFIG_KEYS = SECTIONS.map((s) => s.key)
@@ -58,7 +112,11 @@ const LABELS: Record<string, string> = {
 }
 
 const humanize = (k: string) => {
-  const s = k.replace(/([a-z\d])([A-Z])/g, '$1 $2').replace(/Cents( Per Hr)?$/i, '').trim().toLowerCase()
+  const s = k
+    .replace(/([a-z\d])([A-Z])/g, '$1 $2')
+    .replace(/Cents( Per Hr)?$/i, '')
+    .trim()
+    .toLowerCase()
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
@@ -98,18 +156,40 @@ function display(kind: FieldKind, v: unknown): string {
   return String(v)
 }
 
+/**
+ * Fields that mean nothing in the current setup and are left off the form (they keep their stored value, since
+ * applySection only changes submitted fields). With Oakwood homes only, the City list decides who is inside, so
+ * the center point and radius are not used.
+ */
+function hiddenPaths(cfg: Config, key: ConfigKey): Set<string> {
+  if (key === 'service' && cfg.service.oakwoodOnly)
+    return new Set(['centerLat', 'centerLng', 'oakwoodRadiusMiles'])
+  return new Set()
+}
+
+/** Sections about paying and managing other walkers. Hidden while the owner is the only walker. */
+export const TEAM_ONLY: readonly ConfigKey[] = ['pay', 'penalties', 'training', 'payouts']
+
 export function describeSection(cfg: Config, key: ConfigKey): ConfigSection {
   const meta = SECTIONS.find((s) => s.key === key)!
-  const fields = leaves(cfg[key]).map(([path, v]): ConfigField => {
-    const kind = kindFor(key, path, v)
-    return {
-      path: path.join('.'),
-      label: labelFor(path),
-      kind,
-      value: display(kind, v),
-      help: kind === 'cents' ? 'In dollars, for example 25 or 25.50' : kind === 'json' ? 'A list, written as JSON' : undefined,
-    }
-  })
+  const hidden = hiddenPaths(cfg, key)
+  const fields = leaves(cfg[key])
+    .filter(([path]) => !hidden.has(path.join('.')))
+    .map(([path, v]): ConfigField => {
+      const kind = kindFor(key, path, v)
+      return {
+        path: path.join('.'),
+        label: labelFor(path),
+        kind,
+        value: display(kind, v),
+        help:
+          kind === 'cents'
+            ? 'In dollars, for example 25 or 25.50'
+            : kind === 'json'
+              ? 'A list, written as JSON'
+              : undefined,
+      }
+    })
   return { ...meta, fields }
 }
 
@@ -119,10 +199,16 @@ function setPath(obj: Record<string, unknown>, path: string[], v: unknown) {
   o[path.at(-1)!] = v
 }
 
-export type ApplyResult = { ok: true; value: unknown; config: Config; changed: boolean } | { ok: false; message: string; fields: FieldErrors }
+export type ApplyResult =
+  | { ok: true; value: unknown; config: Config; changed: boolean }
+  | { ok: false; message: string; fields: FieldErrors }
 
 /** Submitted strings (by dotted path) to the section's new value, validated against the whole config. */
-export function applySection(cfg: Config, key: ConfigKey, submitted: Record<string, string>): ApplyResult {
+export function applySection(
+  cfg: Config,
+  key: ConfigKey,
+  submitted: Record<string, string>,
+): ApplyResult {
   const current = cfg[key]
   const next = structuredClone(current) as unknown as Record<string, unknown>
   const fields: FieldErrors = {}
@@ -156,13 +242,23 @@ export function applySection(cfg: Config, key: ConfigKey, submitted: Record<stri
     } else parsed = raw
     setPath(next, path, parsed)
   }
-  if (Object.keys(fields).length) return { ok: false, message: 'Check the highlighted fields.', fields }
+  if (Object.keys(fields).length)
+    return { ok: false, message: 'Check the highlighted fields.', fields }
   const candidate = configSchema.safeParse({ ...cfg, [key]: next })
   if (!candidate.success) {
     const inSection = candidate.error.issues.filter((i) => i.path[0] === key)
     const out = issuesToFields(inSection, 1)
     const other = candidate.error.issues.find((i) => i.path[0] !== key)
-    return { ok: false, message: other ? `Not saved: ${other.message}` : 'Check the highlighted fields.', fields: out }
+    return {
+      ok: false,
+      message: other ? `Not saved: ${other.message}` : 'Check the highlighted fields.',
+      fields: out,
+    }
   }
-  return { ok: true, value: candidate.data[key], config: candidate.data, changed: JSON.stringify(candidate.data[key]) !== JSON.stringify(current) }
+  return {
+    ok: true,
+    value: candidate.data[key],
+    config: candidate.data,
+    changed: JSON.stringify(candidate.data[key]) !== JSON.stringify(current),
+  }
 }

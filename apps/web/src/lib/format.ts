@@ -61,3 +61,12 @@ export const dogList = (names: string[]) =>
   names.length <= 1
     ? (names[0] ?? 'Your dog')
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/** US numbers as (937) 555-0142; anything else (extensions, international) is shown as typed. */
+export function formatPhone(raw: string): string {
+  const d = raw.replace(/\D/g, '')
+  const ten = d.length === 11 && d.startsWith('1') ? d.slice(1) : d
+  if (ten.length === 10) return `(${ten.slice(0, 3)}) ${ten.slice(3, 6)}-${ten.slice(6)}`
+  if (ten.length === 7) return `${ten.slice(0, 3)}-${ten.slice(3)}`
+  return raw
+}
