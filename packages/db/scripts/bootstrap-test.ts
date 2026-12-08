@@ -61,6 +61,9 @@ if (done) {
     if (known === 0) await c.query(`insert into public.opc_migrations (name) select unnest($1::text[])`, [files.filter((f) => f < '0027')])
     const applied = new Set((await c.query(`select name from public.opc_migrations`)).rows.map((r) => r.name as string))
     const fresh = files.filter((f) => !applied.has(f))
+    // Without superuser, run as service_role: it owns every table after the hand-off, and the guards on
+    // server-set fields (walker homes, approvals) let only it change them, as on Supabase.
+    if (!superuser && fresh.length) await c.query(`set local role service_role`)
     for (const f of fresh) {
       try {
         await c.query(readFileSync(`${dir}/${f}`, 'utf8'))
