@@ -14,7 +14,7 @@ export default async function Verify({ searchParams }: { searchParams: Promise<{
         your spam folder.
       </p>
       <ResendVerifyForm email={email} />
-      <a href="/signup" className="text-body underline underline-offset-4">
+      <a href="/signup" className="inline-flex min-h-tap items-center self-start text-body underline underline-offset-4">
         Use a different email
       </a>
     </>

@@ -346,7 +346,7 @@ export function Footer({ children, legal, className }: FooterProps) {
           <span className="font-serif text-heading font-normal">Oakwood Pet Care</span>
         </div>
         {children ? (
-          <div className="grid gap-lg sm:grid-cols-2 lg:grid-cols-4">{children}</div>
+          <div className="grid grid-cols-2 gap-x-md gap-y-lg lg:grid-cols-4">{children}</div>
         ) : null}
         {legal ? <div className="text-small text-inverse">{legal}</div> : null}
       </div>

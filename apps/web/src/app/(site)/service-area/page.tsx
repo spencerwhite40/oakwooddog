@@ -10,7 +10,7 @@ import { oakwoodAddressCount } from '@/lib/oakwoodAddresses'
 
 export const metadata: Metadata = {
   title: 'Service area',
-  description: 'We walk dogs in Oakwood, Ohio and just beyond. Check your address.',
+  description: 'We care for dogs in the City of Oakwood, Ohio. Check your address.',
   alternates: { canonical: '/service-area' },
 }
 

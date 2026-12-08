@@ -66,6 +66,26 @@ export default async function Home() {
     { key: 'overnight' as const, photo: first('stays'), title: 'The overnight stay', sub: 'While you are away', body: 'Your dog stays home, in their own bed and their own routine, with evening and morning care and a report each day.', from: Math.min(cfg.prices.overnight.recurring, cfg.prices.overnight.oneOff) },
   ]
 
+  const c = cfg.cancellation
+  const difference = [
+    {
+      label: 'Who comes',
+      app: 'Whoever accepts the job that day, often someone new each time.',
+      us: cfg.solo.enabled
+        ? 'Our founder, personally, on every visit. Never a stranger.'
+        : 'An Oakwood resident we have approved and trained ourselves.',
+    },
+    { label: 'Before the first walk', app: 'A profile and a few star ratings.', us: 'A complimentary introduction in your home, before anything is booked.' },
+    { label: 'Proof of the visit', app: 'It depends on who turns up.', us: 'An arrival alert, the route live on GPS, and a photo report at drop-off. Every time.' },
+    { label: 'Your keys', app: 'Door codes passed along in messages.', us: 'Encrypted, and visible only around your visit. Never sent in chat.' },
+    { label: 'Distance', app: 'Whoever is free, from anywhere in the city.', us: 'Oakwood homes only, so we are always minutes away and never rushed.' },
+    {
+      label: 'The price',
+      app: 'Booking and service fees added at checkout.',
+      us: `One published rate, with no booking fee. Free to cancel ${c.freeHours} hours ahead, and never charged for a visit we miss.`,
+    },
+  ]
+
   const journey = [
     { title: 'The introduction', body: 'We come to your home to meet your dog, learn their habits and walk the route together. It is complimentary, and there is nothing to sign.' },
     { title: 'A plan around your dog', body: 'Choose single visits or a standing weekly schedule. Times are confirmed instantly and appear in your own calendar.' },
@@ -93,8 +113,9 @@ export default async function Home() {
             </h1>
             <BrassRule />
             <p className="max-w-prose text-body md:text-heading md:font-normal">
-              Private walks, drop-in visits and overnight stays for Oakwood’s most loved companions. Unhurried, attentive and personal, with every visit followed live and
-              reported in full.
+              {cfg.solo.enabled
+                ? 'Private walks, drop-in visits and overnight stays, made personally by our founder: the same trusted face at your door every time, with every visit followed live and reported in full.'
+                : 'Private walks, drop-in visits and overnight stays for Oakwood’s most loved companions. Unhurried, attentive and personal, with every visit followed live and reported in full.'}
             </p>
             <div className="flex flex-col gap-sm sm:flex-row sm:items-center">
               {primary ? (
@@ -110,7 +131,7 @@ export default async function Home() {
                 View the service menu
               </a>
             </div>
-            {!signedIn ? <p className="text-small text-inverse opacity-80">Complimentary, at your home, with no obligation.</p> : null}
+            {!signedIn ? <p className="text-small text-inverse opacity-80">Begin with a complimentary introduction at your home. Nothing is booked until you have met us.</p> : null}
           </div>
           <div className="md:col-span-5">
             <SitePhoto photo={first('hero')} shape="arch" priority sizes="(min-width: 768px) 40vw, 90vw" className="mx-auto w-4/5 md:w-full" label="home page, top" />
@@ -118,7 +139,7 @@ export default async function Home() {
         </div>
         <div className="border-t border-accent">
           <ul className="mx-auto grid max-w-content grid-cols-2 gap-sm px-md py-md text-center text-label text-accent md:flex md:items-center md:justify-center md:gap-lg">
-            {['Live GPS route', 'Photo reports', 'Encrypted keys', 'Oakwood, Ohio'].map((t, i) => (
+            {[cfg.solo.enabled ? 'The same face, every visit' : 'Vetted Oakwood walkers', 'Live GPS on every walk', 'Encrypted keys and codes', 'Oakwood homes only'].map((t, i) => (
               <li key={t} className="flex items-center justify-center gap-lg">
                 {i ? (
                   <span aria-hidden="true" className="max-md:hidden">
@@ -157,6 +178,41 @@ export default async function Home() {
             {signedIn ? null : <MeetCta cta="standard" />}
           </div>
         </div>
+      </Section>
+
+      {/* The difference */}
+      <Section tone="inverse" label="The difference">
+        <SectionTitle
+          inverse
+          eyebrow="The difference"
+          lead="Most dog walking is now booked through an app and handed to whoever accepts the job. We built the opposite: one accountable, local service you can know."
+        >
+          Why Oakwood owners trust us with their dogs and their keys
+        </SectionTitle>
+        <div>
+          {/* Column heads for the side-by-side layout; phones label each line instead. */}
+          <p aria-hidden="true" className="hidden gap-lg pb-sm text-label uppercase text-inverse opacity-80 md:grid md:grid-cols-12">
+            <span className="col-span-3" />
+            <span className="col-span-4">Booked through an app</span>
+            <span className="col-span-5 text-accent">Oakwood Pet Care</span>
+          </p>
+          <dl className="flex flex-col" data-testid="difference">
+            {difference.map((d) => (
+              <div key={d.label} className="grid gap-sm border-t border-accent py-md md:grid-cols-12 md:gap-lg">
+                <dt className="font-serif text-heading text-inverse md:col-span-3">{d.label}</dt>
+                <dd className="m-0 text-small text-inverse opacity-80 md:col-span-4">
+                  <span className="md:sr-only">Through an app: </span>
+                  {d.app}
+                </dd>
+                <dd className="m-0 text-body text-inverse md:col-span-5">
+                  <span className="text-label uppercase text-accent md:sr-only">With us: </span>
+                  {d.us}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+        {signedIn ? null : <MeetCta inverse cta="difference" />}
       </Section>
 
       {/* Services */}
@@ -224,13 +280,16 @@ export default async function Home() {
       {/* Journey */}
       <Section label="How we begin">
         <div className="grid gap-2xl md:grid-cols-2 md:items-start">
-          <SectionTitle eyebrow="How we begin" lead="From the first hello to the first walk, usually within the week.">
-            An introduction, then a routine your dog will love
-          </SectionTitle>
+          <div className="flex flex-col gap-lg md:sticky md:top-2xl">
+            <SectionTitle eyebrow="How we begin" lead="From the first hello to the first walk, usually within the week.">
+              An introduction, then a routine your dog will love
+            </SectionTitle>
+            {signedIn ? null : <MeetCta cta="journey" />}
+          </div>
           <ol className="flex flex-col">
             {journey.map((s, i) => (
               <li key={s.title} className="flex gap-lg border-t border-default py-lg">
-                <span aria-hidden="true" className="font-serif text-title italic leading-none text-accent">
+                <span aria-hidden="true" className="w-lg shrink-0 font-serif text-title italic leading-none text-accent">
                   {i + 1}
                 </span>
                 <div className="flex flex-col gap-xs">
@@ -241,14 +300,13 @@ export default async function Home() {
             ))}
           </ol>
         </div>
-        {signedIn ? null : <MeetCta cta="journey" />}
       </Section>
 
       {/* Founder */}
       {FOUNDER_NOTE || photos.founder.length || notProd ? (
         <Section tone="surface" label="A personal note">
           <div className="grid items-center gap-2xl md:grid-cols-5">
-            <SitePhoto photo={first('founder')} shape="arch" className="mx-auto w-4/5 md:col-span-2 md:w-full" label="about you" />
+            <SitePhoto photo={first('founder')} shape="arch" className="mx-auto w-4/5 md:col-span-2 md:w-full" label="the founder" />
             <div className="flex flex-col gap-lg md:col-span-3">
               <Eyebrow>A personal note</Eyebrow>
               {FOUNDER_NOTE ? (
@@ -260,14 +318,14 @@ export default async function Home() {
                 </>
               ) : (
                 <>
-                  <h2 className="font-serif text-title">Oakwood born, dog devoted.</h2>
+                  <h2 className="font-serif text-title">Known to you, close to home.</h2>
                   <p className="text-body text-secondary">
                     Oakwood Pet Care was founded on a simple belief: that the people who care for your dog should be known to you, live nearby, and treat every visit as if
                     it were their own dog waiting at the door.
                   </p>
                 </>
               )}
-              <a href="/about" className="text-button uppercase underline decoration-accent underline-offset-8">
+              <a href="/about" className="inline-flex min-h-tap items-center self-start text-button uppercase underline decoration-accent underline-offset-8">
                 Our story
               </a>
             </div>

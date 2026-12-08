@@ -9,7 +9,7 @@ export const FAQ_GROUPS: { id: FaqGroup; label: string }[] = [
   { id: 'booking', label: 'Booking' },
   { id: 'pricing', label: 'Pricing' },
   { id: 'cancellations', label: 'Cancellations and credit' },
-  { id: 'walkers', label: 'Walkers' },
+  { id: 'walkers', label: 'Who visits' },
   { id: 'safety', label: 'Safety' },
   { id: 'accounts', label: 'Accounts' },
 ]
@@ -20,12 +20,19 @@ export const FAQ_GROUPS: { id: FaqGroup; label: string }[] = [
  */
 export function faqs(cfg: Config): Faq[] {
   const c = cfg.cancellation
+  const solo = cfg.solo.enabled
   return [
     {
       id: 'meet-and-greet',
       group: 'booking',
       q: 'What happens at the introduction?',
-      a: 'We come to your home before your first booking, meet your dog, learn the routine, and test how your walker will get in. It costs nothing, and you need no account or card to ask for one.',
+      a: `We come to your home before your first booking, meet your dog, learn the routine, and test how ${solo ? 'we' : 'your walker'} will get in. It is complimentary, and you need no account or card to ask for one.`,
+    },
+    {
+      id: 'why-not-an-app',
+      group: 'booking',
+      q: 'How are you different from booking a walker through an app?',
+      a: `${solo ? 'Our founder makes every visit, so the same trusted person comes to your door each time, never a stranger.' : 'Every walker is an Oakwood resident we have approved and trained ourselves.'} We meet you at home before anything is booked, every walk is tracked live on GPS with a photo report at drop-off, and your door code is encrypted and visible only around your visit. We care only for Oakwood homes, so we are always minutes away. There is no booking fee: the published rate is the price you pay.`,
     },
     {
       id: 'who-are-the-walkers',
@@ -39,13 +46,17 @@ export function faqs(cfg: Config): Faq[] {
       id: 'walk-happened',
       group: 'safety',
       q: 'How will I know the walk really happened?',
-      a: 'You get a notice when your walker arrives, you can follow the route on a map while they walk, and you get a photo at the halfway point and at drop-off, with a note. Every walk stays in your history.',
+      a: solo
+        ? 'You get a notice the moment we arrive, you can follow the route on a map as we walk, and you get a photo at the halfway point and at drop-off, with a note. Every walk stays in your history.'
+        : 'You get a notice when your walker arrives, you can follow the route on a map while they walk, and you get a photo at the halfway point and at drop-off, with a note. Every walk stays in your history.',
     },
     {
       id: 'home-access',
       group: 'safety',
       q: 'Who can see my key or door code?',
-      a: `Only the walker on your walk, from when they take it until ${cfg.access.revealWindowHoursAfterWalk} hours after. The details are encrypted and are never sent in chat.`,
+      a: solo
+        ? `Only our founder, and only around your visit, until ${cfg.access.revealWindowHoursAfterWalk} hours after. The details are encrypted and are never sent in chat.`
+        : `Only the walker on your walk, from when they take it until ${cfg.access.revealWindowHoursAfterWalk} hours after. The details are encrypted and are never sent in chat.`,
     },
     {
       id: 'no-plan-needed',
@@ -80,20 +91,24 @@ export function faqs(cfg: Config): Faq[] {
     {
       id: 'no-walker-free',
       group: 'booking',
-      q: 'What if no walker is free when I need one?',
-      a: `You only see times an approved walker can take, so you do not book into a gap. If a walk is still not taken, we cancel it ${cfg.unclaimed.autoCancelMinutes} minutes before it starts and credit you in full.`,
+      q: solo ? 'What if the time I want is taken?' : 'What if no walker is free when I need one?',
+      a: solo
+        ? 'You only see times we can truly keep, so you never book into a gap. If your time is taken, we suggest the nearest open times, and you can join the waitlist for the one you wanted.'
+        : `You only see times an approved walker can take, so you do not book into a gap. If a walk is still not taken, we cancel it ${cfg.unclaimed.autoCancelMinutes} minutes before it starts and credit you in full.`,
     },
     {
       id: 'dog-hurt',
       group: 'safety',
       q: 'What if my dog is hurt or ill on a walk?',
-      a: 'Your walker reports it in the app right away and we call you. If we cannot reach you, we use the emergency vet in your dog\'s profile.',
+      a: `${solo ? 'We stop, care for your dog' : 'Your walker reports it in the app right away'} and we call you. If we cannot reach you, we use the emergency vet in your dog’s profile.`,
     },
     {
       id: 'choose-my-walker',
       group: 'walkers',
-      q: 'Can I choose my walker?',
-      a: "Walkers take walks from our board, so you cannot pick one in advance. You see your walker's first name and photo, you can message them in the app, and you can ask us to change walkers at any time.",
+      q: solo ? 'Will it always be the same person?' : 'Can I choose my walker?',
+      a: solo
+        ? 'Yes. Our founder makes every visit, so the person you meet at your introduction is the person at your door each time, and you can message them in the app.'
+        : "Walkers take walks from our board, so you cannot pick one in advance. You see your walker's first name and photo, you can message them in the app, and you can ask us to change walkers at any time.",
     },
     {
       id: 'where-do-you-work',
@@ -119,4 +134,4 @@ export function faqs(cfg: Config): Faq[] {
 }
 
 /** The five questions the landing page shows (WP-1.2), in the order a new owner asks them. */
-export const LANDING_FAQ_IDS = ['meet-and-greet', 'who-are-the-walkers', 'home-access', 'cancel', 'where-do-you-work']
+export const LANDING_FAQ_IDS = ['why-not-an-app', 'meet-and-greet', 'who-are-the-walkers', 'home-access', 'cancel', 'where-do-you-work']

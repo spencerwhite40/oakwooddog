@@ -12,7 +12,7 @@ export default async function SiteLayout({ children }: { children: ReactNode }) 
   const [cfg, session] = await Promise.all([getConfig(), getSession().catch(() => null)])
   return (
     <>
-      <SiteTopBar session={session} />
+      <SiteTopBar session={session} solo={cfg.solo.enabled} />
       <main id="main" className="min-h-screen">
         {children}
       </main>

@@ -26,18 +26,33 @@ export const PUBLIC_PAGES = [
   { href: '/walker-terms', label: 'Walker terms' },
 ] as const
 
+/** With one person making every visit, pages about "walkers" are named for what they now say. */
+const SOLO_LABELS: Record<string, string> = {
+  '/how-we-choose-walkers': 'Who cares for your dog',
+  '/work-with-us': 'Careers',
+}
+export const pageLabel = (href: string, label: string, solo: boolean) => (solo ? (SOLO_LABELS[href] ?? label) : label)
+
 /** G-01: the top bar on every marketing page. */
-export function SiteTopBar({ session, current }: { session: Session | null; current?: string }) {
+export function SiteTopBar({ session, current, solo = false }: { session: Session | null; current?: string; solo?: boolean }) {
   const nav = [
     { href: '/how-it-works', label: 'How it works' },
     { href: '/pricing', label: 'Pricing' },
-    { href: '/how-we-choose-walkers', label: 'Walkers' },
+    solo ? { href: '/about', label: 'About' } : { href: '/how-we-choose-walkers', label: 'Walkers' },
+  ]
+  const menu = [
+    { href: '/how-it-works', label: 'How it works' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/how-we-choose-walkers', label: pageLabel('/how-we-choose-walkers', 'How we choose walkers', solo) },
+    { href: '/about', label: 'About' },
+    { href: '/safety', label: 'Safety' },
+    { href: '/faq', label: 'Questions' },
   ]
   return (
     <TopBar
       mobileMenu={
         <>
-          {[{ href: '/how-it-works', label: 'How it works' }, { href: '/pricing', label: 'Pricing' }, { href: '/how-we-choose-walkers', label: 'How we choose walkers' }, { href: '/safety', label: 'Safety' }, { href: '/faq', label: 'Questions' }, { href: '/work-with-us', label: 'Become a walker' }].map((n) => (
+          {menu.map((n) => (
             <TopBarLink key={n.href} href={n.href} current={current === n.href}>
               {n.label}
             </TopBarLink>
@@ -76,7 +91,7 @@ export function SiteTopBar({ session, current }: { session: Session | null; curr
 
 /** Footer on every marketing page: every M page, contact, the service-area line, Terms, Privacy. */
 export function SiteFooter({ cfg }: { cfg: Config }) {
-  const col = (from: number, to: number) => PUBLIC_PAGES.slice(from, to).map((p) => ({ href: p.href, label: p.label }))
+  const col = (from: number, to: number) => PUBLIC_PAGES.slice(from, to).map((p) => ({ href: p.href, label: pageLabel(p.href, p.label, cfg.solo.enabled) }))
   return (
     <Footer
       legal={

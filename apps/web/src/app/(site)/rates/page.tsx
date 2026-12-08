@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { formatCents } from '@opc/core'
 import { getConfig } from '@/lib/config'
 import { PrintButton } from '@/components/site/PrintButton'
-import { SERVICES } from '@/content/services'
+import { SERVICES, SITTING } from '@/content/services'
 
 export const metadata: Metadata = {
   title: 'Rate sheet and terms',
@@ -19,7 +19,7 @@ export default async function RatesPage() {
   const s = cfg.surcharges
   const c = cfg.cancellation
   const r = cfg.recurring
-  const maxDogs = Math.max(...SERVICES.map((x) => cfg.prices[x.key].maxDogs))
+  const maxDogs = Math.max(...[...SERVICES, ...SITTING].map((x) => cfg.prices[x.key].maxDogs))
   const asOf = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: cfg.timezone }).format(new Date())
   const site = process.env.SITE_URL ?? 'http://localhost:3000'
   const cell = 'border-b border-default p-sm text-left'
@@ -38,7 +38,7 @@ export default async function RatesPage() {
             <h1 id="rates-title" className="font-serif text-title">
               Rate sheet and terms
             </h1>
-            <p className="text-body text-secondary">Oakwood residents caring for Oakwood dogs. Walks and check-ins.</p>
+            <p className="text-body text-secondary">Private dog care in Oakwood, Ohio. Walks, check-ins and pet sitting.</p>
           </header>
 
           <table className="w-full border-collapse text-body text-primary">
@@ -79,6 +79,39 @@ export default async function RatesPage() {
             </tbody>
           </table>
 
+          <table className="w-full border-collapse text-body text-primary">
+            <caption className="sr-only">Pet sitting prices</caption>
+            <thead>
+              <tr>
+                <th scope="col" className={`${cell} font-bold`}>
+                  Pet sitting
+                </th>
+                <th scope="col" className={`${cell} font-bold`}>
+                  Price
+                </th>
+                <th scope="col" className={`${cell} font-bold`}>
+                  Extra dog
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {SITTING.map((svc) => {
+                const p = cfg.prices[svc.key]
+                return (
+                  <tr key={svc.key}>
+                    <th scope="row" className={`${cell} font-normal`}>
+                      {svc.name}
+                    </th>
+                    <td className={cell}>
+                      {formatCents(p.oneOff)} <span className="text-secondary">{svc.unit}</span>
+                    </td>
+                    <td className={`${cell} text-secondary`}>+{formatCents(p.extraDogOneOff)}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+
           <section className="flex flex-col gap-xs">
             <h2 className="text-heading">How recurring works</h2>
             <p className="text-body">
@@ -86,8 +119,8 @@ export default async function RatesPage() {
             </p>
           </section>
           <section className="flex flex-col gap-xs">
-            <h2 className="text-heading">Meet and greet</h2>
-            <p className="text-body">Free before your first booking.</p>
+            <h2 className="text-heading">Introduction</h2>
+            <p className="text-body">Complimentary, at your home, before your first booking.</p>
           </section>
           <section className="flex flex-col gap-xs">
             <h2 className="text-heading">Good to know</h2>
@@ -140,11 +173,19 @@ export default async function RatesPage() {
               <strong>Dogs.</strong> Up to {maxDogs} dogs per household per visit, with the extra-dog price for each dog after the first.
             </li>
             <li>
-              <strong>Walkers.</strong> Oakwood residents working as independent contractors, approved by us before they can take walks. You see your walker&apos;s first name
-              and photo once they claim your walk, and you can message them in the app.
+              {cfg.solo.enabled ? (
+                <>
+                  <strong>Who visits.</strong> Our founder makes every visit personally, and you can message us in the app.
+                </>
+              ) : (
+                <>
+                  <strong>Walkers.</strong> Oakwood residents working as independent contractors, approved by us before they can take walks. You see your walker&apos;s first name
+                  and photo once they claim your walk, and you can message them in the app.
+                </>
+              )}
             </li>
             <li>
-              <strong>Home access.</strong> Door and key details are encrypted, shown only to the walker on your walk from when they take it until{' '}
+              <strong>Home access.</strong> Door and key details are encrypted, shown only {cfg.solo.enabled ? 'to our founder, around your visit,' : 'to the walker on your walk from when they take it'} until{' '}
               {cfg.access.revealWindowHoursAfterWalk} hours after, and never sent in chat.
             </li>
           </ul>

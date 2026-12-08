@@ -12,7 +12,7 @@ export default async function NotFound() {
   const [cfg, session] = await Promise.all([getConfig().catch(() => defaults), getSession().catch(() => null)])
   return (
     <>
-      <SiteTopBar session={session} />
+      <SiteTopBar session={session} solo={cfg.solo.enabled} />
       <main id="main" className="min-h-screen">
         <LostPage title="We can't find that page" body="The link may be old, or the page may have moved. Try one of these instead." />
       </main>
