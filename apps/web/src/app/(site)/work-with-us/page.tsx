@@ -57,9 +57,14 @@ export default async function WorkWithUsPage() {
           title="Walk dogs in your own neighborhood"
           lead="Choose your walks, on your schedule, as an independent contractor. Pay is shown on every walk before you take it."
         />
+        {cfg.solo.enabled ? (
+          <p className="max-w-prose border-l border-accent pl-md text-body text-secondary" data-testid="solo-hiring-note">
+            Today our founder makes every visit, so we are not taking on walkers just yet. If you live in Oakwood and love dogs, leave your details below: you will be the first we call when we grow.
+          </p>
+        ) : null}
         <div>
           <a href="#apply" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
-            Apply now
+            {cfg.solo.enabled ? 'Leave your details' : 'Apply now'}
           </a>
         </div>
       </Section>

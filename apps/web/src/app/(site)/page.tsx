@@ -38,15 +38,6 @@ export default async function Home() {
   const gallery = photos.gallery
   const notProd = process.env.APP_ENV !== 'production'
 
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: 'Oakwood Pet Care',
-    url: site,
-    areaServed: 'Oakwood, Ohio',
-    description: 'Private dog walking, drop-in visits and overnight stays in Oakwood, Ohio, with a live route and a photo report from every visit.',
-    priceRange: `${formatCents(cfg.prices.checkin15.oneOff)}–${formatCents(cfg.prices.overnight.oneOff)}`,
-  }
 
   const standard = [
     {
@@ -61,10 +52,31 @@ export default async function Home() {
   ]
 
   const services = [
-    { key: 'walk60' as const, photo: first('walks'), title: 'The private walk', sub: 'Thirty or sixty minutes', body: 'An unhurried walk from your door, at your dog’s pace, on the streets they love. Never grouped with other dogs.', from: Math.min(cfg.prices.walk30.recurring, cfg.prices.walk30.oneOff) },
-    { key: 'dropin30' as const, photo: first('visits'), title: 'The drop-in visit', sub: 'Thirty minutes at home', body: 'Fresh water, a meal, a garden break and real company: for long workdays, recoveries and older dogs.', from: Math.min(cfg.prices.dropin30.recurring, cfg.prices.dropin30.oneOff) },
-    { key: 'overnight' as const, photo: first('stays'), title: 'The overnight stay', sub: 'While you are away', body: 'Your dog stays home, in their own bed and their own routine, with evening and morning care and a report each day.', from: Math.min(cfg.prices.overnight.recurring, cfg.prices.overnight.oneOff) },
+    { key: 'walk60' as const, photo: first('walks'), title: 'The private walk', sub: 'Thirty or sixty minutes', body: 'An unhurried walk from your door, at your dog’s pace, on the streets they love. Never grouped with other dogs.', from: Math.min(cfg.prices.walk30.recurring, cfg.prices.walk30.oneOff), oneOff: cfg.prices.walk30.oneOff },
+    { key: 'dropin30' as const, photo: first('visits'), title: 'The drop-in visit', sub: 'Thirty minutes at home', body: 'Fresh water, a meal, a garden break and real company: for long workdays, recoveries and older dogs.', from: Math.min(cfg.prices.dropin30.recurring, cfg.prices.dropin30.oneOff), oneOff: cfg.prices.dropin30.oneOff },
+    { key: 'overnight' as const, photo: first('stays'), title: 'The overnight stay', sub: 'While you are away', body: 'Your dog stays home, in their own bed and their own routine, with evening and morning care and a report each day.', from: Math.min(cfg.prices.overnight.recurring, cfg.prices.overnight.oneOff), oneOff: cfg.prices.overnight.oneOff },
   ]
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `${site}/#business`,
+    name: 'Oakwood Pet Care',
+    url: site,
+    logo: `${site}/apple-icon`,
+    image: `${site}/opengraph-image`,
+    address: { '@type': 'PostalAddress', addressLocality: 'Oakwood', addressRegion: 'OH', addressCountry: 'US' },
+    areaServed: { '@type': 'City', name: 'Oakwood', containedInPlace: { '@type': 'State', name: 'Ohio' } },
+    description: 'Private dog walking, drop-in visits and overnight stays in Oakwood, Ohio, with a live route and a photo report from every visit.',
+    priceRange: `${formatCents(cfg.prices.checkin15.oneOff)}–${formatCents(cfg.prices.overnight.oneOff)}`,
+    // Only the services and published prices; no ratings or reviews until real ones exist.
+    makesOffer: services.map((s) => ({
+      '@type': 'Offer',
+      priceCurrency: 'USD',
+      price: (s.oneOff / 100).toFixed(2),
+      itemOffered: { '@type': 'Service', name: s.title.replace(/^The /, ''), description: s.body },
+    })),
+  }
 
   const c = cfg.cancellation
   const difference = [
@@ -133,12 +145,12 @@ export default async function Home() {
             </div>
             {!signedIn ? <p className="text-small text-inverse opacity-80">Begin with a complimentary introduction at your home. Nothing is booked until you have met us.</p> : null}
           </div>
-          <div className="md:col-span-5">
-            <SitePhoto photo={first('hero')} shape="arch" priority sizes="(min-width: 768px) 40vw, 90vw" className="mx-auto w-4/5 md:w-full" label="home page, top" />
+          <div className={cx('md:col-span-5', !first('hero') && 'max-md:hidden')}>
+            <SitePhoto photo={first('hero')} shape="arch" priority sizes="(min-width: 768px) 40vw, 90vw" className="mx-auto w-4/5 md:w-full" label="home page, top" whenEmpty="desktop" />
           </div>
         </div>
         <div className="border-t border-accent">
-          <ul className="mx-auto grid max-w-content grid-cols-2 gap-sm px-md py-md text-center text-label text-accent md:flex md:items-center md:justify-center md:gap-lg">
+          <ul className="mx-auto grid max-w-content grid-cols-2 gap-x-md gap-y-sm px-md py-md text-center text-small font-medium text-accent md:flex md:text-label md:items-center md:justify-center md:gap-lg">
             {[cfg.solo.enabled ? 'The same face, every visit' : 'Vetted Oakwood walkers', 'Live GPS on every walk', 'Encrypted keys and codes', 'Oakwood homes only'].map((t, i) => (
               <li key={t} className="flex items-center justify-center gap-lg">
                 {i ? (
@@ -155,9 +167,10 @@ export default async function Home() {
 
       {/* The standard */}
       <Section label="The Oakwood standard">
-        <div className="grid items-center gap-2xl md:grid-cols-2">
-          <SitePhoto photo={first('story')} shape="portrait" className="order-last md:order-first" label="our standard" />
-          <div className="flex flex-col gap-xl">
+        {/* With a photo, the photo sits beside the text; without one, the title sits beside the list. */}
+        <div className={cx('grid gap-2xl md:grid-cols-2', first('story') ? 'items-center' : 'items-start')}>
+          <SitePhoto photo={first('story')} shape="portrait" className="order-last md:order-first" label="our standard" whenEmpty="hide" />
+          <div className={cx('flex flex-col gap-xl', !first('story') && 'md:contents')}>
             <SectionTitle eyebrow="The Oakwood standard" lead="Your dog is not a booking. They are a familiar friend we look forward to seeing, and we care for them the way you would.">
               A standing appointment with someone who knows your dog.
             </SectionTitle>
@@ -175,7 +188,6 @@ export default async function Home() {
                 </li>
               ))}
             </ol>
-            {signedIn ? null : <MeetCta cta="standard" />}
           </div>
         </div>
       </Section>
@@ -222,8 +234,8 @@ export default async function Home() {
         </SectionTitle>
         <ul className="grid gap-xl md:grid-cols-3">
           {services.map((s) => (
-            <li key={s.key} className="flex flex-col gap-md">
-              <SitePhoto photo={s.photo} shape="portrait" sizes="(min-width: 768px) 30vw, 100vw" label={s.title.toLowerCase()} />
+            <li key={s.key} className={cx('flex flex-col gap-md', !s.photo && 'border-t border-accent pt-md')}>
+              <SitePhoto photo={s.photo} shape="portrait" sizes="(min-width: 768px) 30vw, 100vw" label={s.title.toLowerCase()} whenEmpty="hide" />
               <div className="flex flex-col gap-xs">
                 <p className="text-label text-secondary">{s.sub}</p>
                 <h3 className="font-serif text-price font-normal">{s.title}</h3>
@@ -235,12 +247,11 @@ export default async function Home() {
             </li>
           ))}
         </ul>
-        <div className="flex flex-col gap-lg sm:flex-row sm:items-start sm:justify-between">
+        <p>
           <a href="/pricing" className="inline-flex min-h-tap items-center text-button uppercase underline decoration-accent underline-offset-8">
             Full service menu and rates
           </a>
-          {signedIn ? null : <MeetCta cta="services" note={null} />}
-        </div>
+        </p>
       </Section>
 
       {/* Happy clients */}
@@ -252,13 +263,10 @@ export default async function Home() {
           {gallery.length ? (
             <PhotoCarousel photos={gallery} label="Photos of our clients" />
           ) : (
-            <ul className="grid grid-cols-2 gap-md md:grid-cols-4">
-              {[1, 2, 3, 4].map((i) => (
-                <li key={i}>
-                  <SitePhoto photo={null} shape="portrait" label="gallery" />
-                </li>
-              ))}
-            </ul>
+            <p data-placeholder="P-2" className="rounded-card border border-dashed border-control p-lg text-small text-secondary">
+              Photos of your clients’ dogs appear here as a carousel once you add them in the admin console under Site photos and reviews. Until then this section is
+              left off the live site. This box shows only on the test copy.
+            </p>
           )}
         </Section>
       ) : null}
@@ -306,7 +314,7 @@ export default async function Home() {
       {FOUNDER_NOTE || photos.founder.length || notProd ? (
         <Section tone="surface" label="A personal note">
           <div className="grid items-center gap-2xl md:grid-cols-5">
-            <SitePhoto photo={first('founder')} shape="arch" className="mx-auto w-4/5 md:col-span-2 md:w-full" label="the founder" />
+            <SitePhoto photo={first('founder')} shape="arch" className="mx-auto w-4/5 md:col-span-2 md:w-full" label="the founder" whenEmpty="desktop" />
             <div className="flex flex-col gap-lg md:col-span-3">
               <Eyebrow>A personal note</Eyebrow>
               {FOUNDER_NOTE ? (

@@ -31,7 +31,7 @@ export default async function AboutPage() {
 
       <Section label="Our story" className="pt-0 md:pt-0">
         <div className="grid items-center gap-2xl md:grid-cols-2">
-          <SitePhoto photo={photos.founder[0]} shape="arch" className="mx-auto w-4/5 md:w-full" label="the founder" />
+          <SitePhoto photo={photos.founder[0]} shape="arch" className="mx-auto w-4/5 md:w-full" label="the founder" whenEmpty="desktop" />
           <div className="flex flex-col gap-md">
             <SectionTitle eyebrow="Our story">Founded on a simple belief</SectionTitle>
             {FOUNDER_NOTE ? (
@@ -52,13 +52,15 @@ export default async function AboutPage() {
         </div>
       </Section>
 
-      <Section tone="surface" label="Out and about" className="py-xl md:py-2xl">
-        <div className="grid gap-md md:grid-cols-3">
-          <SitePhoto photo={photos.story[0]} shape="portrait" label="our standard" />
-          <SitePhoto photo={photos.walks[0]} shape="portrait" label="walks" />
-          <SitePhoto photo={photos.visits[0]} shape="portrait" label="drop-in visits" />
-        </div>
-      </Section>
+      {photos.story[0] || photos.walks[0] || photos.visits[0] ? (
+        <Section tone="surface" label="Out and about" className="py-xl md:py-2xl">
+          <div className="grid gap-md md:grid-cols-3">
+            <SitePhoto photo={photos.story[0]} shape="portrait" label="our standard" whenEmpty="hide" />
+            <SitePhoto photo={photos.walks[0]} shape="portrait" label="walks" whenEmpty="hide" />
+            <SitePhoto photo={photos.visits[0]} shape="portrait" label="drop-in visits" whenEmpty="hide" />
+          </div>
+        </Section>
+      ) : null}
 
       <Section tone="tint" label="Our promise">
         <SectionTitle>{cfg.solo.enabled ? 'One familiar face, every visit' : 'Oakwood residents only'}</SectionTitle>

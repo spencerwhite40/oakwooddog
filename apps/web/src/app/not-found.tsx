@@ -14,7 +14,7 @@ export default async function NotFound() {
     <>
       <SiteTopBar session={session} solo={cfg.solo.enabled} />
       <main id="main" className="min-h-screen">
-        <LostPage title="We can't find that page" body="The link may be old, or the page may have moved. Try one of these instead." />
+        <LostPage title="We can’t find that page" body="The link may be old, or the page may have moved. Try one of these instead." />
       </main>
       <SiteFooter cfg={cfg} />
     </>

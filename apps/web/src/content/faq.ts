@@ -122,7 +122,12 @@ export function faqs(cfg: Config): Faq[] {
       q: 'How many dogs can you walk at once?',
       a: 'Up to 2 dogs from your household on one visit. The second dog is charged at the extra-dog price shown on the pricing page.',
     },
-    { id: 'cats-or-overnights', group: 'booking', q: 'Do you care for cats, or stay overnight?', a: 'We care for dogs only. Alongside walks we offer drop-in visits and overnight stays in your home, so your dog keeps their own bed and routine while you are away.' },
+    {
+      id: 'cats-or-overnights',
+      group: 'booking',
+      q: 'Do you stay overnight, or look after cats?',
+      a: `Overnights, yes. We stay in your home from evening to morning, so your dog keeps their own bed and routine while you are away, with a short report each day. Stays are ${formatCents(cfg.prices.overnight.oneOff)} a night, and drop-in visits cover the daytime. Cats, not yet: for now our care is just for dogs.`,
+    },
     { id: 'credit-expire', group: 'cancellations', q: 'Does my credit expire?', a: 'Never. It is applied to your next charge automatically.' },
     {
       id: 'delete-account',

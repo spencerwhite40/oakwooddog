@@ -48,6 +48,11 @@ export function AreaChecker({ cfg, compact = false }: { cfg: Config; compact?: b
           : null}
         {answer?.kind === 'unknown' ? answer.message : null}
       </p>
+      {answer?.kind === 'inside' || answer?.kind === 'outside' ? (
+        <a href="/meet" className="inline-flex min-h-tap items-center self-start text-button uppercase underline decoration-accent underline-offset-8" data-cta="area-check">
+          Request your introduction
+        </a>
+      ) : null}
     </form>
   )
 }

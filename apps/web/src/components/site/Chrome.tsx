@@ -107,7 +107,7 @@ export function SiteFooter({ cfg }: { cfg: Config }) {
         </>
       }
     >
-      <FooterColumn title="Services" links={col(0, 5)} />
+      <FooterColumn title="Explore" links={col(0, 5)} />
       <FooterColumn title="Trust" links={col(5, 9)} />
       <FooterColumn title="Company" links={col(9, 13)} />
       <FooterColumn title="Policies" links={col(13, 17)} />
