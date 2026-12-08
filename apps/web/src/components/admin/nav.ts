@@ -50,3 +50,14 @@ export const ADMIN_NAV: { label: string; items: { href: string; label: string }[
     ],
   },
 ]
+
+/** Solo: payouts are for paying other walkers, so the page leaves the menu. Earnings live under Reports. */
+export function adminNav(solo: boolean): typeof ADMIN_NAV {
+  if (!solo) return ADMIN_NAV
+  return ADMIN_NAV.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((i) => i.href !== '/admin/payouts')
+      .map((i) => (i.href === '/admin/reports' ? { ...i, label: 'Earnings and alerts' } : i)),
+  }))
+}

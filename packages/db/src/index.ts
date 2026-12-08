@@ -1,2 +1,2 @@
 export { configSql, extraConfig } from './configSql'
-export { seedAdmin, type CreateAuthUser } from './seedAdmin'
+export { makeAdminWalker, seedAdmin, type CreateAuthUser } from './seedAdmin'

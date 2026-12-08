@@ -10,12 +10,21 @@ import { replyDue, shortAge } from '@/components/admin/sla'
 export const metadata: Metadata = { title: 'Support', robots: { index: false } }
 
 /** D-10 support inbox (WP-2.13). Tickets waiting on us come first, oldest first, with the reply target. */
-export default async function SupportInbox({ searchParams }: { searchParams: Promise<{ status?: string; topic?: string; assigned?: string; q?: string }> }) {
+export default async function SupportInbox({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; topic?: string; assigned?: string; q?: string }>
+}) {
   const s = await requireAdmin()
   const f = await searchParams
   const assigned = f.assigned === 'me' ? s.userId : f.assigned
   const cfg = await getConfig()
-  const { rows, admins } = await listTickets(s.userId, { status: f.status, topic: f.topic, assigned, q: f.q })
+  const { rows, admins } = await listTickets(s.userId, {
+    status: f.status,
+    topic: f.topic,
+    assigned,
+    q: f.q,
+  })
   const now = new Date()
   return (
     <>
@@ -34,14 +43,27 @@ export default async function SupportInbox({ searchParams }: { searchParams: Pro
             { value: 'all', label: 'All' },
           ]}
         />
-        <Select id="f-topic" name="topic" label="Topic" defaultValue={f.topic ?? ''} options={[{ value: '', label: 'Any topic' }, ...TOPIC_OPTIONS]} />
         <Select
-          id="f-assigned"
-          name="assigned"
-          label="Assigned to"
-          defaultValue={f.assigned ?? ''}
-          options={[{ value: '', label: 'Anyone' }, { value: 'me', label: 'Me' }, { value: 'none', label: 'Nobody' }, ...admins.map((a) => ({ value: a.id, label: a.name }))]}
+          id="f-topic"
+          name="topic"
+          label="Topic"
+          defaultValue={f.topic ?? ''}
+          options={[{ value: '', label: 'Any topic' }, ...TOPIC_OPTIONS]}
         />
+        {admins.length > 1 ? (
+          <Select
+            id="f-assigned"
+            name="assigned"
+            label="Assigned to"
+            defaultValue={f.assigned ?? ''}
+            options={[
+              { value: '', label: 'Anyone' },
+              { value: 'me', label: 'Me' },
+              { value: 'none', label: 'Nobody' },
+              ...admins.map((a) => ({ value: a.id, label: a.name })),
+            ]}
+          />
+        ) : null}
         <TextField id="f-q" name="q" type="search" label="Search" defaultValue={f.q ?? ''} />
         <div>
           <Button type="submit" variant="secondary">
@@ -61,20 +83,29 @@ export default async function SupportInbox({ searchParams }: { searchParams: Pro
             key: r.id,
             cells: [
               <span key="t" className="flex flex-col">
-                <a href={`/admin/support/${r.id}`} className="font-bold underline underline-offset-4">
+                <a
+                  href={`/admin/support/${r.id}`}
+                  className="font-bold underline underline-offset-4"
+                >
                   {r.subject}
                 </a>
                 <span className="text-secondary">{r.ref}</span>
               </span>,
               <span key="f" className="flex flex-col">
                 {r.from}
-                {r.role ? <span className="text-secondary">{r.role}</span> : <span className="text-secondary">No account</span>}
+                {r.role ? (
+                  <span className="text-secondary">{r.role}</span>
+                ) : (
+                  <span className="text-secondary">No account</span>
+                )}
               </span>,
               topicLabel(r.topic),
               TICKET_STATUS_LABEL[r.status] ?? r.status,
               due ? (
                 <Badge key="d" tone={late ? 'danger' : 'neutral'}>
-                  {late ? `Late, waiting ${shortAge(r.lastMessageAt, now)}` : `By ${nyDateTime(due.toISOString())}`}
+                  {late
+                    ? `Late, waiting ${shortAge(r.lastMessageAt, now)}`
+                    : `By ${nyDateTime(due.toISOString())}`}
                 </Badge>
               ) : (
                 <span key="d" className="text-secondary">
@@ -84,7 +115,9 @@ export default async function SupportInbox({ searchParams }: { searchParams: Pro
               r.assignedTo ?? 'Nobody',
               <span key="l" className="flex flex-col">
                 {nyDateTime(r.lastMessageAt)}
-                <span className="text-secondary">{r.lastSender === 'user' ? 'From the customer' : 'From us'}</span>
+                <span className="text-secondary">
+                  {r.lastSender === 'user' ? 'From the customer' : 'From us'}
+                </span>
               </span>,
             ],
           }

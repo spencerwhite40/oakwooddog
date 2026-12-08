@@ -10,7 +10,15 @@ import { ClaimButton } from './ClaimButton'
 
 /** Server-safe pieces of the walker pages. Nothing here uses hooks or passes functions to client components. */
 
-export function PageHead({ title, lead, children }: { title: string; lead?: ReactNode; children?: ReactNode }) {
+export function PageHead({
+  title,
+  lead,
+  children,
+}: {
+  title: string
+  lead?: ReactNode
+  children?: ReactNode
+}) {
   return (
     <header className="flex flex-col gap-xs">
       <h1 className="font-serif text-title">{title}</h1>
@@ -31,11 +39,19 @@ export function Prose({ html }: { html: string }) {
 }
 
 /** G-23 stat tile. */
-export function StatTile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+export function StatTile({
+  label,
+  value,
+  note,
+}: {
+  label: string
+  value: ReactNode
+  note?: ReactNode
+}) {
   return (
     <Card className="flex flex-col gap-xs">
       <span className="text-small text-secondary">{label}</span>
-      <span className="font-serif text-price tabular-nums">{value}</span>
+      <span className="font-serif text-price lining-nums tabular-nums">{value}</span>
       {note ? <span className="text-small text-secondary">{note}</span> : null}
     </Card>
   )
@@ -51,7 +67,9 @@ export function FavoriteButton({ shiftId, on }: { shiftId: string; on: boolean }
         type="submit"
         aria-pressed={on}
         className={cx(buttonClasses('ghost'), 'px-sm')}
-        title={on ? 'Saved. We tell you when the pay goes up.' : 'Save and hear when the pay goes up'}
+        title={
+          on ? 'Saved. We tell you when the pay goes up.' : 'Save and hear when the pay goes up'
+        }
       >
         <Icon icon={Heart} className={on ? 'fill-current text-danger' : undefined} />
         <span>{on ? 'Saved' : 'Save'}</span>
@@ -64,9 +82,22 @@ export function FavoriteButton({ shiftId, on }: { shiftId: string; on: boolean }
  * G-11 shift card for the open board. Shows the area and distance, never the address. For the business
  * owner who walks (`owner`), walker pay and pay alerts mean nothing, so the card leads with the walk itself.
  */
-export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: BoardShift; now: Date; canClaim: boolean; owner?: boolean }) {
+export function ShiftCard({
+  shift,
+  now,
+  canClaim,
+  owner = false,
+}: {
+  shift: BoardShift
+  now: Date
+  canClaim: boolean
+  owner?: boolean
+}) {
   const s = shift
-  const rose = s.firstRateCentsPerHr != null && s.rateCentsPerHr > s.firstRateCentsPerHr ? s.rateCentsPerHr - s.firstRateCentsPerHr : 0
+  const rose =
+    s.firstRateCentsPerHr != null && s.rateCentsPerHr > s.firstRateCentsPerHr
+      ? s.rateCentsPerHr - s.firstRateCentsPerHr
+      : 0
   return (
     <Card as="li" className="flex flex-col gap-md">
       <div className="flex items-start justify-between gap-sm">
@@ -77,7 +108,8 @@ export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: Boar
             </a>
           </h2>
           <p className="text-body">
-            {when(s.start, now)} <span className="text-secondary">({untilWords(s.start, now)})</span>
+            {when(s.start, now)}{' '}
+            <span className="text-secondary">({untilWords(s.start, now)})</span>
           </p>
           <p className="flex items-center gap-xs text-small text-secondary">
             <Icon icon={MapPin} />
@@ -96,7 +128,8 @@ export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: Boar
       </div>
       <div className="flex flex-wrap gap-xs">
         <Badge>
-          {s.dogCount} {s.dogCount === 1 ? 'dog' : 'dogs'}: {s.dogSizes.map((z) => SIZE_SHORT[z]).join(', ') || SIZE_SHORT[s.maxSizeClass]}
+          {s.dogCount} {s.dogCount === 1 ? 'dog' : 'dogs'}:{' '}
+          {s.dogSizes.map((z) => SIZE_SHORT[z]).join(', ') || SIZE_SHORT[s.maxSizeClass]}
         </Badge>
         {s.ratingAvg != null ? (
           <Badge icon={Star}>
@@ -121,9 +154,16 @@ export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: Boar
           </Badge>
         ) : null}
       </div>
-      {s.recentNotes.length ? <p className="text-small text-secondary">{owner ? 'Notes from past walks' : 'Walkers said'}: {s.recentNotes.slice(0, 2).join(' / ')}</p> : null}
+      {s.recentNotes.length ? (
+        <p className="text-small text-secondary">
+          {owner ? 'Notes from past walks' : 'Walkers said'}:{' '}
+          {s.recentNotes.slice(0, 2).join(' / ')}
+        </p>
+      ) : null}
       <div className="flex flex-wrap items-center gap-sm">
-        {canClaim ? <ClaimButton shiftId={s.id} pay={formatCents(s.payCents)} owner={owner} /> : null}
+        {canClaim ? (
+          <ClaimButton shiftId={s.id} pay={formatCents(s.payCents)} owner={owner} />
+        ) : null}
         <a href={`/walker/shifts/${s.id}`} className={buttonClasses('secondary', 'lg')}>
           Details
         </a>
@@ -134,16 +174,55 @@ export function ShiftCard({ shift, now, canClaim, owner = false }: { shift: Boar
 }
 
 /** G-12 pay breakdown: how the rate was built and what it pays. No customer price. */
-export function PayBreakdownView({ b, locked, title = 'How your pay adds up' }: { b: Breakdown; locked: boolean; title?: string }) {
+export function PayBreakdownView({
+  b,
+  locked,
+  title = 'How your pay adds up',
+}: {
+  b: Breakdown
+  locked: boolean
+  title?: string
+}) {
   return (
     <Receipt label={title}>
-      <PriceLine label="Base rate" note="Set by how far ahead the walk is" cents={b.baseRateCentsPerHr} />
-      {b.adjustCentsPerHr > 0 ? <PriceLine label="Extra for this walk" note="Dogs, size, distance and any rise while it was open" cents={b.adjustCentsPerHr} /> : null}
-      {b.adjustCentsPerHr < 0 ? <PriceLine label="Adjustment" note="Kept inside the pay band" cents={-b.adjustCentsPerHr} variant="discount" /> : null}
-      <PriceLine label="Hourly rate" note="Per hour, locked when you claim" cents={b.rateCentsPerHr} />
-      <PriceLine label={`Paid time, ${minutesWords(b.walkerMinutes)}`} note="The walk plus travel and drop-off time" cents={b.ratePayCents} />
-      {b.overrideCents > 0 ? <PriceLine label="Added by the Oakwood team" cents={b.overrideCents} /> : null}
-      <PriceLine label={locked ? 'Your pay, locked in' : 'Pay if you claim now'} cents={b.payCents} variant="total" />
+      <PriceLine
+        label="Base rate"
+        note="Set by how far ahead the walk is"
+        cents={b.baseRateCentsPerHr}
+      />
+      {b.adjustCentsPerHr > 0 ? (
+        <PriceLine
+          label="Extra for this walk"
+          note="Dogs, size, distance and any rise while it was open"
+          cents={b.adjustCentsPerHr}
+        />
+      ) : null}
+      {b.adjustCentsPerHr < 0 ? (
+        <PriceLine
+          label="Adjustment"
+          note="Kept inside the pay band"
+          cents={-b.adjustCentsPerHr}
+          variant="discount"
+        />
+      ) : null}
+      <PriceLine
+        label="Hourly rate"
+        note="Per hour, locked when you claim"
+        cents={b.rateCentsPerHr}
+      />
+      <PriceLine
+        label={`Paid time, ${minutesWords(b.walkerMinutes)}`}
+        note="The walk plus travel and drop-off time"
+        cents={b.ratePayCents}
+      />
+      {b.overrideCents > 0 ? (
+        <PriceLine label="Added by the Oakwood team" cents={b.overrideCents} />
+      ) : null}
+      <PriceLine
+        label={locked ? 'Your pay, locked in' : 'Pay if you claim now'}
+        cents={b.payCents}
+        variant="total"
+      />
     </Receipt>
   )
 }
@@ -154,13 +233,24 @@ export function Checklist({ items }: { items: ChecklistItem[] }) {
     <ol className="flex flex-col gap-sm">
       {items.map((i, n) => (
         <Card as="li" key={i.key} className="flex items-start gap-md">
-          <span className={cx('flex size-icon-bar shrink-0 items-center justify-center', i.done ? 'text-success' : 'text-secondary')}>
-            <Icon icon={i.done ? CircleCheck : Lock} size="bar" label={i.done ? 'Done' : 'Not done yet'} />
+          <span
+            className={cx(
+              'flex size-icon-bar shrink-0 items-center justify-center',
+              i.done ? 'text-success' : 'text-secondary',
+            )}
+          >
+            <Icon
+              icon={i.done ? CircleCheck : Lock}
+              size="bar"
+              label={i.done ? 'Done' : 'Not done yet'}
+            />
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-xs">
             <h2 className="text-heading">
               {n + 1}. {i.title}
-              {!i.required ? <span className="text-small font-normal text-secondary"> (optional for now)</span> : null}
+              {!i.required ? (
+                <span className="text-small font-normal text-secondary"> (optional for now)</span>
+              ) : null}
             </h2>
             <p className="text-body text-secondary">{i.body}</p>
             {!i.done && i.href && i.action ? (

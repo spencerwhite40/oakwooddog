@@ -1,6 +1,6 @@
 import { getConfig } from '@/lib/config'
 import { adminFromRequest } from '@/server/adminRoute'
-import { loadMargin, marginCsv, pickRange } from '@/server/adminReportsData'
+import { earningsCsv, loadMargin, marginCsv, pickRange } from '@/server/adminReportsData'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,12 +10,18 @@ export async function GET(req: Request) {
   if (!s) return new Response('Admins only.', { status: 401 })
   const cfg = await getConfig()
   const u = new URL(req.url).searchParams
-  const range = pickRange(u.get('from') ?? undefined, u.get('to') ?? undefined, new Date(), cfg.timezone)
+  const range = pickRange(
+    u.get('from') ?? undefined,
+    u.get('to') ?? undefined,
+    new Date(),
+    cfg.timezone,
+  )
   const m = await loadMargin(s.userId, range, cfg)
-  return new Response(marginCsv(m, cfg.timezone), {
+  const solo = cfg.solo.enabled
+  return new Response(solo ? earningsCsv(m, cfg.timezone) : marginCsv(m, cfg.timezone), {
     headers: {
       'content-type': 'text/csv; charset=utf-8',
-      'content-disposition': `attachment; filename="oakwood-margin-${range.from}-to-${range.to}.csv"`,
+      'content-disposition': `attachment; filename="oakwood-${solo ? 'earnings' : 'margin'}-${range.from}-to-${range.to}.csv"`,
       'cache-control': 'private, no-store',
     },
   })
