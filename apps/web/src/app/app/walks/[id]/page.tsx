@@ -34,9 +34,8 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
         <a href="/app/walks" className="min-h-tap text-small underline underline-offset-4">
           All walks
         </a>
-        <h1 className="font-serif text-title">
-          {dogs}, {longDay(w.start)}
-        </h1>
+        <p className="text-label uppercase text-secondary">{dogs}</p>
+        <h1 className="font-serif text-title">{longDay(w.start)}</h1>
         <div className="flex flex-wrap items-center gap-sm">
           <StatusBadge status={b.status} label={b.label} />
           <span className="text-body">
@@ -46,7 +45,7 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
         {walker ? (
           <div className="flex items-center gap-sm">
             <Avatar name={walker} />
-            <span className="text-body">Walked by {walker}</span>
+            <span className="text-body">{w.state === 'complete' ? `Walked by ${walker}` : `Your walker: ${walker}`}</span>
           </div>
         ) : null}
         {(w.state === 'open' || w.state === 'claimed') && new Date(w.start) > new Date() ? (
@@ -157,26 +156,45 @@ export default async function WalkPage({ params }: { params: Promise<{ id: strin
         </details>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-md">
+      <Card as="section" aria-labelledby="manage" className="flex flex-col gap-md">
+        <h2 id="manage" className="text-heading">
+          {w.canChange ? 'Need a change?' : 'Book it again'}
+        </h2>
         {w.canChange && w.cancel ? (
           <WalkActions
             walk={{ shiftId: w.id, label: `${longDay(w.start)} at ${clock(w.start)}`, dogNames: dogs, walkerAssigned: w.state === 'claimed' }}
             preview={w.cancel}
             defaultDate={localDate(new Date(w.start), 'America/New_York')}
           />
-        ) : null}
-        <a href={rebook} className={buttonClasses(w.canChange ? 'ghost' : 'primary')}>
-          Rebook
-        </a>
-        {w.threadId ? (
-          <a href={`/app/messages?thread=${w.threadId}`} className="min-h-tap text-body underline underline-offset-4">
-            Messages
-          </a>
-        ) : null}
-        <a href="/app/help/contact?topic=walk" className="min-h-tap text-body underline underline-offset-4">
-          Report a problem with this walk
-        </a>
-      </div>
+        ) : (
+          <div>
+            <a href={rebook} className={buttonClasses('primary')}>
+              Book this walk again
+            </a>
+          </div>
+        )}
+        <ul className="flex flex-col border-t border-default pt-xs">
+          {w.canChange ? (
+            <li>
+              <a href={rebook} className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+                Book another walk like this
+              </a>
+            </li>
+          ) : null}
+          {w.threadId ? (
+            <li>
+              <a href={`/app/messages?thread=${w.threadId}`} className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+                Message {walker ?? 'your walker'}
+              </a>
+            </li>
+          ) : null}
+          <li>
+            <a href="/app/help/contact?topic=walk" className="inline-flex min-h-tap items-center text-body underline underline-offset-4">
+              Report a problem with this walk
+            </a>
+          </li>
+        </ul>
+      </Card>
     </>
   )
 }

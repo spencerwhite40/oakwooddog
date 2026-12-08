@@ -38,7 +38,7 @@ export default async function DogProfilePage({ params }: { params: Promise<{ id:
       <div className="flex flex-col gap-md sm:flex-row sm:items-center">
         {cover && !cover.isPdf ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL, not a static asset
-          <img src={cover.url} alt={`Photo of ${dog.name}`} className="size-2xl rounded-full object-cover" />
+          <img src={cover.url} alt={`Photo of ${dog.name}`} className="size-2xl shrink-0 rounded-full bg-accent-tint object-cover text-transparent" />
         ) : null}
         <div className="flex flex-1 flex-col gap-xs">
           <h1 className="font-serif text-title">{dog.name}</h1>

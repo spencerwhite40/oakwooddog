@@ -244,7 +244,7 @@ export function WalkActions({ walk, preview, defaultDate, size = 'md' }: { walk:
   const [mode, setMode] = useState<'cancel' | 'move' | null>(null)
   if (!preview) return null
   return (
-    <div className={cx('flex flex-wrap gap-sm', size === 'sm' && 'text-small')}>
+    <div className={cx('grid grid-cols-1 gap-sm sm:flex sm:flex-wrap', size === 'sm' && 'text-small')}>
       <Button variant="secondary" onClick={() => setMode('move')}>
         Reschedule
       </Button>

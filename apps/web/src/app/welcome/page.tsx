@@ -18,7 +18,7 @@ export default async function WelcomePage() {
     <>
       <div className="flex flex-col gap-xs">
         <h1 className="font-serif text-title">Welcome{s.firstName ? `, ${s.firstName}` : ''}</h1>
-        <p className="max-w-prose text-small text-secondary">Eight short steps, saved as you go. Finish them and booking opens.</p>
+        <p className="max-w-prose text-small text-secondary">A few short steps, each saved as you go. Once they are done, booking opens.</p>
       </div>
       <IntakeWizard data={data} revealHours={cfg.access.revealWindowHoursAfterWalk} />
     </>

@@ -254,9 +254,9 @@ export function DogProfileTabs({ dog, files, history, vaccinesOk }: { dog: DogVi
       <Card className="flex flex-col gap-md">
         <div className="flex flex-wrap items-center justify-between gap-sm">
           <h2 className="font-serif text-heading">Vaccine records</h2>
-          <Badge tone={vaccinesOk ? 'success' : 'warning'}>{vaccinesOk ? 'Vaccines on file' : 'Vaccine record needed'}</Badge>
+          <Badge tone={vaccinesOk ? 'success' : 'neutral'}>{vaccinesOk ? 'Vaccines on file' : 'No vaccine record yet'}</Badge>
         </div>
-        <p className="text-body text-secondary">Add a photo or PDF of the latest vaccine record. We need one before the first walk.</p>
+        <p className="text-body text-secondary">Add a photo or PDF of the latest vaccine record, or have it handy at your introduction and we will add it for you.</p>
         {readOnly ? null : <DogFiles dogId={dog.id} dogName={dog.name} kind="vaccine_record" files={records} />}
       </Card>
     </div>
@@ -304,9 +304,9 @@ export function DogProfileTabs({ dog, files, history, vaccinesOk }: { dog: DogVi
       defaultValue="about"
       tabs={[
         { id: 'about', label: 'About', content: about },
-        { id: 'care', label: 'Care notes', content: care },
+        { id: 'care', label: 'Care', content: care },
         { id: 'medical', label: 'Medical', content: medical },
-        { id: 'walks', label: 'Walk history', content: walks },
+        { id: 'walks', label: 'Walks', content: walks },
       ]}
     />
   )

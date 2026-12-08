@@ -7,15 +7,16 @@ export function AddToCalendar({ shiftId, start, durationMin, summary, descriptio
   const l = addToCalendarLinks({ start, end: new Date(start.getTime() + durationMin * 60_000), summary, description, location })
   const link = 'inline-flex min-h-tap items-center underline underline-offset-4'
   return (
-    <div className="flex flex-wrap items-center gap-x-md gap-y-xs text-small">
+    <div className="flex flex-col gap-x-md text-small sm:flex-row sm:flex-wrap sm:items-center">
       <span className="inline-flex items-center gap-xs font-semibold">
-        <Icon icon={CalendarPlus} /> Add to calendar:
+        <Icon icon={CalendarPlus} /> Add to your calendar
       </span>
+      <span className="flex flex-wrap gap-x-md">
       <a className={link} href={l.google} target="_blank" rel="noopener noreferrer">
         Google
       </a>
       <a className={link} href={`/api/cal/visit/${shiftId}`}>
-        Apple / other (.ics)
+        Apple and others
       </a>
       <a className={link} href={l.outlook} target="_blank" rel="noopener noreferrer">
         Outlook
@@ -25,6 +26,7 @@ export function AddToCalendar({ shiftId, start, durationMin, summary, descriptio
           Sync all visits
         </a>
       ) : null}
+      </span>
     </div>
   )
 }

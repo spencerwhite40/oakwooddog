@@ -34,14 +34,14 @@ export default async function WalksPage({ searchParams }: { searchParams: Promis
   const more = new URLSearchParams(Object.entries({ ...sp, tab, limit: String((f?.limit ?? 40) + 40) }).filter(([, v]) => v) as [string, string][])
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-sm">
+      <div className="flex flex-col gap-md sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-serif text-title">Walks</h1>
-        <div className="flex flex-wrap gap-sm">
-          <a href="/app/walks/calendar" className={buttonClasses('secondary')}>
-            <CalendarPlus aria-hidden="true" className="size-icon" /> Add to my calendar
-          </a>
+        <div className="grid grid-cols-2 gap-sm sm:flex">
           <a href="/app/book" className={buttonClasses('primary')}>
             Book a walk
+          </a>
+          <a href="/app/walks/calendar" className={buttonClasses('secondary')}>
+            <CalendarPlus aria-hidden="true" className="size-icon" /> Calendar
           </a>
         </div>
       </div>
@@ -49,7 +49,18 @@ export default async function WalksPage({ searchParams }: { searchParams: Promis
         {tabLink('upcoming')}
         {tabLink('past')}
       </div>
-      {list ? <WalkFilters tab={tab} dogs={list.dogs} months={list.months} value={{ dog: f?.dog, service: f?.service, status: f?.status, month: f?.month }} /> : null}
+      {list ? (
+        // Folded away on a phone until wanted; open whenever a filter is on.
+        <details open={filtered} className="group rounded-card border border-default bg-surface px-md">
+          <summary className="flex min-h-tap cursor-pointer items-center justify-between text-body font-semibold">
+            {filtered ? 'Filters on' : 'Filter walks'}
+            <span className="text-small font-normal text-secondary group-open:hidden">Dog, service, status, month</span>
+          </summary>
+          <div className="pb-md">
+            <WalkFilters tab={tab} dogs={list.dogs} months={list.months} value={{ dog: f?.dog, service: f?.service, status: f?.status, month: f?.month }} />
+          </div>
+        </details>
+      ) : null}
       {!list || list.weeks.length === 0 ? (
         <EmptyState
           icon={tab === 'upcoming' ? CalendarPlus : Footprints}
@@ -83,7 +94,7 @@ export default async function WalksPage({ searchParams }: { searchParams: Promis
                     <li key={x.id}>
                       <Card className="flex flex-col gap-sm">
                         <div className="flex flex-wrap items-center justify-between gap-sm">
-                          <a href={active ? `/app/walks/${x.id}/live` : `/app/walks/${x.id}`} className={cx('text-body font-bold underline-offset-4 hover:underline', focusRing)}>
+                          <a href={active ? `/app/walks/${x.id}/live` : `/app/walks/${x.id}`} className={cx('inline-flex min-h-tap items-center text-body font-bold underline-offset-4 hover:underline', focusRing)}>
                             {dogs}, {dayAndTime(x.start)}
                           </a>
                           <StatusBadge status={b.status} label={b.label} />

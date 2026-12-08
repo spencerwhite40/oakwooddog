@@ -36,15 +36,13 @@ export default async function DogsPage() {
                 meta={meta || undefined}
                 badge={
                   <span className="flex flex-wrap gap-xs">
-                    <Badge tone={c.vaccinesOk ? 'success' : 'warning'}>{c.vaccinesOk ? 'Vaccines on file' : 'Vaccine record needed'}</Badge>
+                    <Badge tone={c.vaccinesOk ? 'success' : 'neutral'}>{c.vaccinesOk ? 'Vaccines on file' : 'No vaccine record yet'}</Badge>
                     {c.medicalNotes ? <Badge tone="accent">Medical notes</Badge> : null}
                   </span>
                 }
               >
-                {c.photoCount < 3 ? (
-                  <p className="text-small text-secondary">
-                    {c.photoCount} of 3 photos. Add {3 - c.photoCount} more before booking.
-                  </p>
+                {c.photoCount === 0 ? (
+                  <p className="text-small text-secondary">Add a photo so your walker knows {c.dog.name} at a glance.</p>
                 ) : null}
               </PhotoCard>
             </li>

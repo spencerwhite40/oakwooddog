@@ -18,7 +18,7 @@ export default async function HouseholdPage() {
   const firstVet = data.dogs.find((d) => d.vetName)
   const area =
     h.area.kind === 'inside'
-      ? 'Your home is inside our service area.'
+      ? 'In our neighborhood.'
       : h.area.kind === 'outside'
         ? 'Your home is just outside our service area, so each visit has an added fee.'
         : null
@@ -32,7 +32,7 @@ export default async function HouseholdPage() {
         {h.address1 ? (
           <p className="text-small text-secondary">
             {[h.address1, h.address2, h.city, h.state, h.zip].filter(Boolean).join(', ')}
-            {h.distanceMiles != null ? `, about ${h.distanceMiles.toFixed(1)} miles from Oakwood` : ''}.{area ? ` ${area}` : ''}
+            {h.area.kind === 'outside' && h.distanceMiles != null ? `, about ${h.distanceMiles.toFixed(1)} miles from Oakwood` : ''}.{area ? ` ${area}` : ''}
           </p>
         ) : null}
       </div>

@@ -88,7 +88,7 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
       </aside>
       <div className="flex min-w-0 flex-1 flex-col gap-md">
         <div className="md:hidden">
-          <ProgressBar value={completed.length} max={INTAKE_STEP_COUNT} label={`Step ${pos + 1} of ${INTAKE_STEP_COUNT}: ${meta.label}`} valueText={`${completed.length} of ${INTAKE_STEP_COUNT} done`} />
+          <ProgressBar value={completed.length} max={INTAKE_STEP_COUNT} label="Your profile" valueText={`${completed.length} of ${INTAKE_STEP_COUNT} done`} />
         </div>
         {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
         <Card as="section" padding="lg" aria-labelledby="step-title" className="flex flex-col gap-md">
@@ -109,7 +109,7 @@ export function IntakeWizard({ data, revealHours }: { data: IntakeData; revealHo
             Back
           </Button>
           <Button type="submit" form={formId} loading={busy} loadingLabel="Saving">
-            {pos === flow.length - 1 ? 'Finish and book' : 'Next'}
+            {pos === flow.length - 1 ? 'Finish and book' : 'Save and continue'}
           </Button>
         </div>
       </div>

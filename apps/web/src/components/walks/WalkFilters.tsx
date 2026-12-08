@@ -26,7 +26,7 @@ export function WalkFilters({
     tab === 'upcoming'
       ? [
           { value: 'open', label: 'Finding a walker' },
-          { value: 'claimed', label: 'Walker assigned' },
+          { value: 'claimed', label: 'Walker confirmed' },
           { value: 'active', label: 'Under way' },
         ]
       : [

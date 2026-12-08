@@ -1,12 +1,14 @@
+import { formatClock } from '@opc/core'
 import type { WalkStatus } from '@opc/ui'
 
 /** Owner-facing walk words and times, always in Oakwood's time zone. */
 const TZ = 'America/New_York'
 
-export const clock = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+/** "10 a.m.", "2:30 p.m.": one clock style across the app. */
+export const clock = (iso: string) => formatClock(new Date(iso), TZ)
 
 export const dayAndTime = (iso: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+  `${new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso))}, ${clock(iso)}`
 
 export const longDay = (iso: string) => new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'long', month: 'long', day: 'numeric' }).format(new Date(iso))
 
@@ -23,7 +25,7 @@ export function badgeFor(state: string, onHold = false): { status: WalkStatus; l
     case 'open':
       return { status: 'booked', label: 'Finding your walker' }
     case 'claimed':
-      return { status: 'assigned', label: 'Walker assigned' }
+      return { status: 'assigned', label: 'Walker confirmed' }
     case 'arrived':
       return { status: 'on-the-way', label: 'Walker arrived' }
     case 'walking':

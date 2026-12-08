@@ -106,7 +106,7 @@ export function DogFiles({ dogId, dogName, kind, files, onChange }: Props) {
                   Open record {i + 1}
                 </a>
               ) : (
-                <img src={f.url} alt={`${dogName}, ${photo ? 'photo' : 'record'} ${i + 1}`} className="aspect-photo w-full rounded-control object-cover" />
+                <img src={f.url} alt={`${dogName}, ${photo ? 'photo' : 'record'} ${i + 1}`} className="aspect-photo w-full rounded-control bg-accent-tint object-cover text-transparent" />
               )}
               <div className="flex flex-wrap gap-xs">
                 <Button

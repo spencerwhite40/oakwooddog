@@ -1,3 +1,5 @@
+import { formatClock } from '@opc/core'
+
 /** Owner-facing date and time words, always in Oakwood's time zone. */
 const TZ = 'America/New_York'
 
@@ -10,11 +12,8 @@ export function walkWhen(iso: string, now = new Date()): string {
     day: '2-digit',
   })
   const key = (x: Date) => day.format(x)
-  const time = new Intl.DateTimeFormat('en-US', {
-    timeZone: TZ,
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(d)
+  // "10 a.m.", "2:30 p.m.": the same clock style as the booking screens.
+  const time = formatClock(d, TZ)
   const tomorrow = new Date(now.getTime() + 86_400_000)
   if (key(d) === key(now)) return `Today at ${time}`
   if (key(d) === key(tomorrow)) return `Tomorrow at ${time}`
