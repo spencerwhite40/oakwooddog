@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { formatCents, localDate } from '@opc/core'
-import { Banner, Card } from '@opc/ui'
+import { Banner, Card, cx } from '@opc/ui'
 import { requireAdmin } from '@/lib/auth'
 import { getConfig } from '@/lib/config'
 import { incidentLabel, SEVERITY_LABELS } from '@/lib/incidentTypes'
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Admin dashboard', robots: { index: f
 
 const timeOnly = (iso: string) => new Date(iso).toLocaleTimeString('en-US', { timeZone: 'America/New_York', hour: 'numeric', minute: '2-digit' })
 
-function Alert({ a, alertHours }: { a: DashboardAlert; alertHours: number }) {
+function Alert({ a, alertHours, solo }: { a: DashboardAlert; alertHours: number; solo: boolean }) {
   if (a.kind === 'incident') {
     const tone = a.severity === 'emergency' || a.status === 'open' ? 'error' : 'warning'
     return (
@@ -61,13 +61,29 @@ function Alert({ a, alertHours }: { a: DashboardAlert; alertHours: number }) {
   }
   if (a.kind === 'open_soon') {
     return (
-      <Banner tone="warning" title={`${a.count} open walk${a.count === 1 ? '' : 's'} within ${alertHours} hours with no walker`}>
-        The first starts at {timeOnly(a.firstStart)}. Send an offer or boost the pay from the schedule.
+      <Banner
+        tone="warning"
+        title={`${a.count} walk${a.count === 1 ? '' : 's'} in the next ${alertHours} hours ${solo ? 'not on your list yet' : 'with no walker'}`}
+        action={
+          <a href={solo ? '/walker/board' : '/admin/schedule'} className="min-h-tap font-bold underline underline-offset-4">
+            {solo ? 'Take it' : 'Open'}
+          </a>
+        }
+      >
+        The first starts at {timeOnly(a.firstStart)}. {solo ? 'Take it from your walk board, or move it on the schedule.' : 'Send an offer or boost the pay from the schedule.'}
       </Banner>
     )
   }
   return (
-    <Banner tone="info" title={`${a.count} overdue task${a.count === 1 ? '' : 's'}`}>
+    <Banner
+      tone="info"
+      title={`${a.count} overdue task${a.count === 1 ? '' : 's'}`}
+      action={
+        <a href="/admin/tasks" className="min-h-tap font-bold underline underline-offset-4">
+          Tasks
+        </a>
+      }
+    >
       They are at the top of Due today on the task board.
     </Banner>
   )
@@ -81,12 +97,14 @@ export default async function AdminDashboard() {
   const health = await bookingHealth()
   const now = new Date()
   const today = localDate(now, cfg.timezone)
+  const solo = cfg.solo.enabled
   const figures = [
     { label: "Today's walks", value: String(d.figures.todaysWalks), href: `/admin/schedule?view=day&date=${today}` },
-    { label: `Open shifts under ${cfg.unclaimed.alertHours} hours`, value: String(d.figures.openSoon), href: `/admin/schedule?view=day&date=${today}&status=open` },
-    { label: 'Take per walker hour today', value: d.figures.takePerWalkerHourCents == null ? 'None yet' : formatCents(d.figures.takePerWalkerHourCents), href: `/admin/schedule?view=day&date=${today}` },
+    { label: solo ? `Not on your list, next ${cfg.unclaimed.alertHours} hours` : `Open shifts under ${cfg.unclaimed.alertHours} hours`, value: String(d.figures.openSoon), href: `/admin/schedule?view=day&date=${today}&status=open` },
+    // A walker-pay margin means nothing when the founder makes every visit.
+    ...(solo ? [] : [{ label: 'Take per walker hour today', value: d.figures.takePerWalkerHourCents == null ? 'None yet' : formatCents(d.figures.takePerWalkerHourCents), href: `/admin/schedule?view=day&date=${today}` }]),
+    { label: 'New introduction requests', value: String(d.figures.newRequests), href: '/admin/meet-greet' },
     { label: 'Open incidents', value: String(d.figures.openIncidents), href: '/admin/incidents' },
-    { label: 'New meet-and-greet requests', value: String(d.figures.newRequests), href: '/admin/meet-greet' },
   ]
   return (
     <>
@@ -113,7 +131,7 @@ export default async function AdminDashboard() {
       {d.alerts.length ? (
         <section aria-label="Alerts" className="flex flex-col gap-sm">
           {d.alerts.map((a) => (
-            <Alert key={a.kind === 'incident' || a.kind === 'weather_hold' ? `${a.kind}-${a.id}` : a.kind} a={a} alertHours={cfg.unclaimed.alertHours} />
+            <Alert key={a.kind === 'incident' || a.kind === 'weather_hold' ? `${a.kind}-${a.id}` : a.kind} a={a} alertHours={cfg.unclaimed.alertHours} solo={solo} />
           ))}
         </section>
       ) : (
@@ -122,11 +140,11 @@ export default async function AdminDashboard() {
         </Banner>
       )}
 
-      <ul className="grid gap-md sm:grid-cols-2 lg:grid-cols-5">
+      <ul className={cx('grid grid-cols-2 gap-sm md:gap-md', figures.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4')}>
         {figures.map((x) => (
           <li key={x.label}>
-            <a href={x.href} className="block">
-              <Card className="flex flex-col gap-xs">
+            <a href={x.href} className="block h-full">
+              <Card className="flex h-full flex-col gap-xs">
                 <span className="font-serif text-price">{x.value}</span>
                 <span className="text-small text-secondary">{x.label}</span>
               </Card>
@@ -139,20 +157,24 @@ export default async function AdminDashboard() {
         <h2 id="oncall-heading" className="text-heading">
           On call
         </h2>
-        {d.onCall.phoneSet ? (
-          <p className="text-small">Unacknowledged urgent and emergency incidents text the on-call phone after {cfg.incidents.ackMinutes} minutes.</p>
+        {d.onCall.adminPhones > 0 ? (
+          <p className="text-small">
+            {d.onCall.adminPhones === 1 ? 'New incidents text your phone the moment they are reported.' : `New incidents text all ${d.onCall.adminPhones} admins with a phone number at once.`}
+          </p>
         ) : (
-          <p className="text-small text-danger">No on-call phone is set. Set ADMIN_ONCALL_PHONE so escalations reach someone.</p>
+          <p className="text-small text-danger">No admin has a phone number, so nobody is texted about new incidents. Add your mobile number to your account.</p>
         )}
         <p className="text-small text-secondary">
-          {d.onCall.adminPhones} active admin{d.onCall.adminPhones === 1 ? '' : 's'} with a phone number get new incident texts at once.
+          {d.onCall.phoneSet
+            ? `If an urgent incident is not acknowledged within ${cfg.incidents.ackMinutes} minutes, the backup on-call phone is texted too.`
+            : 'No backup on-call phone is set up for unacknowledged incidents. Your developer can add one (the on-call phone setting on the server).'}
         </p>
       </Card>
 
       <DataTable
-        caption="Shifts needing attention"
-        headers={['Starts', 'Walk', 'Owner', 'Pay', 'Offers']}
-        empty="Every walk close to its start has a walker."
+        caption={solo ? 'Walks not on your list yet' : 'Shifts needing attention'}
+        headers={solo ? ['Starts', 'Walk', 'Owner'] : ['Starts', 'Walk', 'Owner', 'Pay', 'Offers']}
+        empty={solo ? 'Every walk coming up is on your list.' : 'Every walk close to its start has a walker.'}
         rows={d.attention.map((r) => ({
           key: r.id,
           cells: [
@@ -161,8 +183,7 @@ export default async function AdminDashboard() {
             </a>,
             `${r.service} for ${r.dogs}`,
             r.owner ?? '',
-            formatCents(r.payCents),
-            r.openOffers ? `${r.openOffers} waiting` : 'None',
+            ...(solo ? [] : [formatCents(r.payCents), r.openOffers ? `${r.openOffers} waiting` : 'None']),
           ],
         }))}
       />

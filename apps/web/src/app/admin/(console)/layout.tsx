@@ -22,12 +22,13 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <a
             href="/admin/incidents"
             aria-label={`Open incidents: ${openIncidents}`}
-            className="inline-flex min-h-tap items-center gap-sm text-button underline-offset-4 hover:underline"
+            // On a phone the counter only shows when something is open; the menu has Incidents either way.
+            className={cx('min-h-tap items-center gap-sm text-button underline-offset-4 hover:underline', openIncidents > 0 ? 'inline-flex' : 'hidden md:inline-flex')}
           >
             <span className="hidden md:inline">Open incidents</span> <Badge tone={openIncidents > 0 ? 'danger' : 'neutral'}>{openIncidents}</Badge>
           </a>
           {takesWalks(s) ? (
-            <a href="/walker" className="hidden min-h-tap items-center whitespace-nowrap text-button uppercase underline-offset-4 hover:underline md:inline-flex">
+            <a href="/walker" className="inline-flex min-h-tap items-center whitespace-nowrap text-button uppercase underline-offset-4 hover:underline">
               My walks
             </a>
           ) : null}
@@ -47,11 +48,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
               </svg>
             </summary>
             <nav aria-label="Admin menu" className="absolute inset-x-0 top-full z-40 flex max-h-[calc(100dvh-4.5rem)] flex-col gap-md overflow-y-auto border-t border-accent bg-inverse px-md pb-lg pt-sm shadow-float">
-              {takesWalks(s) ? (
-                <a href="/walker" className={cx(buttonClasses('secondary', 'md', true))}>
-                  My walks
-                </a>
-              ) : null}
               {ADMIN_NAV.map((g) => (
                 <div key={g.label}>
                   <p className="text-label uppercase text-accent">{g.label}</p>
@@ -95,7 +91,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             ))}
           </ul>
         </nav>
-        <main id="main" className="flex min-w-0 flex-1 flex-col gap-lg p-lg">
+        <main id="main" className="flex min-w-0 flex-1 flex-col gap-lg px-md py-lg md:p-lg">
           {children}
         </main>
       </div>

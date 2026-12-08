@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { Button, Card, Checkbox, TextArea, TextField, useToast } from '@opc/ui'
+import { ChevronDown } from 'lucide-react'
+import { Button, Card, Checkbox, Icon, TextArea, TextField, useToast } from '@opc/ui'
 import { saveConfigSection } from '@/server/adminPricing'
 
 export type ConfigFieldView = { path: string; label: string; kind: 'cents' | 'number' | 'boolean' | 'text' | 'json' | 'readonly'; value: string; help?: string }
@@ -48,7 +49,7 @@ const readable = (label: string) => READABLE[label] ?? label
 const readableValue = (v: string) => (/^[a-z]+(_[a-z]+)+$/.test(v) ? (v.charAt(0).toUpperCase() + v.slice(1)).replace(/_/g, ' ') : v)
 
 /** One config section (D-18). Saves through saveConfigSection, which validates the whole config and audits the change. */
-export function ConfigSectionForm({ section }: { section: ConfigSectionView }) {
+export function ConfigSectionForm({ section, collapsible = false }: { section: ConfigSectionView; collapsible?: boolean }) {
   const [values, setValues] = useState(() => Object.fromEntries(section.fields.map((f) => [f.path, f.value])))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
@@ -57,14 +58,15 @@ export function ConfigSectionForm({ section }: { section: ConfigSectionView }) {
   const toast = useToast()
   const editable = section.fields.filter((f) => f.kind !== 'readonly')
 
-  return (
-    <Card as="section" aria-labelledby={`cfg-${section.key}`} className="flex flex-col gap-md">
-      <div className="flex flex-col gap-xs">
-        <h2 id={`cfg-${section.key}`} className="text-heading">
-          {section.title}
-        </h2>
-        <p className="text-small text-secondary">{section.help}</p>
-      </div>
+  const head = (
+    <div className="flex flex-col gap-xs">
+      <h2 id={`cfg-${section.key}`} className="text-heading">
+        {section.title}
+      </h2>
+      <p className="text-small text-secondary">{section.help}</p>
+    </div>
+  )
+  const form = (
       <form
         className="flex flex-col gap-md"
         onSubmit={(e) => {
@@ -128,6 +130,24 @@ export function ConfigSectionForm({ section }: { section: ConfigSectionView }) {
           </div>
         ) : null}
       </form>
+  )
+  if (!collapsible)
+    return (
+      <Card as="section" aria-labelledby={`cfg-${section.key}`} className="flex flex-col gap-md">
+        {head}
+        {form}
+      </Card>
+    )
+  // A long settings page stays scannable on a phone: each section opens on a tap.
+  return (
+    <Card as="section" aria-labelledby={`cfg-${section.key}`} padding="none">
+      <details className="group">
+        <summary className="flex min-h-tap cursor-pointer list-none items-start justify-between gap-md p-md [&::-webkit-details-marker]:hidden">
+          {head}
+          <Icon icon={ChevronDown} className="mt-xs shrink-0 text-secondary transition-transform group-open:rotate-180" />
+        </summary>
+        <div className="border-t border-default p-md">{form}</div>
+      </details>
     </Card>
   )
 }

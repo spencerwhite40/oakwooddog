@@ -19,7 +19,7 @@ export default async function CustomersAdmin({ searchParams }: { searchParams: P
       <form method="get" role="search" className="flex flex-col gap-sm md:flex-row md:items-end">
         <TextField id="customer-q" name="q" type="search" label="Search" help="Name, email, phone, address or a dog's name." defaultValue={q} />
         <div>
-          <Button type="submit" variant="secondary">
+          <Button type="submit" variant="secondary" className="w-full md:w-auto">
             Search
           </Button>
         </div>
@@ -35,8 +35,14 @@ export default async function CustomersAdmin({ searchParams }: { searchParams: P
               <a href={`/admin/customers/${r.householdId}`} className="font-bold underline underline-offset-4">
                 {r.ownerName}
               </a>
-              <span className="text-secondary">{r.email}</span>
-              {r.phone ? <span className="text-secondary">{r.phone}</span> : null}
+              <a href={`mailto:${r.email}`} className="break-all font-normal text-secondary underline-offset-4 hover:underline">
+                {r.email}
+              </a>
+              {r.phone ? (
+                <a href={`tel:${r.phone}`} className="font-normal text-secondary underline-offset-4 hover:underline">
+                  {r.phone}
+                </a>
+              ) : null}
             </span>,
             r.dogNames.join(', ') || 'None yet',
             <span key="a" className="flex flex-col gap-xs">

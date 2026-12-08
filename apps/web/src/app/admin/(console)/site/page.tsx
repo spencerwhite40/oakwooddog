@@ -7,8 +7,10 @@ import { PLACEMENTS, PLACEMENT_INFO, listSitePhotos, listTestimonials } from '@/
 export const metadata: Metadata = { title: 'Site photos and reviews', robots: { index: false } }
 
 /** The public site's photos and client words. Works from a phone: pick photos straight from the camera roll. */
-export default async function SiteMediaAdmin() {
+export default async function SiteMediaAdmin({ searchParams }: { searchParams: Promise<{ place?: string }> }) {
   await requireAdmin()
+  const { place } = await searchParams
+  const initial = (PLACEMENTS as readonly string[]).includes(place ?? '') ? place! : 'gallery'
   const [photos, quotes] = await Promise.all([listSitePhotos({ all: true }), listTestimonials({ all: true })])
   const placements = PLACEMENTS.map((p) => ({ value: p, ...PLACEMENT_INFO[p] }))
   return (
@@ -20,11 +22,11 @@ export default async function SiteMediaAdmin() {
         </p>
       </div>
 
-      <Card as="section" aria-labelledby="up-h" className="flex flex-col gap-md">
+      <Card as="section" id="upload" aria-labelledby="up-h" className="flex scroll-mt-lg flex-col gap-md">
         <h2 id="up-h" className="text-heading">
           Add photos
         </h2>
-        <PhotoUploader placements={placements} />
+        <PhotoUploader key={initial} placements={placements} initial={initial} />
       </Card>
 
       {PLACEMENTS.map((p) => {
@@ -44,7 +46,12 @@ export default async function SiteMediaAdmin() {
                 ))}
               </ul>
             ) : (
-              <p className="text-small text-secondary">No photo yet. The site shows the crest here until you add one.</p>
+              <p className="flex flex-wrap items-center gap-x-sm text-small text-secondary">
+                No photo yet. The site shows the crest here until you add one.
+                <a href={`/admin/site?place=${p}#upload`} className="inline-flex min-h-tap items-center font-semibold text-primary underline underline-offset-4">
+                  Add a photo here
+                </a>
+              </p>
             )}
           </section>
         )

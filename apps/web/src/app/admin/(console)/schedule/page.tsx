@@ -95,36 +95,42 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
             {view === 'week' ? `Week of ${dayHeading(data.days[0]!)}` : dayHeading(date)}. {data.shifts.length} walk{data.shifts.length === 1 ? '' : 's'}.
           </p>
         </div>
-        <nav aria-label="Schedule dates" className="flex flex-wrap gap-xs">
-          <a className={buttonClasses('ghost')} href={href(base, { date: addLocalDays(date, -step), shift: undefined })}>
-            Earlier
-          </a>
-          <a className={buttonClasses('ghost')} href={href(base, { date: todayLocal(cfg), shift: undefined })}>
-            Today
-          </a>
-          <a className={buttonClasses('ghost')} href={href(base, { date: addLocalDays(date, step), shift: undefined })}>
-            Later
-          </a>
-          <a className={buttonClasses('ghost')} href="/admin/calendar#sub-h">
+        <nav aria-label="Schedule dates" className="flex w-full flex-col gap-xs sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-3 gap-xs">
+            <a className={buttonClasses('secondary')} href={href(base, { date: addLocalDays(date, -step), shift: undefined })}>
+              Earlier
+            </a>
+            <a className={buttonClasses('secondary')} href={href(base, { date: todayLocal(cfg), shift: undefined })}>
+              Today
+            </a>
+            <a className={buttonClasses('secondary')} href={href(base, { date: addLocalDays(date, step), shift: undefined })}>
+              Later
+            </a>
+          </div>
+          <div className="grid grid-cols-2 gap-xs">
+            <a className={buttonClasses(view === 'day' ? 'primary' : 'secondary')} href={href(base, { view: 'day', shift: undefined })} aria-current={view === 'day' ? 'page' : undefined}>
+              Day
+            </a>
+            <a className={buttonClasses(view === 'week' ? 'primary' : 'secondary')} href={href(base, { view: 'week', shift: undefined })} aria-current={view === 'week' ? 'page' : undefined}>
+              Week
+            </a>
+          </div>
+          <a className="inline-flex min-h-tap items-center text-small underline underline-offset-4" href="/admin/calendar#sub-h">
             Sync to my calendar
-          </a>
-          <a className={buttonClasses(view === 'day' ? 'primary' : 'secondary')} href={href(base, { view: 'day', shift: undefined })} aria-current={view === 'day' ? 'page' : undefined}>
-            Day
-          </a>
-          <a className={buttonClasses(view === 'week' ? 'primary' : 'secondary')} href={href(base, { view: 'week', shift: undefined })} aria-current={view === 'week' ? 'page' : undefined}>
-            Week
           </a>
         </nav>
       </div>
 
-      <form method="get" className="flex flex-wrap items-end gap-md">
+      <form method="get" className="grid grid-cols-2 items-end gap-sm md:flex md:flex-wrap md:gap-md">
         <input type="hidden" name="view" value={view} />
         <TextField id="f-date" name="date" type="date" label="Date" defaultValue={date} />
-        <Select id="f-walker" name="walker" label="Walker" defaultValue={base.walker ?? ''} options={[{ value: '', label: 'All walkers' }, ...data.walkers.map((w) => ({ value: w.id, label: w.name }))]} />
+        {cfg.solo.enabled && data.walkers.length < 2 ? null : (
+          <Select id="f-walker" name="walker" label="Walker" defaultValue={base.walker ?? ''} options={[{ value: '', label: 'All walkers' }, ...data.walkers.map((w) => ({ value: w.id, label: w.name }))]} />
+        )}
         <Select id="f-owner" name="household" label="Owner" defaultValue={base.household ?? ''} options={[{ value: '', label: 'All owners' }, ...data.households.map((h) => ({ value: h.id, label: h.name }))]} />
         <Select id="f-status" name="status" label="Status" defaultValue={status ?? ''} options={[{ value: '', label: 'Any status' }, ...SCHEDULE_STATUSES.map((v) => ({ value: v, label: STATE_WORDS[v] ?? v }))]} />
-        <div>
-          <Button type="submit" variant="secondary">
+        <div className="col-span-2 md:col-span-1">
+          <Button type="submit" variant="secondary" className="w-full md:w-auto">
             Show
           </Button>
         </div>
@@ -132,7 +138,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
 
       {attention.length ? (
         <p className="rounded-control bg-warning-tint p-sm text-small" role="status">
-          {attention.length} {attention.length === 1 ? 'open walk starts' : 'open walks start'} within {cfg.unclaimed.alertHours} hours with no walker. They are marked below.
+          {attention.length} {attention.length === 1 ? 'open walk starts' : 'open walks start'} within {cfg.unclaimed.alertHours} hours {cfg.solo.enabled ? 'and not on your list yet' : 'with no walker'}. {attention.length === 1 ? 'It is' : 'They are'} marked below.
         </p>
       ) : null}
 
@@ -186,10 +192,16 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                           <span className="text-secondary">, {sh.owner ?? 'owner'}</span>
                         </span>
                         <span>{sh.walker ?? 'No walker'}</span>
-                        <span className="text-secondary">
-                          {formatCents(sh.payCents)} pay, {formatCents(sh.takePerHrCents)}/h take
-                        </span>
-                        {sh.needsAttention ? <span className="font-bold text-danger">Unclaimed, starts {hoursText(sh.hoursUntil)}</span> : null}
+                        {cfg.solo.enabled ? null : (
+                          <span className="text-secondary">
+                            {formatCents(sh.payCents)} pay, {formatCents(sh.takePerHrCents)}/h take
+                          </span>
+                        )}
+                        {sh.needsAttention ? (
+                          <span className="font-bold text-danger">
+                            {cfg.solo.enabled ? 'Not on your list' : 'Unclaimed'}, starts {hoursText(sh.hoursUntil)}
+                          </span>
+                        ) : null}
                         {sh.openOffers ? <Badge tone="accent">Offer out</Badge> : null}
                         {sh.overridden ? <Badge tone="neutral">Pay override</Badge> : null}
                         {sh.weatherHold ? <Badge tone="neutral">Weather hold</Badge> : null}
